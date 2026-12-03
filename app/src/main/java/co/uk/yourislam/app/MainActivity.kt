@@ -147,30 +147,90 @@ class MainActivity : AppCompatActivity() {
                 var style = document.createElement('style');
                 style.id = 'yourislam-emerald-theme';
                 style.textContent = `
-                  :root { --yi-green:#123D32; --yi-deep:#0B2D25; --yi-soft:#E8F0EB; --yi-gold:#C5A15B; --yi-ivory:#F7F4EB; --yi-paper:#FFFEFA; --yi-ink:#26332E; --yi-line:#E4E8E2; }
-                  html,body { background:var(--yi-ivory)!important; color:var(--yi-ink)!important; }
+                  :root {
+                    --yi-green:#123D32; --yi-deep:#0B2D25; --yi-soft:#E8F0EB;
+                    --yi-gold:#C5A15B; --yi-ivory:#F7F4EB; --yi-paper:#FFFEFA;
+                    --yi-ink:#26332E; --yi-muted:#68756F; --yi-line:#E4E8E2;
+                  }
+                  html, body { background:var(--yi-ivory)!important; color:var(--yi-ink)!important; }
                   body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important; -webkit-font-smoothing:antialiased; }
-                  header,nav.navbar,.navbar,.navbar-inverse,.navbar-default,#header,#top,.top-header,.site-header { background:linear-gradient(135deg,var(--yi-deep),var(--yi-green))!important; border-color:rgba(197,161,91,.35)!important; color:#fff!important; }
-                  .navbar a,header a,#header a,.site-header a,.navbar-brand,.navbar-toggle,.navbar button { color:#FFFDF6!important; }
-                  .navbar-toggle,.navbar-toggler,.menu-toggle { border-color:rgba(255,255,255,.28)!important; }
-                  h1,h2,h3,h4,.page-header { color:var(--yi-green)!important; letter-spacing:-.015em; }
-                  p,label,.control-label { color:var(--yi-ink); } a { color:#176B55; } a:hover,a:focus { color:var(--yi-deep); }
-                  .panel,.card,.well,.thumbnail,.list-group,.modal-content,.dropdown-menu,.popover,.prayer-times,.prayer-time,.masjid,.masjid-card { background:var(--yi-paper)!important; border-color:var(--yi-line)!important; border-radius:14px!important; box-shadow:0 3px 14px rgba(18,61,50,.07)!important; }
-                  .panel-heading,.card-header { background:var(--yi-soft)!important; color:var(--yi-green)!important; border-color:var(--yi-line)!important; }
-                  .panel-primary,.panel-primary>.panel-heading,.bg-primary,.list-group-item.active,.list-group-item.active:hover,.list-group-item.active:focus { background:var(--yi-green)!important; border-color:var(--yi-green)!important; color:#fff!important; }
-                  .btn-primary,button.btn-primary,input.btn-primary { background:var(--yi-green)!important; border-color:var(--yi-green)!important; color:#fff!important; border-radius:10px!important; box-shadow:0 2px 5px rgba(18,61,50,.14); }
-                  .btn-primary:hover,.btn-primary:focus { background:var(--yi-deep)!important; border-color:var(--yi-deep)!important; }
-                  .btn-danger { border-radius:10px!important; background:#A94D45!important; border-color:#A94D45!important; }
-                  .btn-default,.btn-secondary { border-radius:10px!important; background:#F2F4EF!important; border-color:#DCE4DD!important; color:var(--yi-green)!important; }
-                  input,select,textarea,.form-control { border:1px solid #D9E1DA!important; border-radius:9px!important; background:#fff!important; color:var(--yi-ink)!important; box-shadow:none!important; }
-                  input:focus,select:focus,textarea:focus,.form-control:focus { border-color:var(--yi-gold)!important; box-shadow:0 0 0 2px rgba(197,161,91,.16)!important; }
-                  table { background:var(--yi-paper); border-color:var(--yi-line)!important; }
-                  th,.table thead th { background:var(--yi-soft)!important; color:var(--yi-green)!important; border-color:var(--yi-line)!important; }
-                  td,th,hr { border-color:var(--yi-line)!important; } img { max-width:100%; }
+
+                  /* Keep the existing site masthead and its menu, only recolour it. */
+                  header, nav.navbar, .navbar, .navbar-inverse, .navbar-default,
+                  #header, #top, .top-header, .site-header {
+                    background:linear-gradient(135deg,var(--yi-deep),var(--yi-green))!important;
+                    border-color:rgba(197,161,91,.35)!important; color:#fff!important;
+                  }
+                  .navbar a, header a, #header a, .site-header a, .navbar-brand,
+                  .navbar-toggle, .navbar button { color:#FFFDF6!important; }
+                  .navbar-toggle, .navbar-toggler, .menu-toggle { border-color:rgba(255,255,255,.28)!important; }
+
+                  /* Typography: don't globally recolour headings inside coloured cards. */
+                  body, p, label, .control-label, li { color:var(--yi-ink); }
+                  h1, h2, h3, h4, .page-header { color:var(--yi-green)!important; letter-spacing:-.01em; }
+                  a { color:#176B55; } a:hover, a:focus { color:var(--yi-deep); }
+
+                  /* Content surfaces stay light. Avoid painting entire panels green. */
+                  .panel, .card, .well, .thumbnail, .list-group, .modal-content,
+                  .dropdown-menu, .popover, .prayer-times, .prayer-time, .masjid, .masjid-card {
+                    background:var(--yi-paper)!important; color:var(--yi-ink)!important;
+                    border-color:var(--yi-line)!important; border-radius:13px!important;
+                    box-shadow:0 2px 10px rgba(18,61,50,.055)!important;
+                  }
+                  .panel-primary, .bg-primary {
+                    background:var(--yi-paper)!important; color:var(--yi-ink)!important;
+                    border-color:var(--yi-line)!important;
+                  }
+                  .panel-heading, .card-header, .panel-primary > .panel-heading {
+                    background:var(--yi-green)!important; color:#fff!important;
+                    border-color:rgba(197,161,91,.45)!important;
+                  }
+                  .panel-heading *, .card-header *, .panel-primary > .panel-heading *,
+                  .panel-heading h1, .panel-heading h2, .panel-heading h3, .panel-heading h4,
+                  .card-header h1, .card-header h2, .card-header h3, .card-header h4 {
+                    color:#fff!important;
+                  }
+
+                  /* Buttons: emerald primary, restrained red for destructive actions. */
+                  .btn-primary, button.btn-primary, input.btn-primary {
+                    background:var(--yi-green)!important; border-color:var(--yi-green)!important;
+                    color:#fff!important; border-radius:10px!important;
+                    box-shadow:0 2px 5px rgba(18,61,50,.12);
+                  }
+                  .btn-primary:hover, .btn-primary:focus { background:var(--yi-deep)!important; border-color:var(--yi-deep)!important; }
+                  .btn-danger { border-radius:10px!important; background:#A94D45!important; border-color:#A94D45!important; color:#fff!important; }
+                  .btn-default, .btn-secondary { border-radius:10px!important; background:#F2F4EF!important; border-color:#DCE4DD!important; color:var(--yi-green)!important; }
+
+                  /* Inputs remain white and readable. */
+                  input, select, textarea, .form-control {
+                    border:1px solid #D9E1DA!important; border-radius:9px!important;
+                    background:#fff!important; color:var(--yi-ink)!important; box-shadow:none!important;
+                  }
+                  input:focus, select:focus, textarea:focus, .form-control:focus {
+                    border-color:var(--yi-gold)!important; box-shadow:0 0 0 2px rgba(197,161,91,.16)!important;
+                  }
+
+                  /* Critical contrast fix: force timetable text to dark ink, including nested spans. */
+                  table, .table { background:var(--yi-paper)!important; color:var(--yi-ink)!important; border-color:var(--yi-line)!important; }
+                  table td, table td *, table th, table th *, .table td, .table td *, .table th, .table th * {
+                    color:var(--yi-ink)!important; border-color:var(--yi-line)!important;
+                  }
+                  table thead th, .table thead th {
+                    background:var(--yi-soft)!important; color:var(--yi-green)!important; font-weight:600;
+                  }
+                  table tbody tr:nth-child(even), .table tbody tr:nth-child(even) { background:#F5F7F3!important; }
+                  table tbody tr:nth-child(odd), .table tbody tr:nth-child(odd) { background:var(--yi-paper)!important; }
+
+                  hr { border-color:var(--yi-line)!important; }
+                  img { max-width:100%; }
                   .modal-header { background:var(--yi-green)!important; color:#fff!important; }
-                  .modal-header h1,.modal-header h2,.modal-header h3 { color:#fff!important; }
-                  .dropdown-menu>li>a { color:var(--yi-ink)!important; } .dropdown-menu>li>a:hover { background:var(--yi-soft)!important; }
-                  @media(max-width:600px) { .container,.container-fluid { padding-left:14px; padding-right:14px; } .panel,.card,.well { border-radius:12px!important; } }
+                  .modal-header * { color:#fff!important; }
+                  .dropdown-menu > li > a { color:var(--yi-ink)!important; }
+                  .dropdown-menu > li > a:hover { background:var(--yi-soft)!important; }
+                  @media(max-width:600px) {
+                    .container, .container-fluid { padding-left:14px; padding-right:14px; }
+                    .panel, .card, .well { border-radius:12px!important; }
+                  }
                 `;
                 (document.head || document.documentElement).appendChild(style);
               }

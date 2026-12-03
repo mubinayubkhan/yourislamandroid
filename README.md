@@ -40,3 +40,13 @@ Website: `https://www.yourislam.co.uk/`
 This Android-only refresh injects a restrained emerald/ivory/gold CSS theme into the live website inside WebView. The website itself is not modified; it continues to provide its original content, prayer times, calculations, navigation and forms. Styling targets common navigation, Bootstrap buttons/panels/forms/tables and modal elements. Page markup and JavaScript behaviour are not replaced.
 
 The website may use custom selectors not identifiable from the available rendered screenshot. Test on-device; if specific sections retain their original styling, share a screenshot so selectors can be refined. The website remains unchanged in a normal browser.
+
+
+## YourIslam Emerald Edition v1.1.1 – contrast refinement
+- Avoids applying emerald fills to entire Bootstrap panels; panel bodies and content sections remain ivory/white.
+- Restricts emerald to navigation, selected panel headings and primary buttons.
+- Forces dark readable text in timetable table cells, including nested spans, and uses subtle alternating row backgrounds.
+- Ensures headings and labels inside green panel headings remain white.
+- Keeps the website's existing markup, JavaScript, prayer calculations, images and interactions intact.
+
+This remains a generic CSS refinement because the website's source HTML/CSS is not available. Some site-specific components may require another screenshot-led adjustment.
