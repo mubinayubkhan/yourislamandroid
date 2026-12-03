@@ -83,3 +83,15 @@ Refinement based on latest phone screenshots:
 - Keeps the hamburger/menu refinements and Admin-link hiding.
 - Updates the GitHub Actions workflow to publish `YourIslam-v1.1.5.apk` in an artifact named `YourIslam-v1.1.5-APK`.
 - App version: 1.1.5 (versionCode 6).
+
+
+## YourIslam Android v2.0.0 — Native prayer clock board
+Major Android-wrapper-only visual overhaul:
+- Reads the currently rendered prayer names and times from the live website DOM.
+- Builds a new responsive two-column prayer board using app-injected HTML and SVG.
+- Draws scalable clock faces, clock hands calculated from the displayed time, Arabic prayer labels, English names and digital times.
+- Hides the original clock image cards only after at least four distinct prayer names and times are confidently detected; otherwise leaves the original website content untouched.
+- Attempts to remove the empty emerald spacer immediately before the detected clock region without touching controls or meaningful content.
+- The website remains the source of truth for masjid selection and prayer timings; no prayer calculation logic is duplicated.
+- App version: 2.0.0 (versionCode 7).
+- GitHub Actions publishes `YourIslam-v2.0.0.apk` as artifact `YourIslam-v2.0.0-APK`.

@@ -326,48 +326,67 @@ class MainActivity : AppCompatActivity() {
                   .modal-header * { color:#fff!important; }
                   .dropdown-menu > li > a { color:var(--yi-ink)!important; }
                   .dropdown-menu > li > a:hover { background:var(--yi-soft)!important; }
-                  /* Prayer clock dashboard: retain the original clock artwork and
-                     timings, but present each prayer as a clean ivory card. */
-                  .yi-clock-card {
-                    background:linear-gradient(180deg,#FFFEFA 0%,#F5F8F4 100%)!important;
-                    border:1px solid #DCE7DE!important;
-                    border-radius:18px!important;
-                    box-shadow:0 5px 16px rgba(11,45,37,.08)!important;
-                    padding:14px 10px 16px!important;
-                    margin:8px 5px 14px!important;
-                    box-sizing:border-box!important;
-                    color:var(--yi-ink)!important;
-                    overflow:hidden!important;
+                  /* v2.0 native prayer clock board: replaces the website's
+                     flattened clock images with app-owned HTML and SVG. */
+                  #yi-native-prayer-board {
+                    width:100%; box-sizing:border-box; margin:18px auto 24px;
+                    padding:0 2px; color:var(--yi-ink);
                   }
-                  .yi-clock-card img, .yi-clock-card svg, .yi-clock-card canvas {
-                    display:block!important;
-                    width:min(100%,270px)!important;
-                    max-width:270px!important;
-                    height:auto!important;
-                    max-height:270px!important;
-                    object-fit:contain!important;
-                    margin:0 auto 10px!important;
+                  #yi-native-prayer-board .yi-board-heading {
+                    display:flex; align-items:center; gap:10px;
+                    margin:0 4px 14px; color:var(--yi-green);
+                    font-size:20px; font-weight:700; letter-spacing:-.02em;
                   }
-                  .yi-clock-card p, .yi-clock-card span, .yi-clock-card div,
-                  .yi-clock-card strong, .yi-clock-card b, .yi-clock-card label {
-                    color:var(--yi-ink)!important;
+                  #yi-native-prayer-board .yi-board-heading:before {
+                    content:""; display:block; width:4px; height:24px;
+                    border-radius:4px; background:var(--yi-gold);
                   }
-                  .yi-clock-card .yi-clock-time {
-                    display:block!important;
-                    color:var(--yi-green)!important;
-                    font-size:clamp(18px,4.8vw,23px)!important;
-                    font-weight:600!important;
-                    letter-spacing:.01em!important;
-                    text-align:center!important;
-                    margin-top:8px!important;
+                  #yi-native-prayer-board .yi-clock-grid {
+                    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+                    gap:12px; width:100%;
                   }
-                  /* Keep the existing two-column clock arrangement on phones,
-                     with a comfortable single-column fallback on very narrow screens. */
-                  @media(max-width:360px) {
-                    .yi-clock-card { padding:9px 5px 12px!important; margin:5px 2px 10px!important; }
-                    .yi-clock-card img, .yi-clock-card svg, .yi-clock-card canvas {
-                      max-width:100%!important; max-height:210px!important;
-                    }
+                  #yi-native-prayer-board .yi-prayer-card {
+                    min-width:0; box-sizing:border-box; overflow:hidden;
+                    padding:13px 8px 15px; text-align:center;
+                    background:linear-gradient(160deg,#FFFEFA 0%,#F2F7F2 100%);
+                    border:1px solid #DCE7DE; border-radius:18px;
+                    box-shadow:0 4px 13px rgba(11,45,37,.075);
+                  }
+                  #yi-native-prayer-board .yi-clock-face {
+                    display:block; width:100%; max-width:205px; height:auto;
+                    margin:0 auto 8px; overflow:visible;
+                  }
+                  #yi-native-prayer-board .yi-prayer-name {
+                    color:#123D32; font-size:clamp(17px,4.4vw,21px);
+                    line-height:1.25; font-weight:650; margin:5px 0 3px;
+                  }
+                  #yi-native-prayer-board .yi-prayer-time {
+                    color:#176B55; font-size:clamp(21px,5.1vw,26px);
+                    line-height:1.25; font-weight:700; font-variant-numeric:tabular-nums;
+                    letter-spacing:.015em;
+                  }
+                  #yi-native-prayer-board .yi-prayer-arabic {
+                    fill:#168FB5; font-size:25px;
+                    font-family:"Noto Naskh Arabic","Noto Sans Arabic",serif;
+                    font-weight:600;
+                  }
+                  #yi-native-prayer-board .yi-clock-number {
+                    fill:#4B5651; font-size:13px; font-family:Arial,sans-serif;
+                  }
+                  #yi-native-prayer-board .yi-clock-ring {
+                    fill:#FFFEFA; stroke:#9EAAA5; stroke-width:5;
+                  }
+                  #yi-native-prayer-board .yi-clock-inner {
+                    fill:none; stroke:#DCE5DF; stroke-width:1.5;
+                  }
+                  #yi-native-prayer-board .yi-clock-hand {
+                    stroke:#202724; stroke-width:5.5; stroke-linecap:round;
+                  }
+                  #yi-native-prayer-board .yi-clock-center { fill:#C5A15B; }
+                  @media(max-width:350px) {
+                    #yi-native-prayer-board .yi-clock-grid { gap:8px; }
+                    #yi-native-prayer-board .yi-prayer-card { padding:9px 4px 12px; border-radius:14px; }
+                    #yi-native-prayer-board .yi-clock-face { max-width:100%; }
                   }
                   @media(max-width:600px) {
                     .container, .container-fluid { padding-left:14px; padding-right:14px; }
@@ -457,33 +476,164 @@ class MainActivity : AppCompatActivity() {
                 });
               }
 
-              // Identify the original clock graphic + its prayer label/time
-              // container, then add a presentation class without changing data.
-              function stylePrayerClockBoard() {
-                var prayerWords = /fajar|fajr|zuhr|zuh[u]?r|dhuhr|asar|asr|maghrib|magrib|esha|isha|jumma|jumu/i;
-                var timePattern = /\b\d{1,2}:\d{2}\b/;
-                document.querySelectorAll('img,svg,canvas').forEach(function(media) {
-                  var r = media.getBoundingClientRect();
-                  if (r.width < 115 || r.height < 115 || r.width / r.height < .72 || r.width / r.height > 1.28) return;
-                  var node = media, chosen = null;
-                  for (var depth=0; node && depth<5; depth++, node=node.parentElement) {
-                    var txt = (node.innerText || node.textContent || '').trim();
-                    if (prayerWords.test(txt) && timePattern.test(txt)) {
-                      var mediaCount = node.querySelectorAll('img,svg,canvas').length;
-                      if (mediaCount <= 1) { chosen = node; break; }
+              // YourIslam v2.0: read the live prayer labels and times from the
+              // website DOM, then render our own scalable HTML/SVG clock board.
+              // The original website remains the source of truth for all timings.
+              function yiCanonicalPrayer(text) {
+                var s = (text || '').toLowerCase();
+                if (/jumma|jumu/.test(s)) return {key:'jumma', name:'Jumma', arabic:'الجمعة'};
+                if (/maghrib|magrib/.test(s)) return {key:'maghrib', name:'Maghrib', arabic:'المغرب'};
+                if (/fajar|fajr/.test(s)) return {key:'fajar', name:'Fajar', arabic:'الفجر'};
+                if (/zuhr|zuh[u]?r|dhuhr/.test(s)) return {key:'zuhr', name:'Zuhr', arabic:'الظهر'};
+                if (/asar|asr/.test(s)) return {key:'asar', name:'Asar', arabic:'العصر'};
+                if (/esha|isha/.test(s)) return {key:'esha', name:'Esha', arabic:'العشاء'};
+                return null;
+              }
+              function yiCreateSvgElement(tag, attrs, textValue) {
+                var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+                Object.keys(attrs || {}).forEach(function(k){ el.setAttribute(k, attrs[k]); });
+                if (textValue !== undefined) el.textContent = textValue;
+                return el;
+              }
+              function yiBuildClockFace(prayer, time) {
+                var parts = time.split(':');
+                var hour = Number(parts[0]) % 12, minute = Number(parts[1]);
+                var svg = yiCreateSvgElement('svg', {
+                  viewBox:'0 0 240 240', class:'yi-clock-face',
+                  role:'img', 'aria-label':prayer.name + ' prayer time ' + time
+                });
+                svg.appendChild(yiCreateSvgElement('circle',{cx:120,cy:120,r:108,class:'yi-clock-ring'}));
+                svg.appendChild(yiCreateSvgElement('circle',{cx:120,cy:120,r:101,class:'yi-clock-inner'}));
+                for (var n=1;n<=12;n++) {
+                  var angle=(n*30-90)*Math.PI/180;
+                  var x=120+Math.cos(angle)*84, y=120+Math.sin(angle)*84+5;
+                  svg.appendChild(yiCreateSvgElement('text',{
+                    x:x.toFixed(1),y:y.toFixed(1),'text-anchor':'middle',
+                    class:'yi-clock-number'
+                  },String(n)));
+                }
+                svg.appendChild(yiCreateSvgElement('text',{
+                  x:120,y:91,'text-anchor':'middle',class:'yi-prayer-arabic'
+                },prayer.arabic));
+                var minuteAngle=(minute*6-90)*Math.PI/180;
+                var hourAngle=((hour*30+minute*.5)-90)*Math.PI/180;
+                svg.appendChild(yiCreateSvgElement('line',{
+                  x1:120,y1:120,
+                  x2:(120+Math.cos(hourAngle)*49).toFixed(1),
+                  y2:(120+Math.sin(hourAngle)*49).toFixed(1),
+                  class:'yi-clock-hand','stroke-width':'7'
+                }));
+                svg.appendChild(yiCreateSvgElement('line',{
+                  x1:120,y1:120,
+                  x2:(120+Math.cos(minuteAngle)*70).toFixed(1),
+                  y2:(120+Math.sin(minuteAngle)*70).toFixed(1),
+                  class:'yi-clock-hand'
+                }));
+                svg.appendChild(yiCreateSvgElement('circle',{cx:120,cy:120,r:5,class:'yi-clock-center'}));
+                return svg;
+              }
+              function yiCollectPrayerCards() {
+                var found = {};
+                var mediaNodes = document.querySelectorAll('img,svg,canvas');
+                mediaNodes.forEach(function(media) {
+                  var rect=media.getBoundingClientRect();
+                  if (rect.width<105 || rect.height<105 || rect.width/rect.height<.68 || rect.width/rect.height>1.35) return;
+                  var node=media.parentElement, chosen=null, prayer=null, time=null;
+                  for (var depth=0; node && depth<7; depth++, node=node.parentElement) {
+                    var txt=(node.innerText || node.textContent || '') + ' ' +
+                      (media.getAttribute('alt') || '') + ' ' + (media.getAttribute('title') || '');
+                    var p=yiCanonicalPrayer(txt);
+                    var tm=txt.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+                    if (p && tm) {
+                      var mediaCount=node.querySelectorAll('img,svg,canvas').length;
+                      if (mediaCount<=1) { chosen=node; prayer=p; time=tm[1].padStart(2,'0')+':'+tm[2]; break; }
                     }
                   }
-                  if (!chosen) return;
-                  chosen.classList.add('yi-clock-card');
-                  var labels = chosen.querySelectorAll('*');
-                  labels.forEach(function(label) {
-                    var t=(label.innerText || label.textContent || '').trim();
-                    if (timePattern.test(t) && t.length < 24) label.classList.add('yi-clock-time');
-                  });
+                  if (chosen && !found[prayer.key]) {
+                    found[prayer.key]={prayer:prayer,time:time,source:chosen};
+                  }
                 });
+                return Object.keys(found).map(function(k){return found[k];});
+              }
+              function yiFindClockRegion(cards) {
+                if (!cards.length) return null;
+                var ancestor=cards[0].source;
+                while (ancestor && ancestor!==document.body) {
+                  var containsAll=cards.every(function(c){return ancestor.contains(c.source);});
+                  if (containsAll) return ancestor;
+                  ancestor=ancestor.parentElement;
+                }
+                return null;
+              }
+              function yiRemoveEmptyGreenBlockBefore(region) {
+                if (!region || !region.parentElement) return;
+                var sibling=region.previousElementSibling;
+                for (var i=0; sibling && i<3; i++) {
+                  var r=sibling.getBoundingClientRect();
+                  var txt=(sibling.innerText || sibling.textContent || '').trim();
+                  var hasControls=sibling.querySelector('a,button,input,select,textarea,img,svg,canvas,iframe');
+                  var bg=getComputedStyle(sibling).backgroundColor;
+                  if (!txt && !hasControls && r.width>window.innerWidth*.7 && r.height>30 && r.height<240 && isDarkGreen(bg)) {
+                    sibling.style.setProperty('display','none','important');
+                    sibling.style.setProperty('height','0','important');
+                    sibling.style.setProperty('margin','0','important');
+                    sibling.style.setProperty('padding','0','important');
+                    sibling=sibling.previousElementSibling;
+                  } else break;
+                }
+              }
+              function yiRenderNativePrayerBoard() {
+                if (document.getElementById('yi-native-prayer-board')) return;
+                var cards=yiCollectPrayerCards();
+                // Fail safely: don't replace the original clock board unless
+                // we can confidently read at least four distinct live timings.
+                if (cards.length<4) return;
+                var region=yiFindClockRegion(cards);
+                if (!region || !region.parentElement || region===document.body) return;
+                if (region.querySelector('a,button,input,select,textarea,form')) return;
+                var text=(region.innerText || region.textContent || '').trim();
+                if (text.length>700) return;
+
+                var board=document.createElement('section');
+                board.id='yi-native-prayer-board';
+                board.setAttribute('aria-label','Prayer times');
+                var heading=document.createElement('h2');
+                heading.className='yi-board-heading';
+                heading.textContent='Prayer times';
+                board.appendChild(heading);
+                var grid=document.createElement('div');
+                grid.className='yi-clock-grid';
+                cards.sort(function(a,b) {
+                  var order=['fajar','zuhr','asar','maghrib','esha','jumma'];
+                  return order.indexOf(a.prayer.key)-order.indexOf(b.prayer.key);
+                });
+                cards.forEach(function(item) {
+                  var card=document.createElement('article');
+                  card.className='yi-prayer-card';
+                  card.appendChild(yiBuildClockFace(item.prayer,item.time));
+                  var name=document.createElement('div');
+                  name.className='yi-prayer-name';
+                  name.textContent=item.prayer.name;
+                  var time=document.createElement('div');
+                  time.className='yi-prayer-time';
+                  time.textContent=item.time;
+                  card.appendChild(name);
+                  card.appendChild(time);
+                  grid.appendChild(card);
+                });
+                board.appendChild(grid);
+                region.parentElement.insertBefore(board,region);
+                // Hide only the original clock-card elements after the
+                // replacement has been created successfully.
+                cards.forEach(function(item) {
+                  item.source.style.setProperty('display','none','important');
+                });
+                region.style.setProperty('display','none','important');
+                yiRemoveEmptyGreenBlockBefore(board);
+                board.dataset.yiReady='1';
               }
               hideBlankGreenSpacer();
-              stylePrayerClockBoard();
+              yiRenderNativePrayerBoard();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
