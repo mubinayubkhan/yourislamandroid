@@ -1,0 +1,31 @@
+# YourIslam Android app
+
+A lightweight Android WebView wrapper for https://www.yourislam.co.uk/.
+
+## Configuration
+- Application ID: `co.uk.yourislam.app`
+- Minimum Android: 8.0 Oreo (API 26)
+- Compile / target SDK: 35
+- Language: Kotlin
+- Website content is loaded live; website content updates do not require an app update.
+
+## Open and build
+1. Install the latest stable Android Studio.
+2. Open this folder (`YourIslamAndroid`) as an existing project.
+3. Allow Android Studio to install Android SDK Platform 35 and sync Gradle.
+4. Select **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+5. Android Studio will show the generated APK location, normally `app/build/outputs/apk/debug/app-debug.apk`.
+6. Copy the APK to your phone and install it. You may need to allow installation from your file manager/browser.
+
+For a signed release APK, use **Build > Generate Signed Bundle / APK**.
+
+## Notes and limitations
+- Requires an internet connection; the website supplies the content.
+- Cookies and local storage are enabled to support normal website behaviour.
+- The app hides navigation items labelled exactly “Admin” and blocks common `/admin`, `/administrator`, and `/wp-admin` URL paths.
+- This is an in-app convenience restriction, **not server-side security**. It does not disable Admin in a normal browser or protect the website backend. The site owner must enforce admin permissions on the server.
+- External HTTP/HTTPS links open in the device browser. Internal navigation stays in the app.
+- File chooser, camera upload, push notifications, and offline caching are not implemented in this first version.
+- The available website snapshot exposed only footer text, so the actual page layout and Admin link behaviour still need testing on a device. If the site uses a different Admin route or embedded third-party content, adjust the rules after testing.
+
+Website: `https://www.yourislam.co.uk/`
