@@ -29,3 +29,8 @@ For a signed release APK, use **Build > Generate Signed Bundle / APK**.
 - The available website snapshot exposed only footer text, so the actual page layout and Admin link behaviour still need testing on a device. If the site uses a different Admin route or embedded third-party content, adjust the rules after testing.
 
 Website: `https://www.yourislam.co.uk/`
+
+
+## v1.0.1 fixes
+- Applies Android system-bar insets so the website header and menu are not obscured by the phone status bar, including Android 15 edge-to-edge behaviour.
+- Makes pull-to-refresh aware of the WebView's actual scroll position, so normal upward scrolling is not mistaken for a refresh gesture.

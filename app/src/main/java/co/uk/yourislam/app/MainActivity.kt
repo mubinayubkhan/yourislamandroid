@@ -11,6 +11,9 @@ import android.widget.TextView
 import android.widget.Toast
 import android.webkit.*
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
@@ -24,11 +27,20 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Handle Android 15 edge-to-edge so the website doesn't sit underneath
+        // the phone's status bar or cover the site's top navigation.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(18, 61, 50)
         window.navigationBarColor = android.graphics.Color.rgb(18, 61, 50)
 
         swipe = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(android.graphics.Color.rgb(194, 160, 83))
+            setBackgroundColor(android.graphics.Color.rgb(18, 61, 50))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(swipe) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, systemBars.top, 0, systemBars.bottom)
+            insets
         }
         val frame = FrameLayout(this)
         webView = WebView(this)
@@ -45,6 +57,12 @@ class MainActivity : AppCompatActivity() {
         frame.addView(errorView, FrameLayout.LayoutParams(-1, -1))
         swipe.addView(frame)
         setContentView(swipe)
+
+        // The SwipeRefreshLayout child is a FrameLayout, so explicitly check
+        // the WebView's scroll position before interpreting a gesture as refresh.
+        swipe.setOnChildScrollUpCallback { _, _ ->
+            webView.canScrollVertically(-1)
+        }
         swipe.setOnRefreshListener { webView.reload() }
 
         webView.settings.apply {
