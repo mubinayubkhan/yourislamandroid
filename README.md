@@ -67,3 +67,11 @@ Screenshot-driven refinement:
 - Restores common Bootstrap hamburger icon bars.
 - Makes empty dark spacer panels transparent without collapsing their layout.
 - Does not replace website markup, prayer calculations, links, forms or existing site event handlers.
+
+
+## YourIslam Emerald Edition v1.1.4
+Refinement based on latest phone screenshots:
+- Adds right-side inset for hamburger/menu toggle controls.
+- Forces expanded navigation text and nested labels to ivory on emerald, including hover states.
+- Hides large, genuinely empty dark spacer blocks in page content while protecting header/navigation and interactive content.
+- Preserves prayer clocks, prayer calculations, masjid selection, links and forms.

@@ -272,6 +272,50 @@ class MainActivity : AppCompatActivity() {
                   .list-group-item-info *, .alert-success *, .alert-info * {
                     color:var(--yi-ink)!important;
                   }
+                  /* Keep the hamburger comfortably inside the right edge. */
+                  .navbar-header, .navbar, header, #header, .site-header {
+                    box-sizing:border-box!important;
+                  }
+                  .navbar-toggle, .navbar-toggler, .menu-toggle,
+                  button[aria-label*="menu" i], button[aria-label*="navigation" i] {
+                    margin-right:18px!important;
+                    right:14px!important;
+                    max-width:calc(100vw - 32px)!important;
+                    box-sizing:border-box!important;
+                  }
+
+                  /* Expanded navigation is a dark emerald surface: every
+                     menu label, including nested spans and list items, is ivory. */
+                  .navbar-collapse, .navbar-collapse *,
+                  .navbar-nav, .navbar-nav *,
+                  .collapse.in, .collapse.in *,
+                  .navbar-menu, .navbar-menu *,
+                  #navbar, #navbar *,
+                  #navigation, #navigation *,
+                  .nav-menu, .nav-menu *,
+                  .main-menu, .main-menu *,
+                  .menu, .menu *,
+                  .navigation, .navigation * {
+                    color:#FFFDF6!important;
+                  }
+                  .navbar-collapse, .collapse.in, .navbar-menu, #navbar,
+                  #navigation, .nav-menu, .main-menu, .menu, .navigation {
+                    background:var(--yi-green)!important;
+                  }
+                  .navbar-collapse a, .navbar-nav a, .collapse.in a,
+                  .navbar-menu a, #navbar a, #navigation a,
+                  .nav-menu a, .main-menu a, .menu a, .navigation a {
+                    color:#FFFDF6!important;
+                    display:block;
+                  }
+                  .navbar-collapse a:hover, .navbar-nav a:hover,
+                  .collapse.in a:hover, .navbar-menu a:hover,
+                  #navbar a:hover, #navigation a:hover,
+                  .nav-menu a:hover, .main-menu a:hover,
+                  .menu a:hover, .navigation a:hover {
+                    color:#FFFFFF!important;
+                    background:rgba(255,255,255,.10)!important;
+                  }
                   /* Restore Bootstrap hamburger bars and common menu glyphs. */
                   .navbar-toggle .icon-bar, .navbar-toggler .icon-bar,
                   .navbar-toggler-icon, .menu-toggle .icon-bar {
@@ -335,15 +379,18 @@ class MainActivity : AppCompatActivity() {
                 }
               });
 
-              // Empty dark spacer panels are decorative leftovers on the site;
-              // remove their fill without collapsing layout or touching content.
+              // Hide large, genuinely empty dark spacer/ad blocks in page
+              // content. Protect the masthead, expanded navigation and controls.
               document.querySelectorAll('div,section,article,aside').forEach(function(el) {
-                if ((el.innerText || '').trim() || el.querySelector('img,svg,canvas,iframe,input,button,select,textarea,a')) return;
+                if (el.closest('header,nav,.navbar,#header,.site-header,.navbar-collapse,#navbar,#navigation,.menu,.navigation')) return;
+                if ((el.innerText || '').trim()) return;
+                if (el.querySelector('img,svg,canvas,video,input,button,select,textarea,a')) return;
+                var rect = el.getBoundingClientRect();
+                if (rect.width < 100 || rect.height < 36) return;
                 var bg = getComputedStyle(el).backgroundColor;
                 var lum = luminance(bg);
                 if (lum !== null && lum < 0.24) {
-                  el.style.setProperty('background-color', 'transparent', 'important');
-                  el.style.setProperty('box-shadow', 'none', 'important');
+                  el.style.setProperty('display', 'none', 'important');
                 }
               });
             }
