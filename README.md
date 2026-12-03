@@ -75,3 +75,11 @@ Refinement based on latest phone screenshots:
 - Forces expanded navigation text and nested labels to ivory on emerald, including hover states.
 - Hides large, genuinely empty dark spacer blocks in page content while protecting header/navigation and interactive content.
 - Preserves prayer clocks, prayer calculations, masjid selection, links and forms.
+
+
+## YourIslam Emerald Edition v1.1.5
+- Targets the blank dark-green reserved panel above the prayer clocks for removal.
+- Adds an emerald/ivory prayer-clock card treatment while preserving the original clock artwork, prayer labels and displayed times.
+- Keeps the hamburger/menu refinements and Admin-link hiding.
+- Updates the GitHub Actions workflow to publish `YourIslam-v1.1.5.apk` in an artifact named `YourIslam-v1.1.5-APK`.
+- App version: 1.1.5 (versionCode 6).

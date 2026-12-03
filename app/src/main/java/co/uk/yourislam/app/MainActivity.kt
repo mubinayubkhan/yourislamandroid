@@ -326,6 +326,49 @@ class MainActivity : AppCompatActivity() {
                   .modal-header * { color:#fff!important; }
                   .dropdown-menu > li > a { color:var(--yi-ink)!important; }
                   .dropdown-menu > li > a:hover { background:var(--yi-soft)!important; }
+                  /* Prayer clock dashboard: retain the original clock artwork and
+                     timings, but present each prayer as a clean ivory card. */
+                  .yi-clock-card {
+                    background:linear-gradient(180deg,#FFFEFA 0%,#F5F8F4 100%)!important;
+                    border:1px solid #DCE7DE!important;
+                    border-radius:18px!important;
+                    box-shadow:0 5px 16px rgba(11,45,37,.08)!important;
+                    padding:14px 10px 16px!important;
+                    margin:8px 5px 14px!important;
+                    box-sizing:border-box!important;
+                    color:var(--yi-ink)!important;
+                    overflow:hidden!important;
+                  }
+                  .yi-clock-card img, .yi-clock-card svg, .yi-clock-card canvas {
+                    display:block!important;
+                    width:min(100%,270px)!important;
+                    max-width:270px!important;
+                    height:auto!important;
+                    max-height:270px!important;
+                    object-fit:contain!important;
+                    margin:0 auto 10px!important;
+                  }
+                  .yi-clock-card p, .yi-clock-card span, .yi-clock-card div,
+                  .yi-clock-card strong, .yi-clock-card b, .yi-clock-card label {
+                    color:var(--yi-ink)!important;
+                  }
+                  .yi-clock-card .yi-clock-time {
+                    display:block!important;
+                    color:var(--yi-green)!important;
+                    font-size:clamp(18px,4.8vw,23px)!important;
+                    font-weight:600!important;
+                    letter-spacing:.01em!important;
+                    text-align:center!important;
+                    margin-top:8px!important;
+                  }
+                  /* Keep the existing two-column clock arrangement on phones,
+                     with a comfortable single-column fallback on very narrow screens. */
+                  @media(max-width:360px) {
+                    .yi-clock-card { padding:9px 5px 12px!important; margin:5px 2px 10px!important; }
+                    .yi-clock-card img, .yi-clock-card svg, .yi-clock-card canvas {
+                      max-width:100%!important; max-height:210px!important;
+                    }
+                  }
                   @media(max-width:600px) {
                     .container, .container-fluid { padding-left:14px; padding-right:14px; }
                     .panel, .card, .well { border-radius:12px!important; }
@@ -379,22 +422,72 @@ class MainActivity : AppCompatActivity() {
                 }
               });
 
-              // Hide large, genuinely empty dark spacer/ad blocks in page
-              // content. Protect the masthead, expanded navigation and controls.
-              document.querySelectorAll('div,section,article,aside').forEach(function(el) {
-                if (el.closest('header,nav,.navbar,#header,.site-header,.navbar-collapse,#navbar,#navigation,.menu,.navigation')) return;
-                if ((el.innerText || '').trim()) return;
-                if (el.querySelector('img,svg,canvas,video,input,button,select,textarea,a')) return;
-                var rect = el.getBoundingClientRect();
-                if (rect.width < 100 || rect.height < 36) return;
-                var bg = getComputedStyle(el).backgroundColor;
-                var lum = luminance(bg);
-                if (lum !== null && lum < 0.24) {
-                  el.style.setProperty('display', 'none', 'important');
-                }
-              });
+              // Detect the large blank dark-green reserved block above the
+              // prayer clock board. Include table cells/iframes because the
+              // original page may render this placeholder outside a DIV.
+              function isDarkGreen(rgb) {
+                var m = rgb && rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+                if (!m) return false;
+                var r=+m[1], g=+m[2], b=+m[3];
+                return g > r*1.12 && g > b*1.08 && g < 115 && r < 55 && b < 75;
+              }
+              function hideBlankGreenSpacer() {
+                var candidates = document.querySelectorAll('div,section,article,aside,td,tr,iframe');
+                candidates.forEach(function(el) {
+                  if (el.dataset && el.dataset.yiSpacerChecked === '1') return;
+                  if (el.closest('header,nav,.navbar,#header,.site-header,.navbar-collapse,#navbar,#navigation,.menu,.navigation,footer')) return;
+                  var rect = el.getBoundingClientRect();
+                  if (rect.width < window.innerWidth * 0.72 || rect.height < 42 || rect.height > 190) return;
+                  var bg = getComputedStyle(el).backgroundColor;
+                  if (!isDarkGreen(bg)) return;
+                  if (el.querySelector('img,svg,canvas,video,input,button,select,textarea,a')) return;
+                  var visibleText = Array.from(el.querySelectorAll('*')).some(function(child) {
+                    if (!child.textContent || !child.textContent.trim()) return false;
+                    var cs = getComputedStyle(child);
+                    var cr = child.getBoundingClientRect();
+                    return cs.display !== 'none' && cs.visibility !== 'hidden' &&
+                           Number(cs.opacity || 1) > 0.05 && cr.width > 0 && cr.height > 0;
+                  });
+                  if ((el.innerText || el.textContent || '').trim() && visibleText) return;
+                  // Restrict removal to the top content area, where the
+                  // placeholder sits between the selected masjid and clocks.
+                  if (rect.top < 120 || rect.top > window.innerHeight * 1.3) return;
+                  el.style.setProperty('display','none','important');
+                  if (el.dataset) el.dataset.yiSpacerChecked = '1';
+                });
+              }
+
+              // Identify the original clock graphic + its prayer label/time
+              // container, then add a presentation class without changing data.
+              function stylePrayerClockBoard() {
+                var prayerWords = /fajar|fajr|zuhr|zuh[u]?r|dhuhr|asar|asr|maghrib|magrib|esha|isha|jumma|jumu/i;
+                var timePattern = /\b\d{1,2}:\d{2}\b/;
+                document.querySelectorAll('img,svg,canvas').forEach(function(media) {
+                  var r = media.getBoundingClientRect();
+                  if (r.width < 115 || r.height < 115 || r.width / r.height < .72 || r.width / r.height > 1.28) return;
+                  var node = media, chosen = null;
+                  for (var depth=0; node && depth<5; depth++, node=node.parentElement) {
+                    var txt = (node.innerText || node.textContent || '').trim();
+                    if (prayerWords.test(txt) && timePattern.test(txt)) {
+                      var mediaCount = node.querySelectorAll('img,svg,canvas').length;
+                      if (mediaCount <= 1) { chosen = node; break; }
+                    }
+                  }
+                  if (!chosen) return;
+                  chosen.classList.add('yi-clock-card');
+                  var labels = chosen.querySelectorAll('*');
+                  labels.forEach(function(label) {
+                    var t=(label.innerText || label.textContent || '').trim();
+                    if (timePattern.test(t) && t.length < 24) label.classList.add('yi-clock-time');
+                  });
+                });
+              }
+              hideBlankGreenSpacer();
+              stylePrayerClockBoard();
             }
             applyTheme();
+            setTimeout(function(){ applyTheme(); }, 500);
+            setTimeout(function(){ applyTheme(); }, 1400);
             if(!window.__yourIslamThemeObserver) {
               var yiMutationQueued = false;
               window.__yourIslamThemeObserver=new MutationObserver(function() {
