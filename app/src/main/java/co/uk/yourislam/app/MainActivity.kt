@@ -223,6 +223,55 @@ class MainActivity : AppCompatActivity() {
 
                   hr { border-color:var(--yi-line)!important; }
                   img { max-width:100%; }
+
+                  /* Search-result / masjid cards: the website uses coloured
+                     clickable rows with a thumbnail and text. Keep those rows
+                     light so their labels remain readable. */
+                  .list-group-item, a.list-group-item, .media, .media-body,
+                  .search-result, .masjid-result, .mosque-result, .result-item {
+                    background:var(--yi-paper)!important;
+                    color:var(--yi-ink)!important;
+                    border-color:var(--yi-line)!important;
+                  }
+                  .list-group-item *, a.list-group-item *, .media-body *,
+                  .search-result *, .masjid-result *, .mosque-result *, .result-item * {
+                    color:var(--yi-ink)!important;
+                  }
+                  /* Modern Android WebView supports :has(); use it to catch
+                     image-led result links even when the site has custom classes. */
+                  body a:has(img):not(.navbar a):not(header a):not(#header a):not(.site-header a) {
+                    display:block;
+                    background:var(--yi-paper)!important;
+                    color:var(--yi-ink)!important;
+                    border:1px solid var(--yi-line)!important;
+                    border-radius:13px!important;
+                    box-shadow:0 2px 9px rgba(18,61,50,.07)!important;
+                    text-decoration:none!important;
+                  }
+                  body a:has(img):not(.navbar a):not(header a):not(#header a):not(.site-header a) * {
+                    color:var(--yi-ink)!important;
+                  }
+                  /* Remove colour from empty spacer/placeholder blocks. */
+                  div:empty, span:empty {
+                    background-color:transparent!important;
+                    box-shadow:none!important;
+                  }
+                  /* Ensure any Bootstrap success/info result panels don't
+                     inherit a dark green fill with dark text. */
+                  .panel-success, .panel-info, .panel-warning,
+                  .panel-success > .panel-heading, .panel-info > .panel-heading,
+                  .panel-warning > .panel-heading, .bg-success, .bg-info,
+                  .list-group-item-success, .list-group-item-info,
+                  .alert-success, .alert-info {
+                    background:var(--yi-paper)!important;
+                    color:var(--yi-ink)!important;
+                    border-color:var(--yi-line)!important;
+                  }
+                  .panel-success *, .panel-info *, .panel-warning *,
+                  .bg-success *, .bg-info *, .list-group-item-success *,
+                  .list-group-item-info *, .alert-success *, .alert-info * {
+                    color:var(--yi-ink)!important;
+                  }
                   .modal-header { background:var(--yi-green)!important; color:#fff!important; }
                   .modal-header * { color:#fff!important; }
                   .dropdown-menu > li > a { color:var(--yi-ink)!important; }

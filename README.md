@@ -50,3 +50,11 @@ The website may use custom selectors not identifiable from the available rendere
 - Keeps the website's existing markup, JavaScript, prayer calculations, images and interactions intact.
 
 This remains a generic CSS refinement because the website's source HTML/CSS is not available. Some site-specific components may require another screenshot-led adjustment.
+
+
+## YourIslam Emerald Edition v1.1.2
+Follow-up CSS refinement based on device screenshots:
+- Lightens Bootstrap list-group and success/info result surfaces.
+- Targets image-led masjid search-result links to ensure readable dark labels.
+- Removes coloured backgrounds from empty spacer elements.
+- Preserves the website's original page structure, images, links, forms, prayer calculations and JavaScript.
