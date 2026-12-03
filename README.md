@@ -58,3 +58,12 @@ Follow-up CSS refinement based on device screenshots:
 - Targets image-led masjid search-result links to ensure readable dark labels.
 - Removes coloured backgrounds from empty spacer elements.
 - Preserves the website's original page structure, images, links, forms, prayer calculations and JavaScript.
+
+
+## YourIslam Emerald Edition v1.1.3
+Screenshot-driven refinement:
+- Adds runtime contrast correction for text on dark/light inline-coloured backgrounds, including masjid search results.
+- Re-runs contrast correction when dynamic result content changes.
+- Restores common Bootstrap hamburger icon bars.
+- Makes empty dark spacer panels transparent without collapsing their layout.
+- Does not replace website markup, prayer calculations, links, forms or existing site event handlers.

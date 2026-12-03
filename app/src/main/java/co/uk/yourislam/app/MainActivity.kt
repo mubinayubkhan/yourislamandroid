@@ -272,6 +272,12 @@ class MainActivity : AppCompatActivity() {
                   .list-group-item-info *, .alert-success *, .alert-info * {
                     color:var(--yi-ink)!important;
                   }
+                  /* Restore Bootstrap hamburger bars and common menu glyphs. */
+                  .navbar-toggle .icon-bar, .navbar-toggler .icon-bar,
+                  .navbar-toggler-icon, .menu-toggle .icon-bar {
+                    background-color:#FFFDF6!important;
+                    filter:brightness(0) invert(1);
+                  }
                   .modal-header { background:var(--yi-green)!important; color:#fff!important; }
                   .modal-header * { color:#fff!important; }
                   .dropdown-menu > li > a { color:var(--yi-ink)!important; }
@@ -288,10 +294,70 @@ class MainActivity : AppCompatActivity() {
                 var href=(el.getAttribute('href')||'').toLowerCase();
                 if(label==='admin'||label==='administrator'||href.split(/[?#]/)[0].split('/').some(function(part){return part==='admin'||part==='administrator'||part==='wp-admin';})||href.indexOf('wp-admin')>=0) el.style.display='none';
               });
+
+              // Some older YourIslam cards use inline background/text colours,
+              // which can outrank stylesheet selectors. Repair only genuine
+              // low-contrast text by inspecting each text node's effective
+              // nearest solid background.
+              function luminance(rgb) {
+                var m = rgb && rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+                if (!m) return null;
+                var c = [Number(m[1]), Number(m[2]), Number(m[3])].map(function(v) {
+                  v = v / 255;
+                  return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                });
+                return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+              }
+              var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              var textNodes = [];
+              while (walker.nextNode()) {
+                if (walker.currentNode.nodeValue.trim()) textNodes.push(walker.currentNode);
+              }
+              textNodes.forEach(function(node) {
+                var el = node.parentElement;
+                if (!el || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName)) return;
+                var bg = null, cur = el;
+                while (cur && cur !== document.documentElement) {
+                  var candidate = getComputedStyle(cur).backgroundColor;
+                  if (candidate && candidate !== 'transparent' && candidate !== 'rgba(0, 0, 0, 0)') {
+                    bg = candidate; break;
+                  }
+                  cur = cur.parentElement;
+                }
+                if (!bg) return;
+                var bgLum = luminance(bg);
+                var textLum = luminance(getComputedStyle(el).color);
+                if (bgLum === null || textLum === null) return;
+                if (bgLum < 0.24 && textLum < 0.28) {
+                  el.style.setProperty('color', '#FFFDF6', 'important');
+                } else if (bgLum > 0.78 && textLum > 0.72) {
+                  el.style.setProperty('color', '#26332E', 'important');
+                }
+              });
+
+              // Empty dark spacer panels are decorative leftovers on the site;
+              // remove their fill without collapsing layout or touching content.
+              document.querySelectorAll('div,section,article,aside').forEach(function(el) {
+                if ((el.innerText || '').trim() || el.querySelector('img,svg,canvas,iframe,input,button,select,textarea,a')) return;
+                var bg = getComputedStyle(el).backgroundColor;
+                var lum = luminance(bg);
+                if (lum !== null && lum < 0.24) {
+                  el.style.setProperty('background-color', 'transparent', 'important');
+                  el.style.setProperty('box-shadow', 'none', 'important');
+                }
+              });
             }
             applyTheme();
             if(!window.__yourIslamThemeObserver) {
-              window.__yourIslamThemeObserver=new MutationObserver(function(){ if(!document.getElementById('yourislam-emerald-theme')) applyTheme(); });
+              var yiMutationQueued = false;
+              window.__yourIslamThemeObserver=new MutationObserver(function() {
+                if (yiMutationQueued) return;
+                yiMutationQueued = true;
+                requestAnimationFrame(function() {
+                  yiMutationQueued = false;
+                  applyTheme();
+                });
+              });
               window.__yourIslamThemeObserver.observe(document.documentElement,{childList:true,subtree:true});
             }
           })();
