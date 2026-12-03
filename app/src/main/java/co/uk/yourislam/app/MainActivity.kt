@@ -140,20 +140,52 @@ class MainActivity : AppCompatActivity() {
 
     private fun hideAdminLinks() {
         val js = """
-            (function() {
-              function hideAdmin() {
-                document.querySelectorAll('a,button,[role="menuitem"]').forEach(function(el) {
-                  var label = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim().toLowerCase();
-                  var href = (el.getAttribute('href') || '').toLowerCase();
-                  if (label === 'admin' || label === 'administrator' ||
-                      /(^|\\/)admin(\\/|$|\\?)/.test(href) || href.indexOf('wp-admin') >= 0) {
-                    el.style.display = 'none';
-                  }
-                });
+          (function() {
+            function applyTheme() {
+              if (!document.documentElement) return;
+              if (!document.getElementById('yourislam-emerald-theme')) {
+                var style = document.createElement('style');
+                style.id = 'yourislam-emerald-theme';
+                style.textContent = `
+                  :root { --yi-green:#123D32; --yi-deep:#0B2D25; --yi-soft:#E8F0EB; --yi-gold:#C5A15B; --yi-ivory:#F7F4EB; --yi-paper:#FFFEFA; --yi-ink:#26332E; --yi-line:#E4E8E2; }
+                  html,body { background:var(--yi-ivory)!important; color:var(--yi-ink)!important; }
+                  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important; -webkit-font-smoothing:antialiased; }
+                  header,nav.navbar,.navbar,.navbar-inverse,.navbar-default,#header,#top,.top-header,.site-header { background:linear-gradient(135deg,var(--yi-deep),var(--yi-green))!important; border-color:rgba(197,161,91,.35)!important; color:#fff!important; }
+                  .navbar a,header a,#header a,.site-header a,.navbar-brand,.navbar-toggle,.navbar button { color:#FFFDF6!important; }
+                  .navbar-toggle,.navbar-toggler,.menu-toggle { border-color:rgba(255,255,255,.28)!important; }
+                  h1,h2,h3,h4,.page-header { color:var(--yi-green)!important; letter-spacing:-.015em; }
+                  p,label,.control-label { color:var(--yi-ink); } a { color:#176B55; } a:hover,a:focus { color:var(--yi-deep); }
+                  .panel,.card,.well,.thumbnail,.list-group,.modal-content,.dropdown-menu,.popover,.prayer-times,.prayer-time,.masjid,.masjid-card { background:var(--yi-paper)!important; border-color:var(--yi-line)!important; border-radius:14px!important; box-shadow:0 3px 14px rgba(18,61,50,.07)!important; }
+                  .panel-heading,.card-header { background:var(--yi-soft)!important; color:var(--yi-green)!important; border-color:var(--yi-line)!important; }
+                  .panel-primary,.panel-primary>.panel-heading,.bg-primary,.list-group-item.active,.list-group-item.active:hover,.list-group-item.active:focus { background:var(--yi-green)!important; border-color:var(--yi-green)!important; color:#fff!important; }
+                  .btn-primary,button.btn-primary,input.btn-primary { background:var(--yi-green)!important; border-color:var(--yi-green)!important; color:#fff!important; border-radius:10px!important; box-shadow:0 2px 5px rgba(18,61,50,.14); }
+                  .btn-primary:hover,.btn-primary:focus { background:var(--yi-deep)!important; border-color:var(--yi-deep)!important; }
+                  .btn-danger { border-radius:10px!important; background:#A94D45!important; border-color:#A94D45!important; }
+                  .btn-default,.btn-secondary { border-radius:10px!important; background:#F2F4EF!important; border-color:#DCE4DD!important; color:var(--yi-green)!important; }
+                  input,select,textarea,.form-control { border:1px solid #D9E1DA!important; border-radius:9px!important; background:#fff!important; color:var(--yi-ink)!important; box-shadow:none!important; }
+                  input:focus,select:focus,textarea:focus,.form-control:focus { border-color:var(--yi-gold)!important; box-shadow:0 0 0 2px rgba(197,161,91,.16)!important; }
+                  table { background:var(--yi-paper); border-color:var(--yi-line)!important; }
+                  th,.table thead th { background:var(--yi-soft)!important; color:var(--yi-green)!important; border-color:var(--yi-line)!important; }
+                  td,th,hr { border-color:var(--yi-line)!important; } img { max-width:100%; }
+                  .modal-header { background:var(--yi-green)!important; color:#fff!important; }
+                  .modal-header h1,.modal-header h2,.modal-header h3 { color:#fff!important; }
+                  .dropdown-menu>li>a { color:var(--yi-ink)!important; } .dropdown-menu>li>a:hover { background:var(--yi-soft)!important; }
+                  @media(max-width:600px) { .container,.container-fluid { padding-left:14px; padding-right:14px; } .panel,.card,.well { border-radius:12px!important; } }
+                `;
+                (document.head || document.documentElement).appendChild(style);
               }
-              hideAdmin();
-              new MutationObserver(hideAdmin).observe(document.documentElement, {childList:true, subtree:true});
-            })();
+              document.querySelectorAll('a,button,[role="menuitem"]').forEach(function(el) {
+                var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||'').trim().toLowerCase();
+                var href=(el.getAttribute('href')||'').toLowerCase();
+                if(label==='admin'||label==='administrator'||href.split(/[?#]/)[0].split('/').some(function(part){return part==='admin'||part==='administrator'||part==='wp-admin';})||href.indexOf('wp-admin')>=0) el.style.display='none';
+              });
+            }
+            applyTheme();
+            if(!window.__yourIslamThemeObserver) {
+              window.__yourIslamThemeObserver=new MutationObserver(function(){ if(!document.getElementById('yourislam-emerald-theme')) applyTheme(); });
+              window.__yourIslamThemeObserver.observe(document.documentElement,{childList:true,subtree:true});
+            }
+          })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
     }

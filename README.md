@@ -34,3 +34,9 @@ Website: `https://www.yourislam.co.uk/`
 ## v1.0.1 fixes
 - Applies Android system-bar insets so the website header and menu are not obscured by the phone status bar, including Android 15 edge-to-edge behaviour.
 - Makes pull-to-refresh aware of the WebView's actual scroll position, so normal upward scrolling is not mistaken for a refresh gesture.
+
+
+## YourIslam Emerald Edition (v1.1.0)
+This Android-only refresh injects a restrained emerald/ivory/gold CSS theme into the live website inside WebView. The website itself is not modified; it continues to provide its original content, prayer times, calculations, navigation and forms. Styling targets common navigation, Bootstrap buttons/panels/forms/tables and modal elements. Page markup and JavaScript behaviour are not replaced.
+
+The website may use custom selectors not identifiable from the available rendered screenshot. Test on-device; if specific sections retain their original styling, share a screenshot so selectors can be refined. The website remains unchanged in a normal browser.
