@@ -122,3 +122,7 @@ Major Android-wrapper-only visual overhaul:
 
 ## v2.0.7
 - Fix mosque search cards so the city and distance are isolated from the mosque title and rendered smaller, lighter, and italic.
+
+
+## v2.0.8
+- Make mosque city/distance styling resilient when the website splits the location text across nested HTML elements; apply the supporting typography directly to the isolated phrase.
