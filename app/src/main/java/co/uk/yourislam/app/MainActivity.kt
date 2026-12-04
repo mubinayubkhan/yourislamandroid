@@ -612,68 +612,70 @@ class MainActivity : AppCompatActivity() {
                 if(label==='admin'||label==='administrator'||href.split(/[?#]/)[0].split('/').some(function(part){return part==='admin'||part==='administrator'||part==='wp-admin';})||href.indexOf('wp-admin')>=0) el.style.display='none';
               });
 
-              // Find and style city/distance labels. This JavaScript lives in a
-              // Kotlin raw string, so regex escapes must use single backslashes.
+              // Style only the city/distance line, preserving the mosque title
+              // and the original inline layout.
               function yiStyleMasjidMeta() {
-                var pattern = /[A-Z][A-Za-z.'’ -]{1,35}?\s*[-–]\s*\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b/i;
-                var candidates = Array.from(document.querySelectorAll('body *')).filter(function(el) {
-                  if (!el || el.closest('header, nav, .navbar, #navbar, #navigation, footer, table, #yi-native-prayer-board')) return false;
+                var pattern = /(?:^|\\n)\\s*([A-Z][A-Za-z.'’ -]{1,25}\\s*[-–]\\s*\\d+(?:\\.\\d+)?\\s*(?:mi|mls|miles?)\\b)/i;
+                var roots = Array.from(document.querySelectorAll('body *')).filter(function(el) {
+                  if (!el || el.closest('header, nav, .navbar, footer, table, #yi-native-prayer-board')) return false;
                   if (el.classList && el.classList.contains('yi-masjid-meta')) return false;
-                  var text = (el.innerText || el.textContent || '').replace(/\s+/g,' ').trim();
-                  return text.length > 0 && pattern.test(text);
+                  var txt = (el.innerText || '').trim();
+                  return txt.indexOf('mls') >= 0 || /\\bmiles?\\b/i.test(txt);
                 });
 
-                // Process the smallest matching elements first so we isolate
-                // the location line without styling the mosque title.
-                candidates.sort(function(a,b) {
-                  return (a.innerText || a.textContent || '').length -
-                         (b.innerText || b.textContent || '').length;
-                });
-
-                candidates.forEach(function(root) {
-                  if (root.querySelector('.yi-masjid-meta')) return;
-                  var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-                  var nodes = [];
-                  var combined = '';
-                  while (walker.nextNode()) {
-                    var node = walker.currentNode;
-                    var parent = node.parentElement;
-                    if (!parent || parent.closest('.yi-masjid-meta') ||
-                        /^(SCRIPT|STYLE|NOSCRIPT|SVG)$/i.test(parent.tagName)) continue;
+                function collect(node, state) {
+                  if (node.nodeType === Node.TEXT_NODE) {
                     var value = node.nodeValue || '';
-                    if (!value.trim()) continue;
-                    nodes.push({node:node, start:combined.length, end:combined.length + value.length});
-                    combined += value;
+                    if (value) {
+                      state.parts.push({node:node,start:state.text.length,end:state.text.length+value.length});
+                      state.text += value;
+                    }
+                    return;
                   }
-                  var match = pattern.exec(combined);
+                  if (node.nodeType !== Node.ELEMENT_NODE) return;
+                  var tag = node.tagName;
+                  if (/^(SCRIPT|STYLE|NOSCRIPT|SVG)$/i.test(tag)) return;
+                  if (tag === 'BR') { state.text += '\\n'; return; }
+                  var block = /^(DIV|P|LI|H1|H2|H3|H4|H5|H6|SECTION|ARTICLE)$/i.test(tag);
+                  if (block && state.text && !state.text.endsWith('\\n')) state.text += '\\n';
+                  Array.from(node.childNodes).forEach(function(child) { collect(child,state); });
+                  if (block && !state.text.endsWith('\\n')) state.text += '\\n';
+                }
+
+                // Prefer the smallest element that contains the complete location line.
+                roots.sort(function(a,b) {
+                  return (a.innerText || '').length - (b.innerText || '').length;
+                });
+                roots.forEach(function(root) {
+                  if (root.querySelector('.yi-masjid-meta')) return;
+                  var state = {text:'',parts:[]};
+                  collect(root,state);
+                  var match = pattern.exec(state.text);
                   if (!match) return;
-                  var matchStart = match.index;
-                  var matchEnd = match.index + match[0].length;
-                  var first = nodes.find(function(entry) {
-                    return matchStart >= entry.start && matchStart < entry.end;
-                  });
-                  var last = nodes.find(function(entry) {
-                    return matchEnd > entry.start && matchEnd <= entry.end;
-                  });
+                  var phrase = match[1];
+                  var phraseStart = match.index + match[0].lastIndexOf(phrase);
+                  var phraseEnd = phraseStart + phrase.length;
+                  var first = state.parts.find(function(p) { return phraseStart >= p.start && phraseStart < p.end; });
+                  var last = state.parts.find(function(p) { return phraseEnd > p.start && phraseEnd <= p.end; });
                   if (!first || !last) return;
 
                   var range = document.createRange();
-                  range.setStart(first.node, matchStart - first.start);
-                  range.setEnd(last.node, matchEnd - last.start);
+                  range.setStart(first.node,phraseStart-first.start);
+                  range.setEnd(last.node,phraseEnd-last.start);
                   var wrapper = document.createElement('span');
                   wrapper.className = 'yi-masjid-meta';
                   try {
                     wrapper.appendChild(range.extractContents());
                     range.insertNode(wrapper);
-                    wrapper.style.setProperty('display','block','important');
-                    wrapper.style.setProperty('margin-top','2px','important');
+                    wrapper.style.setProperty('display','inline','important');
+                    wrapper.style.setProperty('white-space','nowrap','important');
                     wrapper.style.setProperty('font-family','Arial,sans-serif','important');
-                    wrapper.style.setProperty('font-size','.68em','important');
+                    wrapper.style.setProperty('font-size','.72em','important');
                     wrapper.style.setProperty('font-style','italic','important');
                     wrapper.style.setProperty('font-weight','400','important');
-                    wrapper.style.setProperty('line-height','1.2','important');
                     wrapper.style.setProperty('color','#D8BC7C','important');
-                    wrapper.style.setProperty('opacity','.9','important');
+                    wrapper.style.setProperty('line-height','inherit','important');
+                    wrapper.style.setProperty('margin','0','important');
                     wrapper.querySelectorAll('*').forEach(function(child) {
                       child.style.setProperty('font-family','Arial,sans-serif','important');
                       child.style.setProperty('font-size','inherit','important');
@@ -681,9 +683,7 @@ class MainActivity : AppCompatActivity() {
                       child.style.setProperty('font-weight','400','important');
                       child.style.setProperty('color','#D8BC7C','important');
                     });
-                  } catch (error) {
-                    // Preserve the website's original markup if wrapping fails.
-                  }
+                  } catch (error) {}
                 });
               }
               yiStyleMasjidMeta();

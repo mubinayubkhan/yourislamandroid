@@ -130,3 +130,7 @@ Major Android-wrapper-only visual overhaul:
 
 ## v2.0.9
 - Correct regex escaping in the Kotlin-embedded JavaScript so mosque location/distance labels can actually be detected and styled.
+
+
+## v2.1.0
+- Restrict mosque metadata styling to the city/distance line, preserve the mosque title, and keep city plus distance inline.
