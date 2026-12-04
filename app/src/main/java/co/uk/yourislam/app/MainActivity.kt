@@ -207,7 +207,12 @@ class MainActivity : AppCompatActivity() {
 
                   /* Typography: don't globally recolour headings inside coloured cards. */
                   body, p, label, .control-label, li { color:var(--yi-ink); }
-                  h1, h2, h3, h4, .page-header { color:var(--yi-green)!important; letter-spacing:-.01em; }
+                  h1, h2, h3, h4, .page-header, .yi-board-heading {
+                    font-family:Georgia,"Times New Roman",serif!important;
+                    color:var(--yi-gold)!important;
+                    letter-spacing:-.015em;
+                    font-weight:600;
+                  }
                   a { color:#176B55; } a:hover, a:focus { color:var(--yi-deep); }
 
                   /* Content surfaces stay light. Avoid painting entire panels green. */
@@ -228,7 +233,8 @@ class MainActivity : AppCompatActivity() {
                   .panel-heading *, .card-header *, .panel-primary > .panel-heading *,
                   .panel-heading h1, .panel-heading h2, .panel-heading h3, .panel-heading h4,
                   .card-header h1, .card-header h2, .card-header h3, .card-header h4 {
-                    color:#fff!important;
+                    color:var(--yi-gold)!important;
+                    font-family:Georgia,"Times New Roman",serif!important;
                   }
 
                   /* Buttons: emerald primary, restrained red for destructive actions. */
@@ -339,6 +345,18 @@ class MainActivity : AppCompatActivity() {
                   .yi-timetable-scrollport .yi-table-head-cell,
                   .yi-timetable-scrollport .yi-table-first-cell {
                     background-image:none!important;
+                  }
+
+                  /* Key prayer-time columns receive a soft emerald tint. */
+                  .yi-timetable-scrollport .yi-prayer-highlight {
+                    background:#E8F0EB!important;
+                    color:#123D32!important;
+                  }
+                  .yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight {
+                    background:#D7E8DC!important;
+                    color:#123D32!important;
+                    font-weight:700!important;
+                    box-shadow:0 2px 3px rgba(11,45,37,.12)!important;
                   }
                   .yi-timetable-scrollport:focus {
                     outline:2px solid rgba(197,161,91,.65);
@@ -806,14 +824,30 @@ class MainActivity : AppCompatActivity() {
                 table.classList.add('yi-sticky-timetable');
 
                 var header = candidate.header;
+                var highlightedColumns = [];
+                var highlightMatchers = [
+                  { re:/\bfajar\s*start\b/, name:'fajar-start' },
+                  { re:/\bzuhr\s*start\b|\bdhuhr\s*start\b/, name:'zuhr-start' },
+                  { re:/\basar\s*start\b|\basr\s*start\b/, name:'asar-start' },
+                  { re:/\bmaghrib\b|\bmagrib\b/, name:'maghrib' },
+                  { re:/\besha\s*start\b|\bisha\s*start\b/, name:'esha-start' }
+                ];
                 Array.from(header.cells).forEach(function(cell, index) {
                   cell.classList.add('yi-table-head-cell');
                   if (index === 0) cell.classList.add('yi-table-first-cell','yi-table-corner-cell');
+                  var label=(cell.innerText || cell.textContent || '').replace(/\s+/g,' ').trim().toLowerCase();
+                  if (highlightMatchers.some(function(item){ return item.re.test(label); })) {
+                    highlightedColumns.push(index);
+                    cell.classList.add('yi-prayer-highlight');
+                  }
                 });
                 Array.from(table.rows).forEach(function(row, rowIndex) {
                   if (row.cells && row.cells.length) {
                     row.cells[0].classList.add('yi-table-first-cell');
                     if (row === header) row.cells[0].classList.add('yi-table-head-cell','yi-table-corner-cell');
+                    highlightedColumns.forEach(function(columnIndex) {
+                      if (row.cells[columnIndex]) row.cells[columnIndex].classList.add('yi-prayer-highlight');
+                    });
                   }
                 });
                 // Keep the table's natural column widths; the wrapper handles both axes.
