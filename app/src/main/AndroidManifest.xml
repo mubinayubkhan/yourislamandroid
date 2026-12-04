@@ -4,8 +4,8 @@
     <application
         android:allowBackup="true"
         android:label="YourIslam"
-        android:icon="@drawable/ic_yourislam"
-        android:roundIcon="@drawable/ic_yourislam"
+        android:icon="@mipmap/ic_yourislam"
+        android:roundIcon="@mipmap/ic_yourislam"
         android:theme="@style/Theme.YourIslam"
         android:usesCleartextTraffic="false">
         <activity
