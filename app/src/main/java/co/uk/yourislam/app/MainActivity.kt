@@ -304,7 +304,7 @@ class MainActivity : AppCompatActivity() {
                   /* Typography: don't globally recolour headings inside coloured cards. */
                   body, p, label, .control-label, li { color:var(--yi-ink); }
                   h1, h2, h3, h4, .page-header, .yi-board-heading {
-                    font-family:Georgia,"Times New Roman",serif!important;
+                    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
                     color:var(--yi-gold)!important;
                     letter-spacing:-.015em;
                     font-weight:600;
@@ -330,7 +330,7 @@ class MainActivity : AppCompatActivity() {
                   .panel-heading h1, .panel-heading h2, .panel-heading h3, .panel-heading h4,
                   .card-header h1, .card-header h2, .card-header h3, .card-header h4 {
                     color:var(--yi-gold)!important;
-                    font-family:Georgia,"Times New Roman",serif!important;
+                    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
                   }
 
                   /* Buttons: emerald primary, restrained red for destructive actions. */
@@ -862,6 +862,41 @@ class MainActivity : AppCompatActivity() {
                 var r=+m[1], g=+m[2], b=+m[3];
                 return g > r*1.12 && g > b*1.08 && g < 115 && r < 55 && b < 75;
               }
+              function yiHideCopyrightFooter() {
+                var candidates = Array.from(document.querySelectorAll('footer,#footer,.footer,.site-footer,[class*="footer"]'));
+                // Some versions of the site use a plain grey container rather than a semantic footer.
+                Array.from(document.querySelectorAll('body *')).forEach(function(el) {
+                  if (el.children.length > 8) return;
+                  var text = (el.innerText || el.textContent || '').toLowerCase();
+                  if (text.includes('copyright') && text.includes('yourislam') &&
+                      (text.includes('terms & conditions') || text.includes('coded with'))) {
+                    var parent = el;
+                    for (var depth = 0; parent && depth < 5; depth++, parent = parent.parentElement) {
+                      if (/footer/i.test((parent.tagName || '') + ' ' + (parent.id || '') + ' ' + (parent.className || ''))) {
+                        candidates.push(parent);
+                        break;
+                      }
+                      var parentText = (parent.innerText || parent.textContent || '').toLowerCase();
+                      if (parentText.includes('copyright') && parentText.includes('yourislam') &&
+                          parentText.includes('terms & conditions') && parentText.includes('coded with')) {
+                        candidates.push(parent);
+                        break;
+                      }
+                    }
+                  }
+                });
+                candidates.forEach(function(el) {
+                  if (!el || el.dataset.yiCopyrightHidden === '1') return;
+                  el.style.setProperty('display','none','important');
+                  el.style.setProperty('visibility','hidden','important');
+                  el.style.setProperty('height','0','important');
+                  el.style.setProperty('min-height','0','important');
+                  el.style.setProperty('margin','0','important');
+                  el.style.setProperty('padding','0','important');
+                  el.dataset.yiCopyrightHidden = '1';
+                });
+              }
+
               function hideBlankGreenSpacer() {
                 var candidates = document.querySelectorAll('div,section,article,aside,td,tr,iframe');
                 candidates.forEach(function(el) {
@@ -1134,6 +1169,7 @@ class MainActivity : AppCompatActivity() {
                 shell.dataset.yiStickyReady = '1';
               }
 
+              yiHideCopyrightFooter();
               hideBlankGreenSpacer();
               yiRenderNativePrayerBoard();
               yiInstallStickyJamatTable();
