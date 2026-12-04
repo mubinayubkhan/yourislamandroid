@@ -126,3 +126,7 @@ Major Android-wrapper-only visual overhaul:
 
 ## v2.0.8
 - Make mosque city/distance styling resilient when the website splits the location text across nested HTML elements; apply the supporting typography directly to the isolated phrase.
+
+
+## v2.0.9
+- Correct regex escaping in the Kotlin-embedded JavaScript so mosque location/distance labels can actually be detected and styled.

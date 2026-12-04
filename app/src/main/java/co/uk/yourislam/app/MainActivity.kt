@@ -612,27 +612,25 @@ class MainActivity : AppCompatActivity() {
                 if(label==='admin'||label==='administrator'||href.split(/[?#]/)[0].split('/').some(function(part){return part==='admin'||part==='administrator'||part==='wp-admin';})||href.indexOf('wp-admin')>=0) el.style.display='none';
               });
 
-              // Find and style the city/distance phrase across text-node boundaries.
-              // The website may split the visible line across nested spans or emphasis tags.
+              // Find and style city/distance labels. This JavaScript lives in a
+              // Kotlin raw string, so regex escapes must use single backslashes.
               function yiStyleMasjidMeta() {
-                var roots = document.querySelectorAll('a:has(img), .list-group-item, .masjid-card, .masjid-result, .search-result, .media');
-                var pattern = /[A-Z][A-Za-z.'’ -]{1,45}?\\s*[-–]\\s*\\d+(?:\\.\\d+)?\\s*(?:mi|mls|miles?)\\b/i;
+                var pattern = /[A-Z][A-Za-z.'’ -]{1,35}?\s*[-–]\s*\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b/i;
+                var candidates = Array.from(document.querySelectorAll('body *')).filter(function(el) {
+                  if (!el || el.closest('header, nav, .navbar, #navbar, #navigation, footer, table, #yi-native-prayer-board')) return false;
+                  if (el.classList && el.classList.contains('yi-masjid-meta')) return false;
+                  var text = (el.innerText || el.textContent || '').replace(/\s+/g,' ').trim();
+                  return text.length > 0 && pattern.test(text);
+                });
 
-                function setMetaStyle(el, isWrapper) {
-                  el.style.setProperty('display', 'block', 'important');
-                  el.style.setProperty('font-family', 'Arial,sans-serif', 'important');
-                  el.style.setProperty('font-size', isWrapper ? '.68em' : 'inherit', 'important');
-                  el.style.setProperty('font-style', 'italic', 'important');
-                  el.style.setProperty('font-weight', '400', 'important');
-                  el.style.setProperty('line-height', '1.2', 'important');
-                  el.style.setProperty('color', '#D8BC7C', 'important');
-                  el.style.setProperty('letter-spacing', '0', 'important');
-                  el.style.setProperty('text-shadow', 'none', 'important');
-                  el.style.setProperty('opacity', '.9', 'important');
-                  if (isWrapper) el.style.setProperty('margin-top', '2px', 'important');
-                }
+                // Process the smallest matching elements first so we isolate
+                // the location line without styling the mosque title.
+                candidates.sort(function(a,b) {
+                  return (a.innerText || a.textContent || '').length -
+                         (b.innerText || b.textContent || '').length;
+                });
 
-                roots.forEach(function(root) {
+                candidates.forEach(function(root) {
                   if (root.querySelector('.yi-masjid-meta')) return;
                   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
                   var nodes = [];
@@ -643,38 +641,48 @@ class MainActivity : AppCompatActivity() {
                     if (!parent || parent.closest('.yi-masjid-meta') ||
                         /^(SCRIPT|STYLE|NOSCRIPT|SVG)$/i.test(parent.tagName)) continue;
                     var value = node.nodeValue || '';
-                    if (!value) continue;
+                    if (!value.trim()) continue;
                     nodes.push({node:node, start:combined.length, end:combined.length + value.length});
                     combined += value;
                   }
-
                   var match = pattern.exec(combined);
                   if (!match) return;
                   var matchStart = match.index;
                   var matchEnd = match.index + match[0].length;
-                  var startEntry = nodes.find(function(entry) {
+                  var first = nodes.find(function(entry) {
                     return matchStart >= entry.start && matchStart < entry.end;
                   });
-                  var endEntry = nodes.find(function(entry) {
+                  var last = nodes.find(function(entry) {
                     return matchEnd > entry.start && matchEnd <= entry.end;
                   });
-                  if (!startEntry || !endEntry) return;
+                  if (!first || !last) return;
 
                   var range = document.createRange();
-                  range.setStart(startEntry.node, matchStart - startEntry.start);
-                  range.setEnd(endEntry.node, matchEnd - endEntry.start);
+                  range.setStart(first.node, matchStart - first.start);
+                  range.setEnd(last.node, matchEnd - last.start);
                   var wrapper = document.createElement('span');
                   wrapper.className = 'yi-masjid-meta';
                   try {
                     wrapper.appendChild(range.extractContents());
                     range.insertNode(wrapper);
-                    setMetaStyle(wrapper, true);
+                    wrapper.style.setProperty('display','block','important');
+                    wrapper.style.setProperty('margin-top','2px','important');
+                    wrapper.style.setProperty('font-family','Arial,sans-serif','important');
+                    wrapper.style.setProperty('font-size','.68em','important');
+                    wrapper.style.setProperty('font-style','italic','important');
+                    wrapper.style.setProperty('font-weight','400','important');
+                    wrapper.style.setProperty('line-height','1.2','important');
+                    wrapper.style.setProperty('color','#D8BC7C','important');
+                    wrapper.style.setProperty('opacity','.9','important');
                     wrapper.querySelectorAll('*').forEach(function(child) {
-                      setMetaStyle(child, false);
+                      child.style.setProperty('font-family','Arial,sans-serif','important');
+                      child.style.setProperty('font-size','inherit','important');
+                      child.style.setProperty('font-style','italic','important');
+                      child.style.setProperty('font-weight','400','important');
+                      child.style.setProperty('color','#D8BC7C','important');
                     });
                   } catch (error) {
-                    // Leave the original text untouched if a site-specific DOM
-                    // structure prevents safe range extraction.
+                    // Preserve the website's original markup if wrapping fails.
                   }
                 });
               }
