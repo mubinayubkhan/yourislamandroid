@@ -53,8 +53,15 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
             setOnClickListener { loadHome() }
         }
-        frame.addView(webView, FrameLayout.LayoutParams(-1, -1))
-        frame.addView(errorView, FrameLayout.LayoutParams(-1, -1))
+        frame.setBackgroundColor(android.graphics.Color.rgb(247, 244, 235))
+        val webViewParams = FrameLayout.LayoutParams(-1, -1).apply {
+            bottomMargin = dp(48) // reserve a footer strip for the app version chip
+        }
+        frame.addView(webView, webViewParams)
+        val errorParams = FrameLayout.LayoutParams(-1, -1).apply {
+            bottomMargin = dp(48)
+        }
+        frame.addView(errorView, errorParams)
 
         // App-owned version chip: stays visible on every website page and
         // reads the versionName from Gradle, so it updates automatically.
@@ -62,7 +69,7 @@ class MainActivity : AppCompatActivity() {
             val installedVersion = try {
                 packageManager.getPackageInfo(packageName, 0).versionName
             } catch (_: Exception) { null }
-            text = "YourIslam v${installedVersion ?: "2.0.1"}"
+            text = "YourIslam v${installedVersion ?: "2.0.2"}"
             textSize = 10f
             setTextColor(android.graphics.Color.rgb(231, 239, 233))
             setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -73,7 +80,7 @@ class MainActivity : AppCompatActivity() {
             }
             alpha = 0.88f
             elevation = dp(5).toFloat()
-            contentDescription = "YourIslam app version ${installedVersion ?: "2.0.1"}"
+            contentDescription = "YourIslam app version ${installedVersion ?: "2.0.2"}"
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         val versionParams = FrameLayout.LayoutParams(
@@ -254,6 +261,74 @@ class MainActivity : AppCompatActivity() {
                   table tbody tr:nth-child(even), .table tbody tr:nth-child(even) { background:#F5F7F3!important; }
                   table tbody tr:nth-child(odd), .table tbody tr:nth-child(odd) { background:var(--yi-paper)!important; }
 
+                  /* v2.0.2: two-axis Jammat table with frozen headings and Date column. */
+                  .yi-timetable-scrollport {
+                    position:relative!important;
+                    display:block!important;
+                    width:100%!important;
+                    max-width:100%!important;
+                    max-height:min(70vh,620px)!important;
+                    overflow:auto!important;
+                    -webkit-overflow-scrolling:touch!important;
+                    overscroll-behavior:contain;
+                    touch-action:pan-x pan-y;
+                    border:1px solid #DCE5DE!important;
+                    border-radius:12px!important;
+                    background:#FFFEFA!important;
+                    box-shadow:0 2px 10px rgba(18,61,50,.06)!important;
+                    scrollbar-width:thin;
+                  }
+                  .yi-timetable-scrollport table.yi-sticky-timetable {
+                    width:max-content!important;
+                    min-width:100%!important;
+                    max-width:none!important;
+                    margin:0!important;
+                    border-collapse:separate!important;
+                    border-spacing:0!important;
+                    table-layout:auto!important;
+                    background:#FFFEFA!important;
+                  }
+                  .yi-timetable-scrollport table.yi-sticky-timetable th,
+                  .yi-timetable-scrollport table.yi-sticky-timetable td {
+                    white-space:nowrap!important;
+                    vertical-align:middle!important;
+                    background-clip:padding-box!important;
+                    border-right:1px solid #E4E8E2!important;
+                    border-bottom:1px solid #E4E8E2!important;
+                  }
+                  .yi-timetable-scrollport .yi-table-head-cell {
+                    position:-webkit-sticky!important;
+                    position:sticky!important;
+                    top:0!important;
+                    z-index:20!important;
+                    background:#E8F0EB!important;
+                    color:#123D32!important;
+                    font-weight:650!important;
+                    box-shadow:0 2px 3px rgba(11,45,37,.10)!important;
+                  }
+                  .yi-timetable-scrollport .yi-table-first-cell {
+                    position:-webkit-sticky!important;
+                    position:sticky!important;
+                    left:0!important;
+                    z-index:12!important;
+                    min-width:116px!important;
+                    background:#F5F7F3!important;
+                    color:#26332E!important;
+                    box-shadow:2px 0 4px rgba(11,45,37,.10)!important;
+                  }
+                  .yi-timetable-scrollport .yi-table-corner-cell {
+                    z-index:30!important;
+                    background:#DDEBE1!important;
+                    color:#123D32!important;
+                  }
+                  .yi-timetable-scrollport .yi-table-head-cell,
+                  .yi-timetable-scrollport .yi-table-first-cell {
+                    background-image:none!important;
+                  }
+                  .yi-timetable-scrollport:focus {
+                    outline:2px solid rgba(197,161,91,.65);
+                    outline-offset:2px;
+                  }
                   hr { border-color:var(--yi-line)!important; }
                   img { max-width:100%; }
 
@@ -665,8 +740,77 @@ class MainActivity : AppCompatActivity() {
                 yiRemoveEmptyGreenBlockBefore(board);
                 board.dataset.yiReady='1';
               }
+              // Find only the Masjid Jamat timetable by its Date/day column
+              // plus several prayer-time headings. Other site tables are untouched.
+              function yiInstallStickyJamatTable() {
+                var tables = Array.from(document.querySelectorAll('table'));
+                var candidate = null;
+                var bestScore = 0;
+                tables.forEach(function(table) {
+                  if (table.classList.contains('yi-sticky-timetable')) return;
+                  var rows = Array.from(table.rows || []);
+                  if (rows.length < 4) return;
+                  var headRow = (table.tHead && table.tHead.rows.length)
+                    ? table.tHead.rows[0] : rows[0];
+                  if (!headRow || !headRow.cells || headRow.cells.length < 4) return;
+                  var headers = Array.from(headRow.cells).map(function(cell) {
+                    return (cell.innerText || cell.textContent || '').replace(/\\s+/g,' ').trim().toLowerCase();
+                  });
+                  var firstHeader = headers[0] || '';
+                  if (!/date|day/.test(firstHeader)) return;
+                  var combined = headers.join(' ');
+                  var markers = ['fajar','fajr','sunrise','zawal','zuhr','dhuhr','asar','asr','maghrib','esha','isha','jumma'];
+                  var score = markers.filter(function(word) { return combined.indexOf(word) >= 0; }).length;
+                  if (score >= 3 && score > bestScore) {
+                    candidate = {table:table, header:headRow};
+                    bestScore = score;
+                  }
+                });
+                if (!candidate) return;
+
+                var table = candidate.table;
+                var shell = table.closest('.table-responsive');
+                if (!shell) {
+                  var parent = table.parentElement;
+                  if (parent && parent !== document.body && parent !== document.documentElement) {
+                    var style = getComputedStyle(parent);
+                    if ((style.overflowX === 'auto' || style.overflowX === 'scroll' ||
+                         style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+                        parent.clientWidth > 0) shell = parent;
+                  }
+                }
+                if (!shell) {
+                  shell = document.createElement('div');
+                  table.parentNode.insertBefore(shell, table);
+                  shell.appendChild(table);
+                }
+                shell.classList.add('yi-timetable-scrollport');
+                shell.setAttribute('role','region');
+                shell.setAttribute('aria-label','Masjid Jamat Times timetable');
+                shell.setAttribute('tabindex','0');
+                table.classList.add('yi-sticky-timetable');
+
+                var header = candidate.header;
+                Array.from(header.cells).forEach(function(cell, index) {
+                  cell.classList.add('yi-table-head-cell');
+                  if (index === 0) cell.classList.add('yi-table-first-cell','yi-table-corner-cell');
+                });
+                Array.from(table.rows).forEach(function(row, rowIndex) {
+                  if (row.cells && row.cells.length) {
+                    row.cells[0].classList.add('yi-table-first-cell');
+                    if (row === header) row.cells[0].classList.add('yi-table-head-cell','yi-table-corner-cell');
+                  }
+                });
+                // Keep the table's natural column widths; the wrapper handles both axes.
+                table.style.setProperty('width','max-content','important');
+                table.style.setProperty('min-width','100%','important');
+                table.style.setProperty('border-collapse','separate','important');
+                shell.dataset.yiStickyReady = '1';
+              }
+
               hideBlankGreenSpacer();
               yiRenderNativePrayerBoard();
+              yiInstallStickyJamatTable();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
