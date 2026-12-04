@@ -3,6 +3,9 @@ package co.uk.yourislam.app
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -216,10 +219,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideAdminLinks() {
+        val logoDataUri = royalMihrabLogoDataUri()
         val js = """
           (function() {
             function applyTheme() {
               if (!document.documentElement) return;
+              // Add the app's approved Royal Mihrab emblem to the existing site masthead.
+              function yiInstallHeaderLogo() {
+                if (document.getElementById('yi-header-brand-mark')) return;
+                var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
+                  document.querySelector('header a, #header a, .site-header a, nav.navbar a');
+                if (!brand) return;
+                var mark = document.createElement('img');
+                mark.id = 'yi-header-brand-mark';
+                mark.src = '$logoDataUri';
+                mark.alt = 'YourIslam';
+                mark.setAttribute('aria-hidden','true');
+                mark.style.cssText = 'width:34px;height:34px;object-fit:contain;display:inline-block;vertical-align:middle;margin:0 9px 0 0;border-radius:7px;flex:0 0 auto;';
+                brand.insertBefore(mark, brand.firstChild);
+                brand.style.setProperty('display','inline-flex','important');
+                brand.style.setProperty('align-items','center','important');
+              }
+              yiInstallHeaderLogo();
               if (!document.getElementById('yourislam-emerald-theme')) {
                 var style = document.createElement('style');
                 style.id = 'yourislam-emerald-theme';
@@ -423,6 +444,16 @@ class MainActivity : AppCompatActivity() {
                   /* Key prayer-time columns receive a soft emerald tint. */
                   .yi-timetable-scrollport .yi-prayer-highlight {
                     background:#E8F0EB!important;
+                    background-color:#E8F0EB!important;
+                    color:#123D32!important;
+                  }
+                  /* Higher specificity than the alternating row fills:
+                     preserve the soft emerald tint on every cell in the five
+                     selected prayer columns, not just their headings. */
+                  .yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,
+                  .yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight {
+                    background:#E8F0EB!important;
+                    background-color:#E8F0EB!important;
                     color:#123D32!important;
                   }
                   .yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight {
@@ -1064,7 +1095,13 @@ class MainActivity : AppCompatActivity() {
                     row.cells[0].classList.add('yi-table-first-cell');
                     if (row === header) row.cells[0].classList.add('yi-table-head-cell','yi-table-corner-cell');
                     highlightedColumns.forEach(function(columnIndex) {
-                      if (row.cells[columnIndex]) row.cells[columnIndex].classList.add('yi-prayer-highlight');
+                      if (row.cells[columnIndex]) {
+                        var highlightedCell = row.cells[columnIndex];
+                        highlightedCell.classList.add('yi-prayer-highlight');
+                        highlightedCell.style.setProperty('background-color',
+                          row === header ? '#D7E8DC' : '#E8F0EB','important');
+                        highlightedCell.style.setProperty('color','#123D32','important');
+                      }
                     });
                   }
                 });
@@ -1080,6 +1117,7 @@ class MainActivity : AppCompatActivity() {
               yiInstallStickyJamatTable();
               yiPinTimetableCorner();
               yiStyleMasjidMeta();
+              yiInstallHeaderLogo();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
@@ -1099,6 +1137,15 @@ class MainActivity : AppCompatActivity() {
           })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
+    }
+
+    private fun royalMihrabLogoDataUri(): String {
+        val bitmap = BitmapFactory.decodeResource(resources, R.drawable.royal_mihrab_foreground)
+            ?: return ""
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+        bitmap.recycle()
+        return "data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
     }
 
     private fun loadHome() {
