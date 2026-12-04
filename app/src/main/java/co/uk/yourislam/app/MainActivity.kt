@@ -236,8 +236,8 @@ class MainActivity : AppCompatActivity() {
                 brand.setAttribute('aria-label','Your Islam — Connect to your Masjid');
                 brand.style.setProperty('display','inline-flex','important');
                 brand.style.setProperty('align-items','center','important');
-                brand.style.setProperty('gap','10px','important');
-                brand.style.setProperty('padding','7px 10px','important');
+                brand.style.setProperty('gap','8px','important');
+                brand.style.setProperty('padding','4px 8px','important');
                 brand.style.setProperty('text-decoration','none','important');
                 brand.style.setProperty('white-space','normal','important');
 
@@ -246,15 +246,17 @@ class MainActivity : AppCompatActivity() {
                 mark.src = '$logoDataUri';
                 mark.alt = '';
                 mark.setAttribute('aria-hidden','true');
-                mark.style.cssText = 'width:42px;height:46px;object-fit:contain;display:block;flex:0 0 42px;margin:0;border:0;border-radius:0;background:transparent;';
+                mark.style.cssText = 'width:38px;height:40px;object-fit:contain;display:block;flex:0 0 38px;margin:0;border:0;border-radius:0;background:transparent;';
                 var copy = document.createElement('span');
-                copy.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;line-height:1.12;';
+                copy.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;line-height:1.18;min-width:0;';
                 var title = document.createElement('span');
                 title.textContent = 'Your Islam';
-                title.style.cssText = 'display:block;color:#C5A15B!important;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:600;letter-spacing:.01em;line-height:1.15;';
+                title.id = 'yi-header-brand-title';
+                title.style.cssText = 'display:block;color:#C5A15B!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;font-size:19px!important;font-weight:600;letter-spacing:.005em;line-height:1.15;';
                 var subtitle = document.createElement('span');
                 subtitle.textContent = 'Connect to your Masjid';
-                subtitle.style.cssText = 'display:block;color:#F7F4EB!important;font-family:Georgia,"Times New Roman",serif;font-size:12px;font-weight:400;letter-spacing:.015em;line-height:1.3;margin-top:2px;';
+                subtitle.id = 'yi-header-brand-subtitle';
+                subtitle.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;color:#F7F4EB!important;-webkit-text-fill-color:#F7F4EB!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;font-size:11px!important;font-weight:400;letter-spacing:0;line-height:1.25;margin-top:2px;white-space:nowrap;';
                 copy.appendChild(title);
                 copy.appendChild(subtitle);
                 brand.appendChild(mark);
