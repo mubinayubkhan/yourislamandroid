@@ -138,3 +138,7 @@ Major Android-wrapper-only visual overhaul:
 
 ## v2.1.1
 - Keep the city and distance on one line by making nested location elements inline and suppressing embedded line breaks.
+
+
+## v2.2.0
+- Add a native Royal Emerald splash experience with an animated gold mihrab, geometric detailing, minaret emblem and YourIslam wordmark. The splash fades into the existing WebView after the first page load.

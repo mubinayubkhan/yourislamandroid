@@ -21,6 +21,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var webView: WebView
     private lateinit var errorView: TextView
+    private var splashView: RoyalEmeraldSplashView? = null
+    private var splashStartedAt = 0L
+    private var initialPageLoaded = false
+    private val splashHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val homeUrl = "https://www.yourislam.co.uk/"
     private val allowedHosts = setOf("www.yourislam.co.uk", "yourislam.co.uk")
 
@@ -92,6 +96,14 @@ class MainActivity : AppCompatActivity() {
         }
         frame.addView(versionLabel, versionParams)
 
+        // Native Royal Emerald launch experience. It sits above the WebView
+        // only during the first load and never changes website navigation.
+        if (savedInstanceState == null) {
+            splashStartedAt = android.os.SystemClock.elapsedRealtime()
+            splashView = RoyalEmeraldSplashView(this)
+            frame.addView(splashView, FrameLayout.LayoutParams(-1, -1))
+        }
+
         swipe.addView(frame)
         setContentView(swipe)
 
@@ -137,6 +149,8 @@ class MainActivity : AppCompatActivity() {
                 errorView.visibility = View.GONE
             }
             override fun onPageFinished(view: WebView, url: String) {
+                initialPageLoaded = true
+                dismissSplashWhenReady()
                 swipe.isRefreshing = false
                 errorView.visibility = View.GONE
                 hideAdminLinks()
@@ -144,12 +158,16 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
+                    initialPageLoaded = true
+                    dismissSplashWhenReady()
                     swipe.isRefreshing = false
                     errorView.visibility = View.VISIBLE
                 }
             }
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                 if (request.isForMainFrame && response.statusCode >= 500) {
+                    initialPageLoaded = true
+                    dismissSplashWhenReady()
                     swipe.isRefreshing = false
                     errorView.visibility = View.VISIBLE
                 }
@@ -166,6 +184,19 @@ class MainActivity : AppCompatActivity() {
             }
         })
         if (savedInstanceState == null) loadHome() else webView.restoreState(savedInstanceState)
+    }
+
+    private fun dismissSplashWhenReady() {
+        val splash = splashView ?: return
+        val minimumDuration = 1750L
+        val elapsed = android.os.SystemClock.elapsedRealtime() - splashStartedAt
+        val remaining = (minimumDuration - elapsed).coerceAtLeast(0L)
+        splashHandler.postDelayed({
+            splash.animate().alpha(0f).setDuration(420L).withEndAction {
+                (splash.parent as? android.view.ViewGroup)?.removeView(splash)
+                if (splashView === splash) splashView = null
+            }.start()
+        }, remaining)
     }
 
     private fun dp(value: Int): Int =
@@ -1073,6 +1104,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
     override fun onDestroy() {
+        splashHandler.removeCallbacksAndMessages(null)
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()
