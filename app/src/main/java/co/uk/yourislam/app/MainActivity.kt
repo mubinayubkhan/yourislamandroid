@@ -403,16 +403,19 @@ class MainActivity : AppCompatActivity() {
 
                   /* Masjid location/distance is supporting information,
                      visually quieter than the mosque name. */
-                  .yi-masjid-meta {
+                  .yi-masjid-meta,
+                  .yi-masjid-meta * {
                     display:block!important;
-                    margin-top:1px!important;
-                    color:#B89B61!important;
-                    font-size:.86em!important;
-                    line-height:1.25!important;
+                    margin-top:2px!important;
+                    color:#D8BC7C!important;
+                    font-family:Arial,sans-serif!important;
+                    font-size:.68em!important;
+                    line-height:1.2!important;
                     font-style:italic!important;
                     font-weight:400!important;
-                    letter-spacing:.01em!important;
-                    opacity:.96!important;
+                    letter-spacing:0!important;
+                    text-shadow:none!important;
+                    opacity:.9!important;
                   }
                   /* Search-result / masjid cards: the website uses coloured
                      clickable rows with a thumbnail and text. Keep those rows
@@ -609,26 +612,36 @@ class MainActivity : AppCompatActivity() {
                 if(label==='admin'||label==='administrator'||href.split(/[?#]/)[0].split('/').some(function(part){return part==='admin'||part==='administrator'||part==='wp-admin';})||href.indexOf('wp-admin')>=0) el.style.display='none';
               });
 
-              // Refine the supporting city/distance line on image-led mosque cards.
+              // Isolate only the city/distance text, even when the website
+              // places the mosque name and location in the same heading/text node.
               function yiStyleMasjidMeta() {
-                var roots = document.querySelectorAll('a:has(img), .list-group-item, .masjid-card, .masjid-result, .search-result, .media');
-                var metaPattern = /\b(?:bristol|[a-z][a-z .'-]{1,35})\b.{0,60}\b\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b/i;
-                roots.forEach(function(root) {
-                  var candidates = [root].concat(Array.from(root.querySelectorAll('*')));
-                  candidates.forEach(function(el) {
-                    if (el.classList.contains('yi-masjid-meta') || el.closest('.yi-masjid-meta')) return;
-                    var label = (el.innerText || el.textContent || '').replace(/\s+/g,' ').trim();
-                    if (!metaPattern.test(label)) return;
-                    // Prefer the smallest element containing both the place
-                    // and distance, so the mosque title remains untouched.
-                    var childHasMeta = Array.from(el.children || []).some(function(child) {
-                      return metaPattern.test((child.innerText || child.textContent || '').replace(/\s+/g,' ').trim());
-                    });
-                    if (!childHasMeta) el.classList.add('yi-masjid-meta');
-                  });
+                var pattern = /[A-Z][A-Za-z.'’ -]{1,35}?\\s*[-–]\\s*\\d+(?:\\.\\d+)?\\s*(?:mi|mls|miles?)\\b/i;
+                var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                var nodes = [];
+                while (walker.nextNode()) {
+                  var node = walker.currentNode;
+                  if (node.nodeValue && node.nodeValue.trim() &&
+                      !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(node.parentElement && node.parentElement.tagName)) {
+                    nodes.push(node);
+                  }
+                }
+                nodes.forEach(function(node) {
+                  if (!node.parentNode || node.parentElement.closest('.yi-masjid-meta')) return;
+                  var match = pattern.exec(node.nodeValue);
+                  if (!match) return;
+                  var matchedNode = node;
+                  if (match.index > 0) matchedNode = node.splitText(match.index);
+                  var trailingNode = matchedNode.splitText(match[0].length);
+                  var meta = document.createElement('span');
+                  meta.className = 'yi-masjid-meta';
+                  meta.textContent = matchedNode.nodeValue.trim();
+                  matchedNode.parentNode.replaceChild(meta, matchedNode);
+                  if (trailingNode.nodeValue && !trailingNode.nodeValue.trim()) {
+                    trailingNode.parentNode.removeChild(trailingNode);
+                  }
                 });
               }
-              yiStyleMasjidMeta();
+
 
               // Explicitly reinforce the Date header's two-axis sticky position.
               // Inline styles avoid site rules or table-header defaults winning
