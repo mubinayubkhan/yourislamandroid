@@ -337,10 +337,30 @@ class MainActivity : AppCompatActivity() {
                     position:sticky!important;
                     top:0!important;
                     left:0!important;
-                    z-index:50!important;
+                    inset-block-start:0!important;
+                    inset-inline-start:0!important;
+                    z-index:1000!important;
                     background:#DDEBE1!important;
                     color:#123D32!important;
-                    box-shadow:2px 2px 5px rgba(11,45,37,.14)!important;
+                    background-clip:padding-box!important;
+                    box-shadow:2px 2px 6px rgba(11,45,37,.20)!important;
+                    isolation:isolate!important;
+                    transform:translateZ(0)!important;
+                  }
+                  /* Keep the Date/Day corner above both the frozen header row
+                     and frozen first column during two-axis scrolling. */
+                  .yi-timetable-scrollport table.yi-sticky-timetable thead th:first-child,
+                  .yi-timetable-scrollport table.yi-sticky-timetable tr:first-child th:first-child {
+                    position:-webkit-sticky!important;
+                    position:sticky!important;
+                    top:0!important;
+                    left:0!important;
+                    z-index:1000!important;
+                    background:#DDEBE1!important;
+                  }
+                  .yi-timetable-scrollport table.yi-sticky-timetable thead th:not(:first-child),
+                  .yi-timetable-scrollport table.yi-sticky-timetable tr:first-child th:not(:first-child) {
+                    z-index:100!important;
                   }
                   .yi-timetable-scrollport .yi-table-head-cell,
                   .yi-timetable-scrollport .yi-table-first-cell {
@@ -365,6 +385,19 @@ class MainActivity : AppCompatActivity() {
                   hr { border-color:var(--yi-line)!important; }
                   img { max-width:100%; }
 
+                  /* Masjid location/distance is supporting information,
+                     visually quieter than the mosque name. */
+                  .yi-masjid-meta {
+                    display:block!important;
+                    margin-top:1px!important;
+                    color:#B89B61!important;
+                    font-size:.86em!important;
+                    line-height:1.25!important;
+                    font-style:italic!important;
+                    font-weight:400!important;
+                    letter-spacing:.01em!important;
+                    opacity:.96!important;
+                  }
                   /* Search-result / masjid cards: the website uses coloured
                      clickable rows with a thumbnail and text. Keep those rows
                      light so their labels remain readable. */
@@ -457,6 +490,24 @@ class MainActivity : AppCompatActivity() {
                     color:#FFFFFF!important;
                     background:rgba(255,255,255,.10)!important;
                   }
+                  /* Current navigation destination: muted gold, not a heavy block. */
+                  .navbar li.active > a, .navbar li.active > a *,
+                  .navbar-nav > .active > a, .navbar-nav > .active > a *,
+                  .navbar-collapse li.active > a, .navbar-collapse li.active > a *,
+                  .collapse.in li.active > a, .collapse.in li.active > a *,
+                  nav .current-menu-item > a, nav .current_page_item > a,
+                  nav a.active, nav a[aria-current="page"],
+                  .navbar a.active, .navbar a[aria-current="page"] {
+                    color:#D8BC7C!important;
+                    background:rgba(197,161,91,.13)!important;
+                    font-weight:600!important;
+                    box-shadow:inset 3px 0 0 #C5A15B!important;
+                  }
+                  .navbar li.active > a:hover, .navbar-nav > .active > a:hover,
+                  nav .current-menu-item > a:hover, nav .current_page_item > a:hover {
+                    color:#E6D19F!important;
+                    background:rgba(197,161,91,.18)!important;
+                  }
                   /* Restore Bootstrap hamburger bars and common menu glyphs. */
                   .navbar-toggle .icon-bar, .navbar-toggler .icon-bar,
                   .navbar-toggler-icon, .menu-toggle .icon-bar {
@@ -541,6 +592,55 @@ class MainActivity : AppCompatActivity() {
                 var href=(el.getAttribute('href')||'').toLowerCase();
                 if(label==='admin'||label==='administrator'||href.split(/[?#]/)[0].split('/').some(function(part){return part==='admin'||part==='administrator'||part==='wp-admin';})||href.indexOf('wp-admin')>=0) el.style.display='none';
               });
+
+              // Refine the supporting city/distance line on image-led mosque cards.
+              function yiStyleMasjidMeta() {
+                var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                var matches = [];
+                while (walker.nextNode()) {
+                  var node = walker.currentNode;
+                  if (/\b(?:bristol|[a-z][a-z .'-]+)\s*[,\-–]\s*\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b/i.test(node.nodeValue || '')) {
+                    matches.push(node);
+                  }
+                }
+                matches.forEach(function(node) {
+                  var el = node.parentElement;
+                  if (!el || el.closest('.yi-masjid-meta')) return;
+                  // Keep the class on the smallest text-bearing element so
+                  // the mosque title and logo are not restyled with it.
+                  el.classList.add('yi-masjid-meta');
+                });
+              }
+              yiStyleMasjidMeta();
+
+              // Explicitly reinforce the Date header's two-axis sticky position.
+              // Inline styles avoid site rules or table-header defaults winning
+              // the cascade in Android System WebView.
+              function yiPinTimetableCorner() {
+                document.querySelectorAll('.yi-timetable-scrollport table.yi-sticky-timetable').forEach(function(table) {
+                  var head = table.tHead && table.tHead.rows.length
+                    ? table.tHead.rows[0] : table.rows[0];
+                  if (!head || !head.cells || !head.cells.length) return;
+                  var corner = head.cells[0];
+                  corner.classList.add('yi-table-head-cell','yi-table-first-cell','yi-table-corner-cell');
+                  corner.style.setProperty('position','-webkit-sticky','important');
+                  corner.style.setProperty('position','sticky','important');
+                  corner.style.setProperty('top','0px','important');
+                  corner.style.setProperty('left','0px','important');
+                  corner.style.setProperty('z-index','1000','important');
+                  corner.style.setProperty('background','#DDEBE1','important');
+                  corner.style.setProperty('background-clip','padding-box','important');
+                  corner.style.setProperty('transform','translateZ(0)','important');
+                  corner.style.setProperty('box-shadow','2px 2px 6px rgba(11,45,37,.20)','important');
+                  Array.from(head.cells).slice(1).forEach(function(cell) {
+                    cell.style.setProperty('position','-webkit-sticky','important');
+                    cell.style.setProperty('position','sticky','important');
+                    cell.style.setProperty('top','0px','important');
+                    cell.style.setProperty('z-index','100','important');
+                  });
+                });
+              }
+              yiPinTimetableCorner();
 
               // Some older YourIslam cards use inline background/text colours,
               // which can outrank stylesheet selectors. Repair only genuine
@@ -860,6 +960,8 @@ class MainActivity : AppCompatActivity() {
               hideBlankGreenSpacer();
               yiRenderNativePrayerBoard();
               yiInstallStickyJamatTable();
+              yiPinTimetableCorner();
+              yiStyleMasjidMeta();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
