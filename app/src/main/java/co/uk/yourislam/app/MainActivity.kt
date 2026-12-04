@@ -69,7 +69,7 @@ class MainActivity : AppCompatActivity() {
             val installedVersion = try {
                 packageManager.getPackageInfo(packageName, 0).versionName
             } catch (_: Exception) { null }
-            text = "YourIslam v${installedVersion ?: "2.0.2"}"
+            text = "YourIslam v${installedVersion ?: "2.0.6"}"
             textSize = 10f
             setTextColor(android.graphics.Color.rgb(231, 239, 233))
             setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -194,6 +194,22 @@ class MainActivity : AppCompatActivity() {
                   }
                   html, body { background:var(--yi-ivory)!important; color:var(--yi-ink)!important; }
                   body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important; -webkit-font-smoothing:antialiased; }
+
+                  /* v2.0.6: separate mosque location/distance from the
+                     primary mosque name. The DOM helper tags only the
+                     supporting text element, leaving the title untouched. */
+                  .yi-masjid-meta,
+                  .yi-masjid-meta * {
+                    display:block!important;
+                    color:#D8BC7C!important;
+                    font-family:Georgia,"Times New Roman",serif!important;
+                    font-size:.82em!important;
+                    font-style:italic!important;
+                    font-weight:400!important;
+                    line-height:1.25!important;
+                    letter-spacing:0!important;
+                    text-shadow:none!important;
+                  }
 
                   /* Keep the existing site masthead and its menu, only recolour it. */
                   header, nav.navbar, .navbar, .navbar-inverse, .navbar-default,
