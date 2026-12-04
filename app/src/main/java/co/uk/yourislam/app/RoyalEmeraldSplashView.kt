@@ -71,7 +71,7 @@ class RoyalEmeraldSplashView(context: Context) : View(context) {
     private fun drawGeometry(canvas: Canvas, w: Float, h: Float, s: Float, alpha: Float) {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.1f * s
-        paint.color = Color.argb((alpha * 34).toInt(), gold.red(), gold.green(), gold.blue())
+        paint.color = Color.argb((alpha * 34).toInt(), Color.red(gold), Color.green(gold), Color.blue(gold))
         val spacing = 54f * s
         val radius = 22f * s
         for (y in -1..(h / spacing).toInt() + 1) {
@@ -122,7 +122,7 @@ class RoyalEmeraldSplashView(context: Context) : View(context) {
 
         if (progress > .55f) {
             val a = ((progress - .55f) / .3f).coerceIn(0f, 1f)
-            paint.color = Color.argb((a * 95).toInt(), gold.red(), gold.green(), gold.blue())
+            paint.color = Color.argb((a * 95).toInt(), Color.red(gold), Color.green(gold), Color.blue(gold))
             paint.strokeWidth = 1f * s
             for (i in 0..8) {
                 val yy = h * (.35f + i * .025f)
