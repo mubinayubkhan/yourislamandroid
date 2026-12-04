@@ -111,3 +111,10 @@ Major Android-wrapper-only visual overhaul:
 - Preserves the existing emerald/gold theme, prayer-clock board, timetable highlights and two-axis scrolling.
 - App version: 2.0.5 (versionCode 12).
 - GitHub Actions publishes `YourIslam-v2.0.5.apk` as artifact `YourIslam-v2.0.5-APK`.
+
+
+## YourIslam Android v2.0.6
+- Fixes mosque-card supporting location/distance typography: smaller, regular-weight italic muted gold, distinct from the bold gold mosque name.
+- Preserves the existing prayer clocks, emerald/gold theme, highlighted timetable columns, sticky headers and two-axis scrolling.
+- App version: 2.0.6 (versionCode 13).
+- GitHub Actions publishes `YourIslam-v2.0.6.apk` as artifact `YourIslam-v2.0.6-APK`.
