@@ -615,12 +615,12 @@ class MainActivity : AppCompatActivity() {
               // Style only the city/distance line, preserving the mosque title
               // and the original inline layout.
               function yiStyleMasjidMeta() {
-                var pattern = /(?:^|\\n)\\s*([A-Z][A-Za-z.'’ -]{1,25}\\s*[-–]\\s*\\d+(?:\\.\\d+)?\\s*(?:mi|mls|miles?)\\b)/i;
+                var pattern = /(?:^|\n)\s*([A-Z][A-Za-z.'’ -]{1,25}\s*[-–]\s*\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b)/i;
                 var roots = Array.from(document.querySelectorAll('body *')).filter(function(el) {
                   if (!el || el.closest('header, nav, .navbar, footer, table, #yi-native-prayer-board')) return false;
                   if (el.classList && el.classList.contains('yi-masjid-meta')) return false;
                   var txt = (el.innerText || '').trim();
-                  return txt.indexOf('mls') >= 0 || /\\bmiles?\\b/i.test(txt);
+                  return txt.indexOf('mls') >= 0 || /\bmiles?\b/i.test(txt);
                 });
 
                 function collect(node, state) {
@@ -635,11 +635,11 @@ class MainActivity : AppCompatActivity() {
                   if (node.nodeType !== Node.ELEMENT_NODE) return;
                   var tag = node.tagName;
                   if (/^(SCRIPT|STYLE|NOSCRIPT|SVG)$/i.test(tag)) return;
-                  if (tag === 'BR') { state.text += '\\n'; return; }
+                  if (tag === 'BR') { state.text += '\n'; return; }
                   var block = /^(DIV|P|LI|H1|H2|H3|H4|H5|H6|SECTION|ARTICLE)$/i.test(tag);
-                  if (block && state.text && !state.text.endsWith('\\n')) state.text += '\\n';
+                  if (block && state.text && !state.text.endsWith('\n')) state.text += '\n';
                   Array.from(node.childNodes).forEach(function(child) { collect(child,state); });
-                  if (block && !state.text.endsWith('\\n')) state.text += '\\n';
+                  if (block && !state.text.endsWith('\n')) state.text += '\n';
                 }
 
                 // Prefer the smallest element that contains the complete location line.
