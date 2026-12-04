@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import android.webkit.*
@@ -21,7 +22,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var webView: WebView
     private lateinit var errorView: TextView
-    private var splashView: RoyalEmeraldSplashView? = null
+    private var splashView: ImageView? = null
     private var splashStartedAt = 0L
     private var initialPageLoaded = false
     private val splashHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -73,7 +74,7 @@ class MainActivity : AppCompatActivity() {
             val installedVersion = try {
                 packageManager.getPackageInfo(packageName, 0).versionName
             } catch (_: Exception) { null }
-            text = "YourIslam v${installedVersion ?: "2.0.6"}"
+            text = "YourIslam v${installedVersion ?: "2.3.0"}"
             textSize = 10f
             setTextColor(android.graphics.Color.rgb(231, 239, 233))
             setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -84,7 +85,7 @@ class MainActivity : AppCompatActivity() {
             }
             alpha = 0.88f
             elevation = dp(5).toFloat()
-            contentDescription = "YourIslam app version ${installedVersion ?: "2.0.2"}"
+            contentDescription = "YourIslam app version ${installedVersion ?: "2.3.0"}"
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         val versionParams = FrameLayout.LayoutParams(
@@ -100,7 +101,12 @@ class MainActivity : AppCompatActivity() {
         // only during the first load and never changes website navigation.
         if (savedInstanceState == null) {
             splashStartedAt = android.os.SystemClock.elapsedRealtime()
-            splashView = RoyalEmeraldSplashView(this)
+            splashView = ImageView(this).apply {
+                setImageResource(R.drawable.yourislam_splash)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "YourIslam — Connect to your Masjid"
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
             frame.addView(splashView, FrameLayout.LayoutParams(-1, -1))
         }
 
@@ -188,7 +194,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun dismissSplashWhenReady() {
         val splash = splashView ?: return
-        val minimumDuration = 1750L
+        val minimumDuration = 4000L
         val elapsed = android.os.SystemClock.elapsedRealtime() - splashStartedAt
         val remaining = (minimumDuration - elapsed).coerceAtLeast(0L)
         splashHandler.postDelayed({
