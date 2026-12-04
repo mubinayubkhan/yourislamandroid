@@ -102,3 +102,43 @@ Major Android-wrapper-only visual overhaul:
 - The chip reads the installed package versionName, so it updates automatically on future releases.
 - App version: 2.0.1 (versionCode 8).
 - GitHub Actions publishes `YourIslam-v2.0.1.apk` as artifact `YourIslam-v2.0.1-APK`.
+
+
+## YourIslam Android v2.0.5
+- Refines mosque search cards so city and distance appear as smaller, lighter, italic supporting text.
+- Highlights the current navigation destination with a restrained muted-gold treatment.
+- Reinforces the timetable's top-left Date/Day header as the highest-priority sticky cell, above the frozen prayer headings and first column.
+- Preserves the existing emerald/gold theme, prayer-clock board, timetable highlights and two-axis scrolling.
+- App version: 2.0.5 (versionCode 12).
+- GitHub Actions publishes `YourIslam-v2.0.5.apk` as artifact `YourIslam-v2.0.5-APK`.
+
+
+## YourIslam Android v2.0.6
+- Fixes mosque-card supporting location/distance typography: smaller, regular-weight italic muted gold, distinct from the bold gold mosque name.
+- Preserves the existing prayer clocks, emerald/gold theme, highlighted timetable columns, sticky headers and two-axis scrolling.
+- App version: 2.0.6 (versionCode 13).
+- GitHub Actions publishes `YourIslam-v2.0.6.apk` as artifact `YourIslam-v2.0.6-APK`.
+
+
+## v2.0.7
+- Fix mosque search cards so the city and distance are isolated from the mosque title and rendered smaller, lighter, and italic.
+
+
+## v2.0.8
+- Make mosque city/distance styling resilient when the website splits the location text across nested HTML elements; apply the supporting typography directly to the isolated phrase.
+
+
+## v2.0.9
+- Correct regex escaping in the Kotlin-embedded JavaScript so mosque location/distance labels can actually be detected and styled.
+
+
+## v2.1.0
+- Restrict mosque metadata styling to the city/distance line, preserve the mosque title, and keep city plus distance inline.
+
+
+## v2.1.1
+- Keep the city and distance on one line by making nested location elements inline and suppressing embedded line breaks.
+
+
+## v2.2.0
+- Add a native Royal Emerald splash experience with an animated gold mihrab, geometric detailing, minaret emblem and YourIslam wordmark. The splash fades into the existing WebView after the first page load.
