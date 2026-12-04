@@ -142,3 +142,12 @@ Major Android-wrapper-only visual overhaul:
 
 ## v2.2.0
 - Add a native Royal Emerald splash experience with an animated gold mihrab, geometric detailing, minaret emblem and YourIslam wordmark. The splash fades into the existing WebView after the first page load.
+
+
+## YourIslam Android v2.3.0 — Static Royal Emerald splash
+- Replaces the earlier animated, programmatically drawn splash with the approved full-screen static Royal Emerald artwork stored locally in the app.
+- Displays the splash for at least 4 seconds and keeps it visible until the first website page load completes; then fades into the existing WebView.
+- The splash asset is bundled in the APK, so it displays immediately without waiting for a network image.
+- Website content and behaviour remain unchanged.
+- App version: 2.3.0 (versionCode 20).
+- GitHub Actions publishes `YourIslam-v2.3.0.apk` as artifact `YourIslam-v2.3.0-APK`.
