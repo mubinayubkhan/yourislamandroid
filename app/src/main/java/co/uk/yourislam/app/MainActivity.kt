@@ -224,21 +224,41 @@ class MainActivity : AppCompatActivity() {
           (function() {
             function applyTheme() {
               if (!document.documentElement) return;
-              // Add the app's approved Royal Mihrab emblem to the existing site masthead.
+              // Replace the website's legacy blue logo and wording with the
+              // app's own Royal Emerald + antique-gold masthead identity.
+              // Keep the original brand link itself so navigation still works.
               function yiInstallHeaderLogo() {
-                if (document.getElementById('yi-header-brand-mark')) return;
                 var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
                   document.querySelector('header a, #header a, .site-header a, nav.navbar a');
-                if (!brand) return;
+                if (!brand || brand.dataset.yiCustomBrand === '1') return;
+                brand.replaceChildren();
+                brand.dataset.yiCustomBrand = '1';
+                brand.setAttribute('aria-label','Your Islam — Connect to your Masjid');
+                brand.style.setProperty('display','inline-flex','important');
+                brand.style.setProperty('align-items','center','important');
+                brand.style.setProperty('gap','10px','important');
+                brand.style.setProperty('padding','7px 10px','important');
+                brand.style.setProperty('text-decoration','none','important');
+                brand.style.setProperty('white-space','normal','important');
+
                 var mark = document.createElement('img');
                 mark.id = 'yi-header-brand-mark';
                 mark.src = '$logoDataUri';
-                mark.alt = 'YourIslam';
+                mark.alt = '';
                 mark.setAttribute('aria-hidden','true');
-                mark.style.cssText = 'width:34px;height:34px;object-fit:contain;display:inline-block;vertical-align:middle;margin:0 9px 0 0;border-radius:7px;flex:0 0 auto;';
-                brand.insertBefore(mark, brand.firstChild);
-                brand.style.setProperty('display','inline-flex','important');
-                brand.style.setProperty('align-items','center','important');
+                mark.style.cssText = 'width:42px;height:46px;object-fit:contain;display:block;flex:0 0 42px;margin:0;border:0;border-radius:0;background:transparent;';
+                var copy = document.createElement('span');
+                copy.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;line-height:1.12;';
+                var title = document.createElement('span');
+                title.textContent = 'Your Islam';
+                title.style.cssText = 'display:block;color:#C5A15B!important;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:600;letter-spacing:.01em;line-height:1.15;';
+                var subtitle = document.createElement('span');
+                subtitle.textContent = 'Connect to your Masjid';
+                subtitle.style.cssText = 'display:block;color:#F7F4EB!important;font-family:Georgia,"Times New Roman",serif;font-size:12px;font-weight:400;letter-spacing:.015em;line-height:1.3;margin-top:2px;';
+                copy.appendChild(title);
+                copy.appendChild(subtitle);
+                brand.appendChild(mark);
+                brand.appendChild(copy);
               }
               yiInstallHeaderLogo();
               if (!document.getElementById('yourislam-emerald-theme')) {
