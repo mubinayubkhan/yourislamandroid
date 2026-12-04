@@ -95,3 +95,10 @@ Major Android-wrapper-only visual overhaul:
 - The website remains the source of truth for masjid selection and prayer timings; no prayer calculation logic is duplicated.
 - App version: 2.0.0 (versionCode 7).
 - GitHub Actions publishes `YourIslam-v2.0.0.apk` as artifact `YourIslam-v2.0.0-APK`.
+
+
+## YourIslam Android v2.0.1
+- Adds a subtle fixed version chip in the bottom-right corner of the app.
+- The chip reads the installed package versionName, so it updates automatically on future releases.
+- App version: 2.0.1 (versionCode 8).
+- GitHub Actions publishes `YourIslam-v2.0.1.apk` as artifact `YourIslam-v2.0.1-APK`.

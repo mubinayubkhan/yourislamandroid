@@ -55,6 +55,36 @@ class MainActivity : AppCompatActivity() {
         }
         frame.addView(webView, FrameLayout.LayoutParams(-1, -1))
         frame.addView(errorView, FrameLayout.LayoutParams(-1, -1))
+
+        // App-owned version chip: stays visible on every website page and
+        // reads the versionName from Gradle, so it updates automatically.
+        val versionLabel = TextView(this).apply {
+            val installedVersion = try {
+                packageManager.getPackageInfo(packageName, 0).versionName
+            } catch (_: Exception) { null }
+            text = "YourIslam v${installedVersion ?: "2.0.1"}"
+            textSize = 10f
+            setTextColor(android.graphics.Color.rgb(231, 239, 233))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.argb(205, 18, 61, 50))
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), android.graphics.Color.argb(90, 197, 161, 91))
+            }
+            alpha = 0.88f
+            elevation = dp(5).toFloat()
+            contentDescription = "YourIslam app version ${installedVersion ?: "2.0.1"}"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        val versionParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM or android.view.Gravity.END
+        ).apply {
+            setMargins(dp(8), dp(8), dp(12), dp(12))
+        }
+        frame.addView(versionLabel, versionParams)
+
         swipe.addView(frame)
         setContentView(swipe)
 
@@ -130,6 +160,9 @@ class MainActivity : AppCompatActivity() {
         })
         if (savedInstanceState == null) loadHome() else webView.restoreState(savedInstanceState)
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun isAdminUrl(uri: Uri): Boolean {
         val path = (uri.path ?: "").lowercase()
