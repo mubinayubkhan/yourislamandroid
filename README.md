@@ -102,3 +102,12 @@ Major Android-wrapper-only visual overhaul:
 - The chip reads the installed package versionName, so it updates automatically on future releases.
 - App version: 2.0.1 (versionCode 8).
 - GitHub Actions publishes `YourIslam-v2.0.1.apk` as artifact `YourIslam-v2.0.1-APK`.
+
+
+## YourIslam Android v2.0.5
+- Refines mosque search cards so city and distance appear as smaller, lighter, italic supporting text.
+- Highlights the current navigation destination with a restrained muted-gold treatment.
+- Reinforces the timetable's top-left Date/Day header as the highest-priority sticky cell, above the frozen prayer headings and first column.
+- Preserves the existing emerald/gold theme, prayer-clock board, timetable highlights and two-axis scrolling.
+- App version: 2.0.5 (versionCode 12).
+- GitHub Actions publishes `YourIslam-v2.0.5.apk` as artifact `YourIslam-v2.0.5-APK`.
