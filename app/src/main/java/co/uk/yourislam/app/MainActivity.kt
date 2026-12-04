@@ -316,10 +316,25 @@ class MainActivity : AppCompatActivity() {
                     color:#26332E!important;
                     box-shadow:2px 0 4px rgba(11,45,37,.10)!important;
                   }
-                  .yi-timetable-scrollport .yi-table-corner-cell {
-                    z-index:30!important;
+                  /* v2.0.3: explicitly pin every row's first cell above horizontally scrolling cells. */
+                  .yi-timetable-scrollport table.yi-sticky-timetable tr > :first-child {
+                    position:-webkit-sticky!important;
+                    position:sticky!important;
+                    left:0!important;
+                    z-index:25!important;
+                    background:#F5F7F3!important;
+                    background-clip:padding-box!important;
+                    box-shadow:2px 0 5px rgba(11,45,37,.14)!important;
+                  }
+                  .yi-timetable-scrollport table.yi-sticky-timetable .yi-table-corner-cell {
+                    position:-webkit-sticky!important;
+                    position:sticky!important;
+                    top:0!important;
+                    left:0!important;
+                    z-index:50!important;
                     background:#DDEBE1!important;
                     color:#123D32!important;
+                    box-shadow:2px 2px 5px rgba(11,45,37,.14)!important;
                   }
                   .yi-timetable-scrollport .yi-table-head-cell,
                   .yi-timetable-scrollport .yi-table-first-cell {
