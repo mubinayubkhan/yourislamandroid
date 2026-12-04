@@ -118,3 +118,7 @@ Major Android-wrapper-only visual overhaul:
 - Preserves the existing prayer clocks, emerald/gold theme, highlighted timetable columns, sticky headers and two-axis scrolling.
 - App version: 2.0.6 (versionCode 13).
 - GitHub Actions publishes `YourIslam-v2.0.6.apk` as artifact `YourIslam-v2.0.6-APK`.
+
+
+## v2.0.7
+- Fix mosque search cards so the city and distance are isolated from the mosque title and rendered smaller, lighter, and italic.
