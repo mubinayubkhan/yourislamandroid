@@ -134,3 +134,7 @@ Major Android-wrapper-only visual overhaul:
 
 ## v2.1.0
 - Restrict mosque metadata styling to the city/distance line, preserve the mosque title, and keep city plus distance inline.
+
+
+## v2.1.1
+- Keep the city and distance on one line by making nested location elements inline and suppressing embedded line breaks.

@@ -667,8 +667,9 @@ class MainActivity : AppCompatActivity() {
                   try {
                     wrapper.appendChild(range.extractContents());
                     range.insertNode(wrapper);
-                    wrapper.style.setProperty('display','inline','important');
+                    wrapper.style.setProperty('display','inline-block','important');
                     wrapper.style.setProperty('white-space','nowrap','important');
+                    wrapper.style.setProperty('vertical-align','baseline','important');
                     wrapper.style.setProperty('font-family','Arial,sans-serif','important');
                     wrapper.style.setProperty('font-size','.72em','important');
                     wrapper.style.setProperty('font-style','italic','important');
@@ -677,11 +678,16 @@ class MainActivity : AppCompatActivity() {
                     wrapper.style.setProperty('line-height','inherit','important');
                     wrapper.style.setProperty('margin','0','important');
                     wrapper.querySelectorAll('*').forEach(function(child) {
+                      child.style.setProperty('display','inline','important');
+                      child.style.setProperty('white-space','nowrap','important');
                       child.style.setProperty('font-family','Arial,sans-serif','important');
                       child.style.setProperty('font-size','inherit','important');
                       child.style.setProperty('font-style','italic','important');
                       child.style.setProperty('font-weight','400','important');
                       child.style.setProperty('color','#D8BC7C','important');
+                    });
+                    wrapper.querySelectorAll('br').forEach(function(br) {
+                      br.style.setProperty('display','none','important');
                     });
                   } catch (error) {}
                 });
