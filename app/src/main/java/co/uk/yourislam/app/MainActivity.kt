@@ -595,20 +595,21 @@ class MainActivity : AppCompatActivity() {
 
               // Refine the supporting city/distance line on image-led mosque cards.
               function yiStyleMasjidMeta() {
-                var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-                var matches = [];
-                while (walker.nextNode()) {
-                  var node = walker.currentNode;
-                  if (/\b(?:bristol|[a-z][a-z .'-]+)\s*[,\-–]\s*\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b/i.test(node.nodeValue || '')) {
-                    matches.push(node);
-                  }
-                }
-                matches.forEach(function(node) {
-                  var el = node.parentElement;
-                  if (!el || el.closest('.yi-masjid-meta')) return;
-                  // Keep the class on the smallest text-bearing element so
-                  // the mosque title and logo are not restyled with it.
-                  el.classList.add('yi-masjid-meta');
+                var roots = document.querySelectorAll('a:has(img), .list-group-item, .masjid-card, .masjid-result, .search-result, .media');
+                var metaPattern = /\b(?:bristol|[a-z][a-z .'-]{1,35})\b.{0,60}\b\d+(?:\.\d+)?\s*(?:mi|mls|miles?)\b/i;
+                roots.forEach(function(root) {
+                  var candidates = [root].concat(Array.from(root.querySelectorAll('*')));
+                  candidates.forEach(function(el) {
+                    if (el.classList.contains('yi-masjid-meta') || el.closest('.yi-masjid-meta')) return;
+                    var label = (el.innerText || el.textContent || '').replace(/\s+/g,' ').trim();
+                    if (!metaPattern.test(label)) return;
+                    // Prefer the smallest element containing both the place
+                    // and distance, so the mosque title remains untouched.
+                    var childHasMeta = Array.from(el.children || []).some(function(child) {
+                      return metaPattern.test((child.innerText || child.textContent || '').replace(/\s+/g,' ').trim());
+                    });
+                    if (!childHasMeta) el.classList.add('yi-masjid-meta');
+                  });
                 });
               }
               yiStyleMasjidMeta();
