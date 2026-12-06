@@ -262,7 +262,107 @@ class MainActivity : AppCompatActivity() {
                 brand.appendChild(mark);
                 brand.appendChild(copy);
               }
-              yiInstallHeaderLogo();
+              // User-selectable appearance. Royal Emerald remains the first-run default.
+              function yiInstallAppearancePicker() {
+                if (document.getElementById('yi-appearance-launcher')) return;
+                var palettes = {
+                  emerald:{label:'Royal Emerald',green:'#123D32',deep:'#0B2D25',soft:'#E8F0EB',gold:'#C5A15B',ivory:'#F7F4EB',paper:'#FFFEFA',ink:'#26332E',muted:'#68756F',line:'#E4E8E2',accent:'#176B55',row:'#F5F7F3',highlight:'#E8F0EB',head:'#D7E8DC',dark:false},
+                  midnight:{label:'Midnight Emerald',green:'#183C35',deep:'#091B19',soft:'#29453E',gold:'#D6B66F',ivory:'#101A18',paper:'#1B2925',ink:'#F0F2EC',muted:'#B0BDB5',line:'#34443D',accent:'#A9D5C0',row:'#202F2A',highlight:'#29453E',head:'#36564A',dark:true},
+                  classic:{label:'Classic Light',green:'#356B50',deep:'#244B39',soft:'#E4EEE5',gold:'#A77D36',ivory:'#F8FAF7',paper:'#FFFFFF',ink:'#26352C',muted:'#68776D',line:'#DDE6DE',accent:'#356B50',row:'#F3F7F3',highlight:'#E4EEE5',head:'#DCE9DE',dark:false},
+                  desert:{label:'Desert Sand',green:'#765638',deep:'#4E3928',soft:'#F0E3D0',gold:'#B18A50',ivory:'#F5EBDD',paper:'#FFF9F0',ink:'#3C3025',muted:'#82715F',line:'#E6D8C5',accent:'#8B633D',row:'#F8F0E4',highlight:'#F0E3D0',head:'#E8D5B9',dark:false}
+                };
+                var saved = 'emerald';
+                try { saved = localStorage.getItem('yi-appearance') || 'emerald'; } catch(e) {}
+                function applyPalette(key) {
+                  if (key === 'system') {
+                    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    key = dark ? 'midnight' : 'emerald';
+                  }
+                  var p = palettes[key] || palettes.emerald;
+                  var root = document.documentElement;
+                  root.dataset.yiTheme = key;
+                  Object.keys({green:1,deep:1,soft:1,gold:1,ivory:1,paper:1,ink:1,muted:1,line:1}).forEach(function(k) {
+                    root.style.setProperty('--yi-'+k,p[k]);
+                  });
+                  root.style.setProperty('--yi-accent',p.accent);
+                  root.style.setProperty('--yi-row',p.row);
+                  root.style.setProperty('--yi-highlight',p.highlight);
+                  root.style.setProperty('--yi-head',p.head);
+                  var css = document.getElementById('yi-appearance-overrides');
+                  if (!css) { css=document.createElement('style'); css.id='yi-appearance-overrides'; document.head.appendChild(css); }
+                  css.textContent =
+                    'html,body{background:var(--yi-ivory)!important;color:var(--yi-ink)!important}' +
+                    '.panel,.card,.well,.thumbnail,.list-group,.modal-content,.dropdown-menu,.popover,.prayer-times,.prayer-time,.masjid,.masjid-card,.list-group-item,a.list-group-item,.media,.media-body,.search-result,.masjid-result,.mosque-result,.result-item{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    '.panel *, .card *, .well *, .list-group-item *, .media-body *, .search-result *, .masjid-result *, .mosque-result *, .result-item *{color:var(--yi-ink)!important}' +
+                    'header,nav.navbar,.navbar,.navbar-inverse,.navbar-default,#header,#top,.top-header,.site-header,.navbar-collapse,.collapse.in,.navbar-menu,#navbar,#navigation,.nav-menu,.main-menu,.menu,.navigation{background:linear-gradient(135deg,var(--yi-deep),var(--yi-green))!important;color:#fff!important}' +
+                    '.navbar-collapse *, .navbar-nav *, .collapse.in *, .navbar-menu *, #navbar *, #navigation *, .nav-menu *, .main-menu *, .menu *, .navigation *{color:#FFFDF6!important}' +
+                    'h1,h2,h3,h4,.page-header,.yi-board-heading{color:var(--yi-gold)!important}' +
+                    'a{color:var(--yi-accent)!important}' +
+                    '.panel-heading,.card-header,.panel-primary>.panel-heading,.modal-header{background:var(--yi-green)!important;color:#fff!important}' +
+                    '.btn-primary,button.btn-primary,input.btn-primary{background:var(--yi-green)!important;border-color:var(--yi-green)!important}' +
+                    'input,select,textarea,.form-control{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    'table,.table,.yi-timetable-scrollport table.yi-sticky-timetable{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    'table td,table td *,table th,table th *, .table td,.table td *, .table th,.table th *{color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    'table thead th,.table thead th,.yi-timetable-scrollport .yi-table-head-cell{background:var(--yi-soft)!important;color:var(--yi-green)!important}' +
+                    'table tbody tr:nth-child(even),.table tbody tr:nth-child(even),.yi-timetable-scrollport .yi-table-first-cell{background:var(--yi-row)!important;color:var(--yi-ink)!important}' +
+                    '.yi-timetable-scrollport .yi-table-corner-cell{background:var(--yi-head)!important;color:var(--yi-green)!important}' +
+                    '.yi-timetable-scrollport .yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight{background:var(--yi-highlight)!important;color:var(--yi-green)!important}' +
+                    '.yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight{background:var(--yi-head)!important;color:var(--yi-green)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-card{background:linear-gradient(160deg,var(--yi-paper),var(--yi-soft))!important;border-color:var(--yi-line)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time{color:var(--yi-green)!important}' +
+                    '#yi-native-prayer-board .yi-clock-ring{fill:var(--yi-paper)!important;stroke:var(--yi-muted)!important}' +
+                    '#yi-native-prayer-board .yi-clock-inner{stroke:var(--yi-line)!important}' +
+                    '#yi-native-prayer-board .yi-clock-number{fill:var(--yi-muted)!important}' +
+                    '#yi-native-prayer-board .yi-clock-hand{stroke:var(--yi-ink)!important}' +
+                    '#yi-native-prayer-board .yi-clock-center{fill:var(--yi-gold)!important}' +
+                    '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
+                    '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
+                    (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important}' : '');
+                  document.querySelectorAll('.yi-timetable-scrollport .yi-prayer-highlight').forEach(function(el) {
+                    el.style.setProperty('background-color',getComputedStyle(root).getPropertyValue('--yi-highlight').trim(),'important');
+                    el.style.setProperty('color',p.green,'important');
+                  });
+                  document.querySelectorAll('.yi-timetable-scrollport .yi-table-head-cell').forEach(function(el) {
+                    el.style.setProperty('background-color',p.soft,'important'); el.style.setProperty('color',p.green,'important');
+                  });
+                  document.querySelectorAll('.yi-timetable-scrollport .yi-table-corner-cell').forEach(function(el) {
+                    el.style.setProperty('background-color',p.head,'important'); el.style.setProperty('color',p.green,'important');
+                  });
+                  var title=document.getElementById('yi-header-brand-title'), sub=document.getElementById('yi-header-brand-subtitle');
+                  if(title) title.style.setProperty('color',p.gold,'important');
+                  if(sub){sub.style.setProperty('color',p.ivory,'important');sub.style.setProperty('-webkit-text-fill-color',p.ivory,'important');}
+                  var select=document.getElementById('yi-appearance-select');
+                  if(select) select.value=saved;
+                }
+                var launcher=document.createElement('button');
+                launcher.id='yi-appearance-launcher'; launcher.type='button'; launcher.textContent='Appearance';
+                launcher.setAttribute('aria-label','Choose app colour scheme');
+                launcher.style.cssText='position:fixed;left:12px;bottom:14px;z-index:2147483000;border:1px solid #C5A15B;border-radius:18px;padding:9px 13px;background:#123D32;color:#FFFDF6;font:600 12px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.22);';
+                var panel=document.createElement('div');
+                panel.id='yi-appearance-panel';
+                panel.style.cssText='display:none;position:fixed;left:12px;bottom:58px;z-index:2147483000;width:min(260px,calc(100vw - 24px));padding:14px;background:#FFFEFA;color:#26332E;border:1px solid #C5A15B;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.28);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;';
+                var heading=document.createElement('div'); heading.textContent='Appearance'; heading.style.cssText='font-weight:700;margin-bottom:9px;';
+                var select=document.createElement('select'); select.id='yi-appearance-select';
+                select.style.cssText='width:100%;padding:10px;border:1px solid #D9E1DA;border-radius:9px;background:#fff;color:#26332E;font-size:14px;';
+                [['emerald','Royal Emerald'],['midnight','Midnight Emerald'],['classic','Classic Light'],['desert','Desert Sand'],['system','Follow device setting']].forEach(function(item){
+                  var option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.appendChild(option);
+                });
+                select.value=saved;
+                select.addEventListener('change',function(){
+                  saved=select.value; try{localStorage.setItem('yi-appearance',saved);}catch(e){}
+                  applyPalette(saved);
+                });
+                panel.appendChild(heading);panel.appendChild(select);
+                var note=document.createElement('div');note.textContent='Your choice is saved on this device.';note.style.cssText='font-size:11px;color:#68756F;margin-top:8px;';panel.appendChild(note);
+                launcher.addEventListener('click',function(){panel.style.display=panel.style.display==='none'?'block':'none';});
+                document.body.appendChild(panel);document.body.appendChild(launcher);
+                applyPalette(saved);
+                if(window.matchMedia){
+                  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+                  if(mq.addEventListener) mq.addEventListener('change',function(){if(saved==='system')applyPalette('system');});
+                }
+              }
+              yiInstallAppearancePicker();
               if (!document.getElementById('yourislam-emerald-theme')) {
                 var style = document.createElement('style');
                 style.id = 'yourislam-emerald-theme';
