@@ -366,7 +366,31 @@ class MainActivity : AppCompatActivity() {
                     '#yi-native-prayer-board .yi-clock-center{fill:var(--yi-gold)!important}' +
                     '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
-                    (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
+                    (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '') +
+                    ' .yi-midnight-surface{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important;box-shadow:none!important}' +
+                    ' .yi-midnight-surface *:not(img):not(svg):not(path):not(button){color:var(--yi-ink)!important}' +
+                    ' .yi-desert-prayer-highlight{background:var(--yi-highlight)!important;background-color:var(--yi-highlight)!important;color:var(--yi-ink)!important}' +
+                    ' th.yi-desert-prayer-highlight{background:var(--yi-head)!important;background-color:var(--yi-head)!important;color:var(--yi-green)!important}';
+                  function yiRefreshThemeSurfaces() {
+                    document.querySelectorAll('.yi-midnight-surface,.yi-desert-prayer-highlight').forEach(function(el){
+                      el.classList.remove('yi-midnight-surface','yi-desert-prayer-highlight');
+                    });
+                    document.querySelectorAll('body *').forEach(function(el) {
+                      if (/^(SCRIPT|STYLE|NOSCRIPT|IMG|SVG|PATH|INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName)) return;
+                      if (el.closest('header,nav,.navbar,.navbar-collapse,#header,#top,.site-header')) return;
+                      var bg=getComputedStyle(el).backgroundColor;
+                      var m=bg&&bg.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/i);
+                      if (!m) return;
+                      var r=+m[1],g=+m[2],b=+m[3],rect=el.getBoundingClientRect();
+                      if (p.dark && r>225 && g>225 && b>220 && rect.width>120 && rect.height>35) el.classList.add('yi-midnight-surface');
+                      if (key==='desert' && /^(TD|TH)$/.test(el.tagName) && g>115 && g>r*1.35 && g>b*1.2) el.classList.add('yi-desert-prayer-highlight');
+                    });
+                  }
+                  yiRefreshThemeSurfaces();
+                  if (!window.__yiThemeSurfaceObserver) {
+                    window.__yiThemeSurfaceObserver = new MutationObserver(function(){yiRefreshThemeSurfaces();});
+                    window.__yiThemeSurfaceObserver.observe(document.body,{childList:true,subtree:true});
+                  }
                   document.querySelectorAll('.yi-timetable-scrollport .yi-prayer-highlight').forEach(function(el) {
                     el.style.setProperty('background-color',getComputedStyle(root).getPropertyValue('--yi-highlight').trim(),'important');
                     el.style.setProperty('color',p.green,'important');
@@ -517,7 +541,7 @@ class MainActivity : AppCompatActivity() {
                     touch-action:pan-x pan-y;
                     border:1px solid #DCE5DE!important;
                     border-radius:12px!important;
-                    background:#FFFEFA!important;
+                    background:var(--yi-paper)!important;
                     box-shadow:0 2px 10px rgba(18,61,50,.06)!important;
                     scrollbar-width:thin;
                   }
@@ -529,7 +553,7 @@ class MainActivity : AppCompatActivity() {
                     border-collapse:separate!important;
                     border-spacing:0!important;
                     table-layout:auto!important;
-                    background:#FFFEFA!important;
+                    background:var(--yi-paper)!important;
                   }
                   .yi-timetable-scrollport table.yi-sticky-timetable th,
                   .yi-timetable-scrollport table.yi-sticky-timetable td {
@@ -555,8 +579,8 @@ class MainActivity : AppCompatActivity() {
                     left:0!important;
                     z-index:12!important;
                     min-width:116px!important;
-                    background:#F5F7F3!important;
-                    color:#26332E!important;
+                    background:var(--yi-row)!important;
+                    color:var(--yi-ink)!important;
                     box-shadow:2px 0 4px rgba(11,45,37,.10)!important;
                   }
                   /* v2.0.3: explicitly pin every row's first cell above horizontally scrolling cells. */
@@ -565,7 +589,7 @@ class MainActivity : AppCompatActivity() {
                     position:sticky!important;
                     left:0!important;
                     z-index:25!important;
-                    background:#F5F7F3!important;
+                    background:var(--yi-row)!important;
                     background-clip:padding-box!important;
                     box-shadow:2px 0 5px rgba(11,45,37,.14)!important;
                   }
@@ -577,8 +601,8 @@ class MainActivity : AppCompatActivity() {
                     inset-block-start:0!important;
                     inset-inline-start:0!important;
                     z-index:1000!important;
-                    background:#DDEBE1!important;
-                    color:#123D32!important;
+                    background:var(--yi-head)!important;
+                    color:var(--yi-green)!important;
                     background-clip:padding-box!important;
                     box-shadow:2px 2px 6px rgba(11,45,37,.20)!important;
                     isolation:isolate!important;
@@ -593,7 +617,7 @@ class MainActivity : AppCompatActivity() {
                     top:0!important;
                     left:0!important;
                     z-index:1000!important;
-                    background:#DDEBE1!important;
+                    background:var(--yi-head)!important;
                   }
                   .yi-timetable-scrollport table.yi-sticky-timetable thead th:not(:first-child),
                   .yi-timetable-scrollport table.yi-sticky-timetable tr:first-child th:not(:first-child) {
@@ -606,22 +630,22 @@ class MainActivity : AppCompatActivity() {
 
                   /* Key prayer-time columns receive a soft emerald tint. */
                   .yi-timetable-scrollport .yi-prayer-highlight {
-                    background:#E8F0EB!important;
-                    background-color:#E8F0EB!important;
-                    color:#123D32!important;
+                    background:var(--yi-highlight)!important;
+                    background-color:var(--yi-highlight)!important;
+                    color:var(--yi-green)!important;
                   }
                   /* Higher specificity than the alternating row fills:
                      preserve the soft emerald tint on every cell in the five
                      selected prayer columns, not just their headings. */
                   .yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,
                   .yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight {
-                    background:#E8F0EB!important;
-                    background-color:#E8F0EB!important;
-                    color:#123D32!important;
+                    background:var(--yi-highlight)!important;
+                    background-color:var(--yi-highlight)!important;
+                    color:var(--yi-green)!important;
                   }
                   .yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight {
-                    background:#D7E8DC!important;
-                    color:#123D32!important;
+                    background:var(--yi-head)!important;
+                    color:var(--yi-green)!important;
                     font-weight:700!important;
                     box-shadow:0 2px 3px rgba(11,45,37,.12)!important;
                   }
@@ -940,7 +964,7 @@ class MainActivity : AppCompatActivity() {
                   corner.style.setProperty('top','0px','important');
                   corner.style.setProperty('left','0px','important');
                   corner.style.setProperty('z-index','1000','important');
-                  corner.style.setProperty('background','#DDEBE1','important');
+                  corner.style.setProperty('background',getComputedStyle(document.documentElement).getPropertyValue('--yi-head').trim() || '#DDEBE1','important');
                   corner.style.setProperty('background-clip','padding-box','important');
                   corner.style.setProperty('transform','translateZ(0)','important');
                   corner.style.setProperty('box-shadow','2px 2px 6px rgba(11,45,37,.20)','important');
@@ -1297,8 +1321,8 @@ class MainActivity : AppCompatActivity() {
                         var highlightedCell = row.cells[columnIndex];
                         highlightedCell.classList.add('yi-prayer-highlight');
                         highlightedCell.style.setProperty('background-color',
-                          row === header ? '#D7E8DC' : '#E8F0EB','important');
-                        highlightedCell.style.setProperty('color','#123D32','important');
+                          row === header ? getComputedStyle(document.documentElement).getPropertyValue('--yi-head').trim() : getComputedStyle(document.documentElement).getPropertyValue('--yi-highlight').trim(),'important');
+                        highlightedCell.style.setProperty('color',getComputedStyle(document.documentElement).getPropertyValue('--yi-green').trim(),'important');
                       }
                     });
                   }
