@@ -277,8 +277,9 @@ class MainActivity : AppCompatActivity() {
         swipe.setBackgroundColor(deep)
         window.statusBarColor = deep
         window.navigationBarColor = deep
+        val chipText = if (key == "midnight") android.graphics.Color.parseColor("#F0F2EC") else ivory
         listOf(versionLabel, appearanceLabel).forEach { label ->
-            label.setTextColor(ivory)
+            label.setTextColor(chipText)
             label.background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(android.graphics.Color.argb(220, android.graphics.Color.red(green),
                     android.graphics.Color.green(green), android.graphics.Color.blue(green)))
@@ -484,16 +485,19 @@ class MainActivity : AppCompatActivity() {
                       if (/^maghrib$|^magrib$/.test(label)) maghribIndex=index;
                     });
                     if (maghribIndex < 0) return;
-                    rows.slice(headerIndex).forEach(function(row) {
-                      var cell=row.cells && row.cells[maghribIndex];
-                      if (!cell) return;
-                      var isHeader=row===header;
-                      cell.style.setProperty('background-color',isHeader?p.head:p.highlight,'important');
-                      cell.style.setProperty('color',p.ink,'important');
-                      cell.style.setProperty('-webkit-text-fill-color',p.ink,'important');
-                      cell.querySelectorAll('*').forEach(function(child) {
-                        child.style.setProperty('color',p.ink,'important');
-                        child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                    rows.slice(headerIndex).forEach(function(row,rowOffset) {
+                      Array.from(row.cells || []).forEach(function(cell,index) {
+                        var isHeader=row===header;
+                        var isMaghrib=index===maghribIndex;
+                        var bg=isHeader ? p.head : (isMaghrib ? p.highlight : (rowOffset % 2 === 0 ? p.paper : p.row));
+                        cell.style.setProperty('background-color',bg,'important');
+                        cell.style.setProperty('color',p.ink,'important');
+                        cell.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                        cell.style.setProperty('border-color',p.line,'important');
+                        cell.querySelectorAll('*').forEach(function(child) {
+                          child.style.setProperty('color',p.ink,'important');
+                          child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                        });
                       });
                     });
                   });
