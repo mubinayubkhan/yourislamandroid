@@ -368,7 +368,8 @@ class MainActivity : AppCompatActivity() {
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
                     (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
                   document.querySelectorAll('.yi-timetable-scrollport .yi-prayer-highlight').forEach(function(el) {
-                    el.style.setProperty('background-color',getComputedStyle(root).getPropertyValue('--yi-highlight').trim(),'important');
+                    var isHeading = el.classList.contains('yi-table-head-cell');
+                    el.style.setProperty('background-color',isHeading ? p.head : p.highlight,'important');
                     el.style.setProperty('color',p.green,'important');
                   });
                   document.querySelectorAll('.yi-timetable-scrollport .yi-table-head-cell').forEach(function(el) {
@@ -604,24 +605,23 @@ class MainActivity : AppCompatActivity() {
                     background-image:none!important;
                   }
 
-                  /* Key prayer-time columns receive a soft emerald tint. */
+                  /* Key prayer-time columns use the active theme palette. */
                   .yi-timetable-scrollport .yi-prayer-highlight {
-                    background:#E8F0EB!important;
-                    background-color:#E8F0EB!important;
-                    color:#123D32!important;
+                    background:var(--yi-highlight)!important;
+                    background-color:var(--yi-highlight)!important;
+                    color:var(--yi-green)!important;
                   }
-                  /* Higher specificity than the alternating row fills:
-                     preserve the soft emerald tint on every cell in the five
-                     selected prayer columns, not just their headings. */
+                  /* Keep highlighted heading cells slightly stronger than body cells. */
                   .yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,
                   .yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight {
-                    background:#E8F0EB!important;
-                    background-color:#E8F0EB!important;
-                    color:#123D32!important;
+                    background:var(--yi-highlight)!important;
+                    background-color:var(--yi-highlight)!important;
+                    color:var(--yi-green)!important;
                   }
                   .yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight {
-                    background:#D7E8DC!important;
-                    color:#123D32!important;
+                    background:var(--yi-head)!important;
+                    background-color:var(--yi-head)!important;
+                    color:var(--yi-green)!important;
                     font-weight:700!important;
                     box-shadow:0 2px 3px rgba(11,45,37,.12)!important;
                   }
