@@ -966,6 +966,9 @@ class MainActivity : AppCompatActivity() {
                 `;
                 (document.head || document.documentElement).appendChild(style);
               }
+              // Ensure selected palette rules come after the base site stylesheet.
+              var appearanceOverrides=document.getElementById('yi-appearance-overrides');
+              if(appearanceOverrides) (document.head || document.documentElement).appendChild(appearanceOverrides);
               document.querySelectorAll('a,button,[role="menuitem"]').forEach(function(el) {
                 var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||'').trim().toLowerCase();
                 var href=(el.getAttribute('href')||'').toLowerCase();
