@@ -100,6 +100,32 @@ class MainActivity : AppCompatActivity() {
         }
         frame.addView(versionLabel, versionParams)
 
+        // Native appearance control shares the app footer row with the version chip.
+        val appearanceLabel = TextView(this).apply {
+            text = "Appearance"
+            textSize = 10f
+            setTextColor(android.graphics.Color.rgb(231, 239, 233))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.argb(205, 18, 61, 50))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), android.graphics.Color.argb(150, 197, 161, 91))
+            }
+            alpha = 0.96f
+            elevation = dp(5).toFloat()
+            contentDescription = "Choose app colour scheme"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setOnClickListener { showAppearancePicker() }
+        }
+        val appearanceParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM or android.view.Gravity.START
+        ).apply {
+            setMargins(dp(12), dp(8), dp(8), dp(12))
+        }
+        frame.addView(appearanceLabel, appearanceParams)
+
         // Native Royal Emerald launch experience. It sits above the WebView
         // only during the first load and never changes website navigation.
         if (savedInstanceState == null) {
@@ -193,6 +219,29 @@ class MainActivity : AppCompatActivity() {
             }
         })
         if (savedInstanceState == null) loadHome() else webView.restoreState(savedInstanceState)
+    }
+
+    private fun showAppearancePicker() {
+        val labels = arrayOf("Royal Emerald", "Midnight Emerald", "Classic Light", "Desert Sand", "Follow device setting")
+        val keys = arrayOf("emerald", "midnight", "classic", "desert", "system")
+        webView.evaluateJavascript(
+            "(function(){try{return localStorage.getItem('yi-appearance')||'emerald';}catch(e){return 'emerald';}})()"
+        ) { raw ->
+            val current = raw?.trim('"') ?: "emerald"
+            val checked = keys.indexOf(current).coerceAtLeast(0)
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Choose colour scheme")
+                .setSingleChoiceItems(labels, checked) { dialog, which ->
+                    val key = keys[which]
+                    webView.evaluateJavascript(
+                        "var s=document.getElementById('yi-appearance-select');if(s){s.value='$key';s.dispatchEvent(new Event('change'));}",
+                        null
+                    )
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
     }
 
     private fun dismissSplashWhenReady() {
@@ -334,28 +383,20 @@ class MainActivity : AppCompatActivity() {
                   var select=document.getElementById('yi-appearance-select');
                   if(select) select.value=saved;
                 }
-                var launcher=document.createElement('button');
-                launcher.id='yi-appearance-launcher'; launcher.type='button'; launcher.textContent='Appearance';
-                launcher.setAttribute('aria-label','Choose app colour scheme');
-                launcher.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483000;border:1px solid #C5A15B;border-radius:18px;padding:9px 13px;background:#123D32;color:#FFFDF6;font:600 12px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.22);';
-                var panel=document.createElement('div');
-                panel.id='yi-appearance-panel';
-                panel.style.cssText='display:none;position:fixed;left:12px;bottom:58px;z-index:2147483000;width:min(260px,calc(100vw - 24px));padding:14px;background:#FFFEFA;color:#26332E;border:1px solid #C5A15B;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.28);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;';
-                var heading=document.createElement('div'); heading.textContent='Appearance'; heading.style.cssText='font-weight:700;margin-bottom:9px;';
-                var select=document.createElement('select'); select.id='yi-appearance-select';
-                select.style.cssText='width:100%;padding:10px;border:1px solid #D9E1DA;border-radius:9px;background:#fff;color:#26332E;font-size:14px;';
-                [['emerald','Royal Emerald'],['midnight','Midnight Emerald'],['classic','Classic Light'],['desert','Desert Sand'],['system','Follow device setting']].forEach(function(item){
-                  var option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.appendChild(option);
-                });
+                var select=document.getElementById('yi-appearance-select');
+                if (!select) {
+                  select=document.createElement('select'); select.id='yi-appearance-select';
+                  select.style.cssText='display:none!important';
+                  [['emerald','Royal Emerald'],['midnight','Midnight Emerald'],['classic','Classic Light'],['desert','Desert Sand'],['system','Follow device setting']].forEach(function(item){
+                    var option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.appendChild(option);
+                  });
+                  select.addEventListener('change',function(){
+                    saved=select.value; try{localStorage.setItem('yi-appearance',saved);}catch(e){}
+                    applyPalette(saved);
+                  });
+                  document.body.appendChild(select);
+                }
                 select.value=saved;
-                select.addEventListener('change',function(){
-                  saved=select.value; try{localStorage.setItem('yi-appearance',saved);}catch(e){}
-                  applyPalette(saved);
-                });
-                panel.appendChild(heading);panel.appendChild(select);
-                var note=document.createElement('div');note.textContent='Your choice is saved on this device.';note.style.cssText='font-size:11px;color:#68756F;margin-top:8px;';panel.appendChild(note);
-                launcher.addEventListener('click',function(){panel.style.display=panel.style.display==='none'?'block':'none';});
-                document.body.appendChild(panel);document.body.appendChild(launcher);
                 applyPalette(saved);
                 if(window.matchMedia){
                   var mq=window.matchMedia('(prefers-color-scheme: dark)');
