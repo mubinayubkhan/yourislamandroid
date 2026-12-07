@@ -412,27 +412,41 @@ class MainActivity : AppCompatActivity() {
                     '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
                     (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
-                  if (p.dark) {
-                    // Midnight Emerald: keep the entire monthly timetable dark so
-                    // its light text never sits on the site's original white cells.
-                    document.querySelectorAll('.yi-timetable-scrollport table.yi-sticky-timetable th,.yi-timetable-scrollport table.yi-sticky-timetable td').forEach(function(cell) {
+                  // Repaint/reset inline timetable styles on every theme switch.
+                  // Dark mode needs explicit dark cell surfaces; light palettes must
+                  // remove those inline overrides and return to their CSS-variable colors.
+                  var timetableCells = document.querySelectorAll('.yi-timetable-scrollport table.yi-sticky-timetable th,.yi-timetable-scrollport table.yi-sticky-timetable td');
+                  timetableCells.forEach(function(cell) {
+                    if (p.dark) {
                       var isHeader = cell.classList.contains('yi-table-head-cell');
                       var isFirst = cell.classList.contains('yi-table-first-cell');
                       var isHighlight = cell.classList.contains('yi-prayer-highlight');
                       var bg = isHeader ? p.head : (isHighlight ? p.highlight : (isFirst ? p.row : p.paper));
-                      var fg = isHeader ? p.ink : p.ink;
                       cell.style.setProperty('background-color',bg,'important');
-                      cell.style.setProperty('color',fg,'important');
-                      cell.style.setProperty('-webkit-text-fill-color',fg,'important');
+                      cell.style.setProperty('color',p.ink,'important');
+                      cell.style.setProperty('-webkit-text-fill-color',p.ink,'important');
                       cell.querySelectorAll('*').forEach(function(child) {
-                        child.style.setProperty('color',fg,'important');
-                        child.style.setProperty('-webkit-text-fill-color',fg,'important');
+                        child.style.setProperty('color',p.ink,'important');
+                        child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
                       });
-                    });
-                    var timetable = document.querySelector('.yi-timetable-scrollport');
-                    if (timetable) {
+                    } else {
+                      cell.style.removeProperty('background-color');
+                      cell.style.removeProperty('color');
+                      cell.style.removeProperty('-webkit-text-fill-color');
+                      cell.querySelectorAll('*').forEach(function(child) {
+                        child.style.removeProperty('color');
+                        child.style.removeProperty('-webkit-text-fill-color');
+                      });
+                    }
+                  });
+                  var timetable = document.querySelector('.yi-timetable-scrollport');
+                  if (timetable) {
+                    if (p.dark) {
                       timetable.style.setProperty('background',p.paper,'important');
                       timetable.style.setProperty('border-color',p.line,'important');
+                    } else {
+                      timetable.style.removeProperty('background');
+                      timetable.style.removeProperty('border-color');
                     }
                   }
                   document.querySelectorAll('#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time').forEach(function(el) {
