@@ -399,10 +399,11 @@ class MainActivity : AppCompatActivity() {
                     'table thead th,.table thead th,.yi-timetable-scrollport .yi-table-head-cell{background:var(--yi-soft)!important;color:var(--yi-green)!important}' +
                     'table tbody tr:nth-child(even),.table tbody tr:nth-child(even),.yi-timetable-scrollport .yi-table-first-cell{background:var(--yi-row)!important;color:var(--yi-ink)!important}' +
                     '.yi-timetable-scrollport .yi-table-corner-cell{background:var(--yi-head)!important;color:var(--yi-green)!important}' +
-                    '.yi-timetable-scrollport .yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight{background:var(--yi-highlight)!important;color:var(--yi-green)!important}' +
-                    '.yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight{background:var(--yi-head)!important;color:var(--yi-green)!important}' +
+                    '.yi-timetable-scrollport .yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight{background:var(--yi-highlight)!important;color:var(--yi-ink)!important;-webkit-text-fill-color:var(--yi-ink)!important}' +
+                    '.yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight{background:var(--yi-head)!important;color:var(--yi-green)!important;-webkit-text-fill-color:var(--yi-green)!important}' +
                     '#yi-native-prayer-board .yi-prayer-card{background:linear-gradient(160deg,var(--yi-paper),var(--yi-soft))!important;border-color:var(--yi-line)!important}' +
-                    '#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time{color:var(--yi-green)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time{color:var(--yi-ink)!important;-webkit-text-fill-color:var(--yi-ink)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-name *,#yi-native-prayer-board .yi-prayer-time *{color:var(--yi-ink)!important;-webkit-text-fill-color:var(--yi-ink)!important}' +
                     '#yi-native-prayer-board .yi-clock-ring{fill:var(--yi-paper)!important;stroke:var(--yi-muted)!important}' +
                     '#yi-native-prayer-board .yi-clock-inner{stroke:var(--yi-line)!important}' +
                     '#yi-native-prayer-board .yi-clock-number{fill:var(--yi-muted)!important}' +
@@ -411,10 +412,19 @@ class MainActivity : AppCompatActivity() {
                     '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
                     (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
+                  document.querySelectorAll('#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time').forEach(function(el) {
+                    el.style.setProperty('color',p.ink,'important');
+                    el.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                  });
                   document.querySelectorAll('.yi-timetable-scrollport .yi-prayer-highlight').forEach(function(el) {
                     var isHeading = el.classList.contains('yi-table-head-cell');
                     el.style.setProperty('background-color',isHeading ? p.head : p.highlight,'important');
-                    el.style.setProperty('color',p.green,'important');
+                    el.style.setProperty('color',p.ink,'important');
+                    el.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                    el.querySelectorAll('*').forEach(function(child) {
+                      child.style.setProperty('color',p.ink,'important');
+                      child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                    });
                   });
                   // Compact mosque cards use separate prayer tables. Theme their
                   // Maghrib column without touching unrelated tables.
@@ -442,7 +452,12 @@ class MainActivity : AppCompatActivity() {
                       if (!cell) return;
                       var isHeader=row===header;
                       cell.style.setProperty('background-color',isHeader?p.head:p.highlight,'important');
-                      cell.style.setProperty('color',p.green,'important');
+                      cell.style.setProperty('color',p.ink,'important');
+                      cell.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                      cell.querySelectorAll('*').forEach(function(child) {
+                        child.style.setProperty('color',p.ink,'important');
+                        child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                      });
                     });
                   });
                   document.querySelectorAll('.yi-timetable-scrollport .yi-table-head-cell').forEach(function(el) {
@@ -1374,7 +1389,12 @@ class MainActivity : AppCompatActivity() {
                           row === header
                             ? paletteRoot.getPropertyValue('--yi-head').trim()
                             : paletteRoot.getPropertyValue('--yi-highlight').trim(),'important');
-                        highlightedCell.style.setProperty('color',paletteRoot.getPropertyValue('--yi-green').trim(),'important');
+                        highlightedCell.style.setProperty('color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                        highlightedCell.style.setProperty('-webkit-text-fill-color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                        highlightedCell.querySelectorAll('*').forEach(function(child) {
+                          child.style.setProperty('color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                          child.style.setProperty('-webkit-text-fill-color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                        });
                       }
                     });
                   }
