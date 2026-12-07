@@ -389,7 +389,8 @@ class MainActivity : AppCompatActivity() {
                     '.panel,.card,.well,.thumbnail,.list-group,.modal-content,.dropdown-menu,.popover,.prayer-times,.prayer-time,.masjid,.masjid-card,.list-group-item,a.list-group-item,.media,.media-body,.search-result,.masjid-result,.mosque-result,.result-item{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
                     '.panel *, .card *, .well *, .list-group-item *, .media-body *, .search-result *, .masjid-result *, .mosque-result *, .result-item *{color:var(--yi-ink)!important}' +
                     'header,nav.navbar,.navbar,.navbar-inverse,.navbar-default,#header,#top,.top-header,.site-header,.navbar-collapse,.collapse.in,.navbar-menu,#navbar,#navigation,.nav-menu,.main-menu,.menu,.navigation{background:linear-gradient(135deg,var(--yi-deep),var(--yi-green))!important;color:#fff!important}' +
-                    '.navbar-collapse *, .navbar-nav *, .collapse.in *, .navbar-menu *, #navbar *, #navigation *, .nav-menu *, .main-menu *, .menu *, .navigation *{color:#FFFDF6!important}' +
+                    '.navbar-collapse *, .navbar-nav *, .collapse.in *, .navbar-menu *, #navbar *, #navigation *, .nav-menu *, .main-menu *, .menu *, .navigation *{color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important}' +
+                    'nav a,nav a *,header nav a,header nav a *,#menu,#menu *,#menu a,#menu a *,[id*="menu"] a,[id*="menu"] a *,[class*="menu"] a,[class*="menu"] a *{color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important;text-shadow:none!important}' +
                     'h1,h2,h3,h4,.page-header,.yi-board-heading{color:var(--yi-gold)!important}' +
                     'a{color:var(--yi-accent)!important}' +
                     '.panel-heading,.card-header,.panel-primary>.panel-heading,.modal-header{background:var(--yi-green)!important;color:#fff!important}' +
