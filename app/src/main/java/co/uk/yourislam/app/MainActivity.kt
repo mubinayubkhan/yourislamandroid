@@ -142,6 +142,7 @@ class MainActivity : AppCompatActivity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
             frame.addView(splashView, FrameLayout.LayoutParams(-1, -1))
+            appearanceLabel.visibility = View.GONE
         }
 
         swipe.addView(frame)
@@ -298,6 +299,7 @@ class MainActivity : AppCompatActivity() {
             splash.animate().alpha(0f).setDuration(420L).withEndAction {
                 (splash.parent as? android.view.ViewGroup)?.removeView(splash)
                 if (splashView === splash) splashView = null
+                appearanceLabel.visibility = View.VISIBLE
             }.start()
         }, remaining)
     }
@@ -379,6 +381,7 @@ class MainActivity : AppCompatActivity() {
                     root.style.setProperty('--yi-'+k,p[k]);
                   });
                   root.style.setProperty('--yi-accent',p.accent);
+                  root.style.setProperty('--yi-header-subtitle',p.dark ? p.ink : p.ivory);
                   root.style.setProperty('--yi-row',p.row);
                   root.style.setProperty('--yi-highlight',p.highlight);
                   root.style.setProperty('--yi-head',p.head);
@@ -411,7 +414,7 @@ class MainActivity : AppCompatActivity() {
                     '#yi-native-prayer-board .yi-clock-number{fill:var(--yi-muted)!important}' +
                     '#yi-native-prayer-board .yi-clock-hand{stroke:var(--yi-ink)!important}' +
                     '#yi-native-prayer-board .yi-clock-center{fill:var(--yi-gold)!important}' +
-                    '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
+                    '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-header-subtitle)!important;-webkit-text-fill-color:var(--yi-header-subtitle)!important}' +
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
                     (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
                   // Repaint/reset inline timetable styles on every theme switch.
