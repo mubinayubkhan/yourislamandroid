@@ -25,6 +25,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var webView: WebView
     private lateinit var errorView: TextView
+    private lateinit var appFrame: FrameLayout
+    private lateinit var versionLabel: TextView
+    private lateinit var appearanceLabel: TextView
     private var splashView: ImageView? = null
     private var splashStartedAt = 0L
     private var initialPageLoaded = false
@@ -51,6 +54,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         val frame = FrameLayout(this)
+        appFrame = frame
         webView = WebView(this)
         errorView = TextView(this).apply {
             text = "You're offline or the page couldn't load.\n\nTap here to try again."
@@ -73,7 +77,7 @@ class MainActivity : AppCompatActivity() {
 
         // App-owned version chip: stays visible on every website page and
         // reads the versionName from Gradle, so it updates automatically.
-        val versionLabel = TextView(this).apply {
+        versionLabel = TextView(this).apply {
             val installedVersion = try {
                 packageManager.getPackageInfo(packageName, 0).versionName
             } catch (_: Exception) { null }
@@ -101,7 +105,7 @@ class MainActivity : AppCompatActivity() {
         frame.addView(versionLabel, versionParams)
 
         // Native appearance control shares the app footer row with the version chip.
-        val appearanceLabel = TextView(this).apply {
+        appearanceLabel = TextView(this).apply {
             text = "Appearance"
             textSize = 10f
             setTextColor(android.graphics.Color.rgb(231, 239, 233))
@@ -125,6 +129,7 @@ class MainActivity : AppCompatActivity() {
             setMargins(dp(12), dp(8), dp(8), dp(12))
         }
         frame.addView(appearanceLabel, appearanceParams)
+        applyNativeAppearance("emerald")
 
         // Native Royal Emerald launch experience. It sits above the WebView
         // only during the first load and never changes website navigation.
@@ -189,6 +194,9 @@ class MainActivity : AppCompatActivity() {
                 swipe.isRefreshing = false
                 errorView.visibility = View.GONE
                 hideAdminLinks()
+                webView.evaluateJavascript("(function(){try{return localStorage.getItem('yi-appearance')||'emerald';}catch(e){return 'emerald';}})()") { raw ->
+                    applyNativeAppearance(raw?.trim('"') ?: "emerald")
+                }
                 CookieManager.getInstance().flush()
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -237,10 +245,46 @@ class MainActivity : AppCompatActivity() {
                         "var s=document.getElementById('yi-appearance-select');if(s){s.value='$key';s.dispatchEvent(new Event('change'));}",
                         null
                     )
+                    applyNativeAppearance(key)
                     dialog.dismiss()
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
+        }
+    }
+
+    private fun applyNativeAppearance(selected: String) {
+        val key = if (selected == "system") {
+            if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES) "midnight" else "emerald"
+        } else selected
+        val palette = when (key) {
+            "midnight" -> Triple("#101A18", "#183C35", "#D6B66F")
+            "classic" -> Triple("#F8FAF7", "#356B50", "#A77D36")
+            "desert" -> Triple("#F5EBDD", "#765638", "#B18A50")
+            else -> Triple("#F7F4EB", "#123D32", "#C5A15B")
+        }
+        val ivory = android.graphics.Color.parseColor(palette.first)
+        val green = android.graphics.Color.parseColor(palette.second)
+        val gold = android.graphics.Color.parseColor(palette.third)
+        val deep = when (key) {
+            "midnight" -> android.graphics.Color.parseColor("#091B19")
+            "desert" -> android.graphics.Color.parseColor("#4E3928")
+            "classic" -> android.graphics.Color.parseColor("#244B39")
+            else -> android.graphics.Color.parseColor("#0B2D25")
+        }
+        appFrame.setBackgroundColor(ivory)
+        swipe.setBackgroundColor(deep)
+        window.statusBarColor = deep
+        window.navigationBarColor = deep
+        listOf(versionLabel, appearanceLabel).forEach { label ->
+            label.setTextColor(ivory)
+            label.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.argb(220, android.graphics.Color.red(green),
+                    android.graphics.Color.green(green), android.graphics.Color.blue(green)))
+                cornerRadius = dp(if (label === versionLabel) 14 else 18).toFloat()
+                setStroke(dp(1), gold)
+            }
         }
     }
 
@@ -371,6 +415,35 @@ class MainActivity : AppCompatActivity() {
                     var isHeading = el.classList.contains('yi-table-head-cell');
                     el.style.setProperty('background-color',isHeading ? p.head : p.highlight,'important');
                     el.style.setProperty('color',p.green,'important');
+                  });
+                  // Compact mosque cards use separate prayer tables. Theme their
+                  // Maghrib column without touching unrelated tables.
+                  document.querySelectorAll('table').forEach(function(table) {
+                    if (table.classList.contains('yi-sticky-timetable')) return;
+                    var rows = Array.from(table.rows || []);
+                    var headerIndex = rows.findIndex(function(row) {
+                      var labels = Array.from(row.cells || []).map(function(cell) {
+                        return (cell.innerText || cell.textContent || '').replace(/\s+/g,' ').trim().toLowerCase();
+                      });
+                      return labels.some(function(x){return /^fajar$|^fajr$/.test(x);}) &&
+                             labels.some(function(x){return /^zuhr$|^dhuhr$/.test(x);}) &&
+                             labels.some(function(x){return /^asar$|^asr$/.test(x);}) &&
+                             labels.some(function(x){return /^maghrib$|^magrib$/.test(x);});
+                    });
+                    if (headerIndex < 0) return;
+                    var header=rows[headerIndex], maghribIndex=-1;
+                    Array.from(header.cells).forEach(function(cell,index) {
+                      var label=(cell.innerText || cell.textContent || '').trim().toLowerCase();
+                      if (/^maghrib$|^magrib$/.test(label)) maghribIndex=index;
+                    });
+                    if (maghribIndex < 0) return;
+                    rows.slice(headerIndex).forEach(function(row) {
+                      var cell=row.cells && row.cells[maghribIndex];
+                      if (!cell) return;
+                      var isHeader=row===header;
+                      cell.style.setProperty('background-color',isHeader?p.head:p.highlight,'important');
+                      cell.style.setProperty('color',p.green,'important');
+                    });
                   });
                   document.querySelectorAll('.yi-timetable-scrollport .yi-table-head-cell').forEach(function(el) {
                     el.style.setProperty('background-color',p.soft,'important'); el.style.setProperty('color',p.green,'important');
@@ -940,7 +1013,7 @@ class MainActivity : AppCompatActivity() {
                   corner.style.setProperty('top','0px','important');
                   corner.style.setProperty('left','0px','important');
                   corner.style.setProperty('z-index','1000','important');
-                  corner.style.setProperty('background','#DDEBE1','important');
+                  corner.style.setProperty('background',getComputedStyle(document.documentElement).getPropertyValue('--yi-head').trim() || '#DDEBE1','important');
                   corner.style.setProperty('background-clip','padding-box','important');
                   corner.style.setProperty('transform','translateZ(0)','important');
                   corner.style.setProperty('box-shadow','2px 2px 6px rgba(11,45,37,.20)','important');
@@ -1296,9 +1369,12 @@ class MainActivity : AppCompatActivity() {
                       if (row.cells[columnIndex]) {
                         var highlightedCell = row.cells[columnIndex];
                         highlightedCell.classList.add('yi-prayer-highlight');
+                        var paletteRoot = getComputedStyle(document.documentElement);
                         highlightedCell.style.setProperty('background-color',
-                          row === header ? '#D7E8DC' : '#E8F0EB','important');
-                        highlightedCell.style.setProperty('color','#123D32','important');
+                          row === header
+                            ? paletteRoot.getPropertyValue('--yi-head').trim()
+                            : paletteRoot.getPropertyValue('--yi-highlight').trim(),'important');
+                        highlightedCell.style.setProperty('color',paletteRoot.getPropertyValue('--yi-green').trim(),'important');
                       }
                     });
                   }
@@ -1322,14 +1398,19 @@ class MainActivity : AppCompatActivity() {
             setTimeout(function(){ applyTheme(); }, 500);
             setTimeout(function(){ applyTheme(); }, 1400);
             if(!window.__yourIslamThemeObserver) {
-              var yiMutationQueued = false;
-              window.__yourIslamThemeObserver=new MutationObserver(function() {
-                if (yiMutationQueued) return;
-                yiMutationQueued = true;
-                requestAnimationFrame(function() {
-                  yiMutationQueued = false;
-                  applyTheme();
+              var yiMutationTimer = null;
+              window.__yourIslamThemeObserver=new MutationObserver(function(records) {
+                var relevant = records.some(function(record) {
+                  var target=record.target;
+                  if (target && target.nodeType!==1) target=target.parentElement;
+                  return !(target && target.closest && target.closest('style,script'));
                 });
+                if (!relevant) return;
+                if (yiMutationTimer) clearTimeout(yiMutationTimer);
+                yiMutationTimer=setTimeout(function() {
+                  yiMutationTimer=null;
+                  applyTheme();
+                },350);
               });
               window.__yourIslamThemeObserver.observe(document.documentElement,{childList:true,subtree:true});
             }
