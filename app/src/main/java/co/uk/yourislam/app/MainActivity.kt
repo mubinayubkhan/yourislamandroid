@@ -317,7 +317,7 @@ class MainActivity : AppCompatActivity() {
                     '#yi-native-prayer-board .yi-clock-center{fill:var(--yi-gold)!important}' +
                     '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
-                    (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important}' : '');
+                    (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
                   document.querySelectorAll('.yi-timetable-scrollport .yi-prayer-highlight').forEach(function(el) {
                     el.style.setProperty('background-color',getComputedStyle(root).getPropertyValue('--yi-highlight').trim(),'important');
                     el.style.setProperty('color',p.green,'important');
@@ -337,10 +337,10 @@ class MainActivity : AppCompatActivity() {
                 var launcher=document.createElement('button');
                 launcher.id='yi-appearance-launcher'; launcher.type='button'; launcher.textContent='Appearance';
                 launcher.setAttribute('aria-label','Choose app colour scheme');
-                launcher.style.cssText='position:fixed;left:12px;bottom:14px;z-index:2147483000;border:1px solid #C5A15B;border-radius:18px;padding:9px 13px;background:#123D32;color:#FFFDF6;font:600 12px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.22);';
+                launcher.style.cssText='position:fixed;left:12px;bottom:-36px;z-index:2147483000;border:1px solid #C5A15B;border-radius:18px;padding:9px 13px;background:#123D32;color:#FFFDF6;font:600 12px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.22);';
                 var panel=document.createElement('div');
                 panel.id='yi-appearance-panel';
-                panel.style.cssText='display:none;position:fixed;left:12px;bottom:58px;z-index:2147483000;width:min(260px,calc(100vw - 24px));padding:14px;background:#FFFEFA;color:#26332E;border:1px solid #C5A15B;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.28);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;';
+                panel.style.cssText='display:none;position:fixed;left:12px;bottom:40px;z-index:2147483000;width:min(260px,calc(100vw - 24px));padding:14px;background:#FFFEFA;color:#26332E;border:1px solid #C5A15B;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.28);font:14px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;';
                 var heading=document.createElement('div'); heading.textContent='Appearance'; heading.style.cssText='font-weight:700;margin-bottom:9px;';
                 var select=document.createElement('select'); select.id='yi-appearance-select';
                 select.style.cssText='width:100%;padding:10px;border:1px solid #D9E1DA;border-radius:9px;background:#fff;color:#26332E;font-size:14px;';
