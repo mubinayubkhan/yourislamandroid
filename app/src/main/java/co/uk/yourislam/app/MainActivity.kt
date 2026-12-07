@@ -412,6 +412,29 @@ class MainActivity : AppCompatActivity() {
                     '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-ivory)!important;-webkit-text-fill-color:var(--yi-ivory)!important}' +
                     '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
                     (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
+                  if (p.dark) {
+                    // Midnight Emerald: keep the entire monthly timetable dark so
+                    // its light text never sits on the site's original white cells.
+                    document.querySelectorAll('.yi-timetable-scrollport table.yi-sticky-timetable th,.yi-timetable-scrollport table.yi-sticky-timetable td').forEach(function(cell) {
+                      var isHeader = cell.classList.contains('yi-table-head-cell');
+                      var isFirst = cell.classList.contains('yi-table-first-cell');
+                      var isHighlight = cell.classList.contains('yi-prayer-highlight');
+                      var bg = isHeader ? p.head : (isHighlight ? p.highlight : (isFirst ? p.row : p.paper));
+                      var fg = isHeader ? p.ink : p.ink;
+                      cell.style.setProperty('background-color',bg,'important');
+                      cell.style.setProperty('color',fg,'important');
+                      cell.style.setProperty('-webkit-text-fill-color',fg,'important');
+                      cell.querySelectorAll('*').forEach(function(child) {
+                        child.style.setProperty('color',fg,'important');
+                        child.style.setProperty('-webkit-text-fill-color',fg,'important');
+                      });
+                    });
+                    var timetable = document.querySelector('.yi-timetable-scrollport');
+                    if (timetable) {
+                      timetable.style.setProperty('background',p.paper,'important');
+                      timetable.style.setProperty('border-color',p.line,'important');
+                    }
+                  }
                   document.querySelectorAll('#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time').forEach(function(el) {
                     el.style.setProperty('color',p.ink,'important');
                     el.style.setProperty('-webkit-text-fill-color',p.ink,'important');
