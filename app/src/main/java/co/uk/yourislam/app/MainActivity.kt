@@ -171,6 +171,8 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
 
+        webView.addJavascriptInterface(NearbyMapBridge(), "YourIslamApp")
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -323,6 +325,32 @@ class MainActivity : AppCompatActivity() {
               // Replace the website's legacy blue logo and wording with the
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
+              function yiInstallNearbyMapMenuItem() {
+                if (document.getElementById('yi-nearby-masjids-link')) return;
+                var candidates = document.querySelectorAll('.navbar-nav, .nav-menu, .main-menu, #navigation, #navbar, .navbar-collapse, nav ul, [role="menu"]');
+                var target = null;
+                for (var i=0; i<candidates.length; i++) {
+                  var el=candidates[i];
+                  if (el && el.getBoundingClientRect().width > 0 && el.querySelector('a,button')) { target=el; break; }
+                }
+                if (!target) return;
+                var item = document.createElement(target.tagName.toLowerCase()==='ul' || target.tagName.toLowerCase()==='ol' ? 'li' : 'div');
+                item.id='yi-nearby-masjids-item';
+                item.style.cssText='list-style:none;margin:4px 8px;';
+                var link=document.createElement('a');
+                link.id='yi-nearby-masjids-link';
+                link.href='#nearby-masjids';
+                link.textContent='Nearby Masjids';
+                link.setAttribute('role','button');
+                link.setAttribute('aria-label','Open Nearby Masjids map');
+                link.style.cssText='display:block;padding:10px 14px;border:1px solid rgba(197,161,91,.55);border-radius:9px;color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important;text-decoration:none;font-weight:600;background:rgba(255,255,255,.06);';
+                link.addEventListener('click',function(event){
+                  event.preventDefault();
+                  if(window.YourIslamApp && window.YourIslamApp.openNearbyMap) window.YourIslamApp.openNearbyMap();
+                });
+                item.appendChild(link);
+                target.appendChild(item);
+              }
               function yiInstallHeaderLogo() {
                 var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
                   document.querySelector('header a, #header a, .site-header a, nav.navbar a');
@@ -1461,6 +1489,7 @@ class MainActivity : AppCompatActivity() {
               yiPinTimetableCorner();
               yiStyleMasjidMeta();
               yiInstallHeaderLogo();
+              yiInstallNearbyMapMenuItem();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
