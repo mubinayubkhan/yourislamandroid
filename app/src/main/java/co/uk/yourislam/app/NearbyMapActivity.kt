@@ -120,7 +120,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // Identify the native app to the OSM tile service instead of sending
             // the generic Android WebView browser User-Agent.
-            settings.userAgentString = "YourIslam/2.7.2 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
+            settings.userAgentString = "YourIslam/2.7.3 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
             addJavascriptInterface(MapBridge(), "MapHost")
             webChromeClient = WebChromeClient()
             webViewClient = WebViewClient()
@@ -241,14 +241,14 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             try {
                 val query = "[out:json][timeout:25];(nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"mosque\"];nwr(around:5000,$latitude,$longitude)[\"building\"=\"mosque\"];);out center tags;"
                 val encoded = URLEncoder.encode(query, "UTF-8")
-                val connection = URL("https://overpass.private.coffee/api/interpreter").openConnection() as HttpURLConnection
+                val connection = URL("https://ovp.dresel.systems/api/interpreter").openConnection() as HttpURLConnection
                 val body: String
                 try {
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 15000
                     connection.readTimeout = 30000
                     connection.doOutput = true
-                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.2 (Android; https://www.yourislam.co.uk/)")
+                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.3 (Android; https://www.yourislam.co.uk/)")
                     connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                     connection.setRequestProperty("Accept", "application/json")
                     connection.outputStream.use { it.write(("data=" + encoded).toByteArray(Charsets.UTF_8)) }
@@ -295,14 +295,14 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 val box = "$south,$west,$north,$east"
                 val query = "[out:json][timeout:25];(nwr($box)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr($box)[\"amenity\"=\"mosque\"];nwr($box)[\"building\"=\"mosque\"];);out center tags;"
                 val encoded = URLEncoder.encode(query, "UTF-8")
-                val connection = URL("https://overpass.private.coffee/api/interpreter").openConnection() as HttpURLConnection
+                val connection = URL("https://ovp.dresel.systems/api/interpreter").openConnection() as HttpURLConnection
                 val body: String
                 try {
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 15000
                     connection.readTimeout = 30000
                     connection.doOutput = true
-                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.2 (Android; https://www.yourislam.co.uk/)")
+                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.3 (Android; https://www.yourislam.co.uk/)")
                     connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                     connection.setRequestProperty("Accept", "application/json")
                     connection.outputStream.use { it.write(("data=" + encoded).toByteArray(Charsets.UTF_8)) }
