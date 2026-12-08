@@ -492,9 +492,14 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .leaflet-control-attribution{font-size:10px}
 #view-switch{position:absolute;z-index:1001;top:14px;right:14px;display:flex;overflow:hidden;border:1px solid #C5A15B;border-radius:22px;background:#123D32;box-shadow:0 2px 8px #0004}
+body.list-mode #view-switch{top:0;left:0;right:0;width:100%;box-sizing:border-box;justify-content:flex-end;padding:9px 14px;background:#F7F4EB;border:0;border-radius:0;box-shadow:0 2px 5px #0001;overflow:visible}
+body.list-mode #view-switch .view-tab{background:#123D32;border:1px solid #C5A15B}
+body.list-mode #view-switch .view-tab:first-child{border-radius:20px 0 0 20px}
+body.list-mode #view-switch .view-tab:last-child{border-radius:0 20px 20px 0}
+body.list-mode #view-switch .view-tab.active{background:#C5A15B;color:#0B2D25}
 .view-tab{border:0;background:transparent;color:#F7F4EB;font-size:13px;font-weight:600;padding:9px 15px}
 .view-tab.active{background:#C5A15B;color:#0B2D25}
-#masjid-list{display:none;position:absolute;inset:0;z-index:900;background:#F7F4EB;overflow-y:auto;padding:58px 12px 12px;box-sizing:border-box}
+#masjid-list{display:none;position:absolute;inset:0;z-index:900;background:#F7F4EB;overflow-y:auto;padding:66px 12px 12px;box-sizing:border-box}
 .masjid-row{background:#FFFEFA;border:1px solid #E4E8E2;border-radius:12px;padding:13px;margin-bottom:9px;box-shadow:0 1px 3px #0001}
 .masjid-row:active{background:#E8F0EB}
 .masjid-row-top{display:flex;align-items:center;gap:8px}
@@ -531,6 +536,7 @@ var currentMasjids=[],masjidMarkers={},savedData={favourites:[],recent:[]},curre
 function setViewMode(mode){
  currentMode=mode;
  var isList=mode==='list';
+ document.body.classList.toggle('list-mode',isList);
  document.getElementById('map').style.display=isList?'none':'block';
  listPanel.style.display=isList?'block':'none';
  mapTab.classList.toggle('active',!isList);listTab.classList.toggle('active',isList);
