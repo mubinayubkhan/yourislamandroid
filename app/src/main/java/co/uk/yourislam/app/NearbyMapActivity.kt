@@ -501,7 +501,7 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .masjid-row:active{background:#E8F0EB}
 .masjid-row-top{display:flex;align-items:center;gap:8px}
 .masjid-row-top .masjid-name{flex:1}
-.masjid-fav{border:1px solid #C5A15B;border-radius:18px;background:#123D32;color:#F7F4EB;padding:5px 10px;font-size:16px}
+.masjid-fav{border:1px solid #C5A15B;border-radius:50%;background:#123D32;color:#C5A15B;padding:0;width:42px;height:42px;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px #0002}
 .masjid-name{font-size:15px;font-weight:700;color:#123D32;margin-bottom:5px}
 .masjid-meta{font-size:13px;color:#68756F;line-height:1.4}
 .masjid-distance{font-size:13px;color:#68756F;margin-top:5px}
@@ -513,7 +513,8 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .yi-popup-action-primary{background:#C5A15B;color:#0B2D25;border-color:#C5A15B;flex:1 1 100%}
 .yi-popup-action-primary:active{background:#B38F4D}
 .user-dot{width:16px;height:16px;border-radius:50%;background:#176B55;border:3px solid white;box-shadow:0 1px 7px #333}
-#saved-subtabs{display:flex;gap:7px;margin:0 0 14px;padding:4px;background:#E8F0EB;border-radius:12px;position:sticky;top:0;z-index:2}\n.saved-subtab{flex:1;border:1px solid transparent;border-radius:9px;background:transparent;color:#123D32;font-size:13px;font-weight:700;padding:10px 5px}\n.saved-subtab.active{background:#123D32;color:#F7F4EB;border-color:#C5A15B}\n#search-area{display:none;position:absolute;z-index:1000;bottom:20px;top:auto;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
+#saved-subtabs{display:flex;gap:7px;margin:0 0 14px;padding:4px;background:#E8F0EB;border-radius:14px;position:sticky;top:0;z-index:2}
+.saved-subtab{flex:1;border:1px solid #C5A15B;border-radius:20px;background:#123D32;color:#F7F4EB;font-size:13px;font-weight:700;padding:10px 5px;box-shadow:0 2px 5px #0002}\n.saved-subtab.active{background:#C5A15B;color:#0B2D25;border-color:#C5A15B}\n#search-area{display:block;position:fixed;z-index:1002;bottom:18px;top:auto;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
 #search-area:active{background:#0B2D25}
 </style></head><body><div id="map"></div><div id="view-switch"><button id="map-tab" class="view-tab active" type="button">Map</button><button id="list-tab" class="view-tab" type="button">List</button><button id="saved-tab" type="button">Saved</button></div><div id="masjid-list"></div><button id="search-area" type="button">Search this area</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -534,7 +535,7 @@ function setViewMode(mode){
  document.getElementById('map').style.display=isList?'none':'block';
  listPanel.style.display=isList?'block':'none';
  mapTab.classList.toggle('active',!isList);listTab.classList.toggle('active',mode==='list');savedTab.classList.toggle('active',isSaved);
- if(isList)searchButton.style.display='none';
+ if(isList)searchButton.style.display='none';else searchButton.style.display='block';
  if(isSaved)renderSavedList();
  else setTimeout(function(){map.invalidateSize();},80);
 }
