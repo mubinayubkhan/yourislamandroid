@@ -71,6 +71,9 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             settings.domStorageEnabled = false
             settings.allowFileAccess = false
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // Identify the native app to the OSM tile service instead of sending
+            // the generic Android WebView browser User-Agent.
+            settings.userAgentString = "YourIslam/2.6.1 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
             addJavascriptInterface(MapBridge(), "MapHost")
             webChromeClient = WebChromeClient()
             webViewClient = WebViewClient()
@@ -208,8 +211,8 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map').setView([51.4545,-2.5879],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
- maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ minZoom:0, maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 var marker=null,accuracyCircle=null;
 window.showUserLocation=function(lat,lon,accuracy){
