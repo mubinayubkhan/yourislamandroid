@@ -275,7 +275,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 } finally {
                     connection.disconnect()
                 }
-                val parsed = parseMasjids(body, latitude, longitude)
+                val parsed = parseMasjids(body, Location("user").apply { this.latitude = latitude; this.longitude = longitude })
                 val payload = parsed.toString()
                 latestMasjidPayload = payload
                 mainHandler.post {
@@ -307,6 +307,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             return
         }
         statusView.text = "Searching this area for Masjids…"
+        val userLocationForDistance = latestLocation?.let { Location(it) }
         discoveryExecutor.execute {
             try {
                 val box = "$south,$west,$north,$east"
@@ -329,7 +330,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 } finally {
                     connection.disconnect()
                 }
-                val parsed = parseMasjids(body, centerLat, centerLon)
+                val parsed = parseMasjids(body, userLocationForDistance)
                 val payload = parsed.toString()
                 latestMasjidPayload = payload
                 mainHandler.post {
@@ -351,10 +352,9 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         }
     }
 
-    private fun parseMasjids(raw: String, userLat: Double, userLon: Double): JSONArray {
+    private fun parseMasjids(raw: String, userLocation: Location?): JSONArray {
         val elements = JSONObject(raw).optJSONArray("elements") ?: JSONArray()
         val unique = LinkedHashMap<String, JSONObject>()
-        val origin = Location("user").apply { latitude = userLat; longitude = userLon }
         for (i in 0 until elements.length()) {
             val element = elements.optJSONObject(i) ?: continue
             val tags = element.optJSONObject("tags") ?: JSONObject()
@@ -364,7 +364,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 else element.optJSONObject("center")?.optDouble("lon", Double.NaN) ?: Double.NaN
             if (!lat.isFinite() || !lon.isFinite()) continue
             val target = Location("masjid").apply { latitude = lat; longitude = lon }
-            val distance = origin.distanceTo(target).toInt()
+            val distance = userLocation?.distanceTo(target)?.toInt()
             val street = tags.optString("addr:street")
             val town = tags.optString("addr:city").ifBlank { tags.optString("addr:town") }
             val address = listOf(street, town).filter { it.isNotBlank() }.distinct().joinToString(", ")
@@ -374,7 +374,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 put("name", tags.optString("name").ifBlank { "Unnamed Masjid" })
                 put("lat", lat)
                 put("lon", lon)
-                put("distance", distance)
+                if (distance != null) put("distance", distance)
                 put("address", address)
                 put("phone", tags.optString("contact:phone").ifBlank { tags.optString("phone") })
                 put("website", tags.optString("contact:website").ifBlank { tags.optString("website") })
@@ -382,7 +382,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 put("email", tags.optString("contact:email").ifBlank { tags.optString("email") })
             }
         }
-        return JSONArray(unique.values.sortedBy { it.optInt("distance") })
+        return JSONArray(unique.values.sortedWith(compareBy<JSONObject> { if (it.has("distance")) 0 else 1 }.thenBy { it.optInt("distance") }))
     }
 
     private fun sendMasjidsToMap(payload: String) {
@@ -526,7 +526,7 @@ window.showNearbyMasjids=function(items){
   var popup=document.createElement('div'); popup.style.minWidth='190px'; popup.style.color='#26332E';
   var title=document.createElement('div'); title.textContent=item.name; title.style.fontWeight='700'; title.style.fontSize='16px'; title.style.marginBottom='5px'; popup.appendChild(title);
   if(item.address){var address=document.createElement('div');address.textContent=item.address;address.style.marginBottom='5px';popup.appendChild(address);}
-  var distance=document.createElement('div');distance.textContent=item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away';distance.style.color='#68756F';distance.style.marginBottom='8px';popup.appendChild(distance);
+  if(item.distance!==undefined&&item.distance!==null){var distance=document.createElement('div');distance.textContent=item.distance<1000?item.distance+' m from you':(item.distance/1000).toFixed(1)+' km from you';distance.style.color='#68756F';distance.style.marginBottom='8px';popup.appendChild(distance);}
   if(item.openingHours){var hours=document.createElement('div');hours.textContent='Hours: '+item.openingHours;hours.style.fontSize='12px';hours.style.marginBottom='5px';popup.appendChild(hours);}
   var actions=document.createElement('div');actions.className='yi-popup-actions';
   if(item.phone){var phone=document.createElement('button');phone.type='button';phone.className='yi-popup-action';phone.textContent='Call';phone.onclick=function(){if(window.MapHost)window.MapHost.callPhone(item.phone);};actions.appendChild(phone);}
