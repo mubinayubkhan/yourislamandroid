@@ -623,7 +623,8 @@ window.showNearbyMasjids=function(items){
   if(item.website){var site=document.createElement('button');site.type='button';site.className='yi-popup-action';site.textContent='Website';site.onclick=function(){if(window.MapHost)window.MapHost.openWebsite(item.website);};actions.appendChild(site);}
   var navigate=document.createElement('button');navigate.type='button';navigate.className='yi-popup-action yi-popup-action-primary';navigate.textContent='Navigate';navigate.onclick=function(){if(window.MapHost)window.MapHost.navigateTo(item.lat,item.lon,item.name);};actions.appendChild(navigate);
   popup.appendChild(actions);
-  pin.bindPopup(popup);\n  pin.on('popupopen',function(){if(window.MapHost){window.MapHost.recordViewed(JSON.stringify(item));refreshSavedData();if(currentMode==='saved'&&savedMode==='history')renderSavedList();}});
+  pin.bindPopup(popup);
+  pin.on('popupopen',function(){if(window.MapHost){window.MapHost.recordViewed(JSON.stringify(item));refreshSavedData();if(currentMode==='saved'&&savedMode==='history')renderSavedList();}});
  });
 };
 refreshSavedData();
