@@ -120,7 +120,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // Identify the native app to the OSM tile service instead of sending
             // the generic Android WebView browser User-Agent.
-            settings.userAgentString = "YourIslam/2.7.0 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
+            settings.userAgentString = "YourIslam/2.7.2 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
             addJavascriptInterface(MapBridge(), "MapHost")
             webChromeClient = WebChromeClient()
             webViewClient = WebViewClient()
@@ -241,14 +241,14 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             try {
                 val query = "[out:json][timeout:25];(nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"mosque\"];nwr(around:5000,$latitude,$longitude)[\"building\"=\"mosque\"];);out center tags;"
                 val encoded = URLEncoder.encode(query, "UTF-8")
-                val connection = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
+                val connection = URL("https://overpass.private.coffee/api/interpreter").openConnection() as HttpURLConnection
                 val body: String
                 try {
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 15000
                     connection.readTimeout = 30000
                     connection.doOutput = true
-                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.0 (Android; https://www.yourislam.co.uk/)")
+                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.2 (Android; https://www.yourislam.co.uk/)")
                     connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                     connection.setRequestProperty("Accept", "application/json")
                     connection.outputStream.use { it.write(("data=" + encoded).toByteArray(Charsets.UTF_8)) }
@@ -273,12 +273,9 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             } catch (error: Exception) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    statusView.text = if (error.message?.contains("429") == true) {
-                        "Masjid search is busy. Please try again in a little while."
-                    } else {
-                        "Couldn't load nearby Masjids. Check your connection and tap Recenter to try again."
-                    }
-                    hasLoadedNearbyMasjids = false
+                    statusView.text = "Couldn't load nearby Masjids. Please tap Search this area to retry."
+                    mapView.evaluateJavascript("window.showSearchAreaButton && window.showSearchAreaButton();", null)
+                    // Do not automatically retry on every GPS update; the user can retry manually.
                 }
             }
         }
@@ -298,14 +295,14 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 val box = "$south,$west,$north,$east"
                 val query = "[out:json][timeout:25];(nwr($box)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr($box)[\"amenity\"=\"mosque\"];nwr($box)[\"building\"=\"mosque\"];);out center tags;"
                 val encoded = URLEncoder.encode(query, "UTF-8")
-                val connection = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
+                val connection = URL("https://overpass.private.coffee/api/interpreter").openConnection() as HttpURLConnection
                 val body: String
                 try {
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 15000
                     connection.readTimeout = 30000
                     connection.doOutput = true
-                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.1 (Android; https://www.yourislam.co.uk/)")
+                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.2 (Android; https://www.yourislam.co.uk/)")
                     connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                     connection.setRequestProperty("Accept", "application/json")
                     connection.outputStream.use { it.write(("data=" + encoded).toByteArray(Charsets.UTF_8)) }
@@ -330,7 +327,8 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             } catch (error: Exception) {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    statusView.text = "Search failed. Please wait a moment and try again."
+                    statusView.text = "Search failed. Please try again in a moment."
+                    mapView.evaluateJavascript("window.showSearchAreaButton && window.showSearchAreaButton();", null)
                 }
             }
         }
@@ -431,6 +429,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
 }).addTo(map);
 var marker=null,accuracyCircle=null,masjidLayer=L.layerGroup().addTo(map);
 var searchButton=document.getElementById('search-area');
+window.showSearchAreaButton=function(){searchButton.style.display='block';};
 var mapChangedByUser=false;
 map.on('dragstart zoomstart',function(){mapChangedByUser=true;});
 map.on('moveend zoomend',function(){
