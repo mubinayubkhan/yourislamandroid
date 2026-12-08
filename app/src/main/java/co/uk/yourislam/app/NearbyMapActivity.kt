@@ -41,6 +41,8 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private lateinit var mapView: WebView
     private lateinit var statusView: TextView
     private var latestLocation: Location? = null
+    private var recenterPending = false
+    private var recenterRequestedAt = 0L
     private var mapReady = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private val discoveryExecutor = Executors.newSingleThreadExecutor()
@@ -142,12 +144,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             setPadding(dp(12), 0, dp(12), 0)
             setOnClickListener {
                 if (hasLocationPermission()) {
-                    statusView.text = "Finding your current location…"
+                    statusView.text = "Getting a fresh location…"
+                    recenterPending = true
+                    recenterRequestedAt = System.currentTimeMillis()
                     startLocationUpdates()
-                    latestLocation?.let {
-                        showLocation(it)
-                        mapView.evaluateJavascript("window.centerOnUser && window.centerOnUser();", null)
-                    }
                 } else requestLocationPermission()
             }
         }
@@ -209,14 +209,24 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         statusView.text = "Finding your location…"
         try {
             val providers = locationManager.getProviders(true)
+            var freshestCached: Location? = null
             providers.filter { it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER }
                 .forEach { provider ->
                     locationManager.getLastKnownLocation(provider)?.let { candidate ->
-                        if (latestLocation == null || candidate.accuracy < latestLocation!!.accuracy) latestLocation = candidate
+                        val ageMs = System.currentTimeMillis() - candidate.time
+                        if (ageMs in 0..60000L && (freshestCached == null || candidate.time > freshestCached!!.time)) {
+                            freshestCached = candidate
+                        }
                     }
-                    locationManager.requestLocationUpdates(provider, 2000L, 2f, this)
+                    locationManager.requestLocationUpdates(provider, 1000L, 0f, this)
                 }
-            latestLocation?.let { showLocation(it) }
+            if (freshestCached != null) {
+                latestLocation = freshestCached
+                showLocation(freshestCached!!)
+            } else if (latestLocation == null || System.currentTimeMillis() - latestLocation!!.time > 60000L) {
+                latestLocation = null
+                statusView.text = "Waiting for a fresh GPS fix…"
+            }
         } catch (_: SecurityException) {
             statusView.text = "Location permission is unavailable. Please allow it and try again."
         } catch (_: Exception) {
@@ -227,6 +237,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private fun showLocation(location: Location) {
         latestLocation = location
         val accuracy = location.accuracy.toInt().coerceAtLeast(1)
+        if (recenterPending && location.time >= recenterRequestedAt) {
+            recenterPending = false
+            if (mapReady) mapView.evaluateJavascript("window.centerOnUser && window.centerOnUser();", null)
+        }
         statusView.text = String.format(Locale.UK, "Location found · accuracy about %d m", accuracy)
         if (mapReady) {
             val js = "window.showUserLocation(" + location.latitude + "," + location.longitude + "," + accuracy + ");"
