@@ -33,10 +33,16 @@ jobs:
 
       - name: Rename APK with app version
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/YourIslam-v2.8.3.apk
+          VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d '"' -f 2)
+          APK_FILE="app/build/outputs/apk/debug/YourIslam-v${VERSION}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK_FILE"
+          echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
+          echo "APK_NAME=YourIslam-v${VERSION}-APK" >> "$GITHUB_ENV"
 
       - name: Upload versioned APK
         uses: actions/upload-artifact@v4
         with:
-          name: YourIslam-v2.8.2-APK
-          path: app/build/outputs/apk/debug/YourIslam-v2.8.2.apk
+          name: ${{ env.APK_NAME }}
+          path: ${{ env.APK_FILE }}
+          if-no-files-found: error
+          retention-days: 30
