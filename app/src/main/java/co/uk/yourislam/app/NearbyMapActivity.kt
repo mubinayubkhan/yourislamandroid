@@ -496,7 +496,7 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .view-tab.active{background:#C5A15B;color:#0B2D25}
 #saved-tab{border:0;background:transparent;color:#F7F4EB;font-size:13px;font-weight:600;padding:9px 15px}
 #saved-tab.active{background:#C5A15B;color:#0B2D25}
-#masjid-list{display:none;position:absolute;inset:0;z-index:900;background:#F7F4EB;overflow-y:auto;padding:76px 12px 12px;box-sizing:border-box}
+#masjid-list{display:none;position:absolute;inset:0;z-index:900;background:#F7F4EB;overflow-y:auto;padding:124px 12px 12px;box-sizing:border-box}
 .masjid-row{background:#FFFEFA;border:1px solid #E4E8E2;border-radius:12px;padding:13px;margin-bottom:9px;box-shadow:0 1px 3px #0001}
 .masjid-row:active{background:#E8F0EB}
 .masjid-row-top{display:flex;align-items:center;gap:8px}
@@ -514,7 +514,9 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .yi-popup-action-primary:active{background:#B38F4D}
 .user-dot{width:16px;height:16px;border-radius:50%;background:#176B55;border:3px solid white;box-shadow:0 1px 7px #333}
 #saved-subtabs{display:flex;gap:7px;margin:0 0 14px;padding:4px;background:#E8F0EB;border-radius:14px;position:sticky;top:0;z-index:2}
-.saved-subtab{flex:1;border:1px solid #C5A15B;border-radius:20px;background:#123D32;color:#F7F4EB;font-size:13px;font-weight:700;padding:10px 5px;box-shadow:0 2px 5px #0002}\n.saved-subtab.active{background:#C5A15B;color:#0B2D25;border-color:#C5A15B}\n#search-area{display:block;position:absolute;z-index:1002;bottom:16px;top:auto;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
+.saved-subtab{flex:1;border:1px solid #C5A15B;border-radius:20px;background:#123D32;color:#F7F4EB;font-size:13px;font-weight:700;padding:10px 5px;box-shadow:0 2px 5px #0002}
+.saved-subtab.active{background:#C5A15B;color:#0B2D25;border-color:#C5A15B}
+#search-area{display:block;position:absolute;z-index:1002;bottom:18px;top:auto;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
 #search-area:active{background:#0B2D25}
 </style></head><body><div id="map"></div><div id="view-switch"><button id="map-tab" class="view-tab active" type="button">Map</button><button id="list-tab" class="view-tab" type="button">List</button><button id="saved-tab" type="button">Saved</button></div><div id="masjid-list"></div><button id="search-area" type="button">Search this area</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
