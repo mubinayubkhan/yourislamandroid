@@ -456,6 +456,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 <style>
 html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .leaflet-control-attribution{font-size:10px}
+.leaflet-popup-content{margin:13px 15px;min-width:190px}
+.yi-popup-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.yi-popup-action{appearance:none;-webkit-appearance:none;border:1px solid #C5A15B;border-radius:9px;background:#123D32;color:#F7F4EB;font-size:13px;font-weight:600;padding:9px 12px;min-height:38px;box-shadow:0 1px 2px #0002}
+.yi-popup-action:active{background:#0B2D25}
+.yi-popup-action-primary{background:#C5A15B;color:#0B2D25;border-color:#C5A15B;flex:1 1 100%}
+.yi-popup-action-primary:active{background:#B38F4D}
 .user-dot{width:16px;height:16px;border-radius:50%;background:#176B55;border:3px solid white;box-shadow:0 1px 7px #333}
 #search-area{display:none;position:absolute;z-index:1000;top:14px;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
 #search-area:active{background:#0B2D25}
@@ -508,10 +514,11 @@ window.showNearbyMasjids=function(items){
   if(item.address){var address=document.createElement('div');address.textContent=item.address;address.style.marginBottom='5px';popup.appendChild(address);}
   var distance=document.createElement('div');distance.textContent=item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away';distance.style.color='#68756F';distance.style.marginBottom='8px';popup.appendChild(distance);
   if(item.openingHours){var hours=document.createElement('div');hours.textContent='Hours: '+item.openingHours;hours.style.fontSize='12px';hours.style.marginBottom='5px';popup.appendChild(hours);}
-  if(item.phone){var phone=document.createElement('button');phone.type='button';phone.textContent='Call';phone.style.margin='2px 4px 2px 0';phone.onclick=function(){if(window.MapHost)window.MapHost.callPhone(item.phone);};popup.appendChild(phone);}
-  if(item.website){var site=document.createElement('button');site.type='button';site.textContent='Website';site.style.margin='2px 4px 2px 0';site.onclick=function(){if(window.MapHost)window.MapHost.openWebsite(item.website);};popup.appendChild(site);}
-  var navigate=document.createElement('button');navigate.type='button';navigate.textContent='Navigate';navigate.style.display='block';navigate.style.width='100%';navigate.style.marginTop='8px';navigate.style.padding='9px';navigate.style.border='0';navigate.style.borderRadius='8px';navigate.style.background='#C5A15B';navigate.style.color='#0B2D25';navigate.style.fontWeight='700';
-  navigate.onclick=function(){if(window.MapHost)window.MapHost.navigateTo(item.lat,item.lon,item.name);};popup.appendChild(navigate);
+  var actions=document.createElement('div');actions.className='yi-popup-actions';
+  if(item.phone){var phone=document.createElement('button');phone.type='button';phone.className='yi-popup-action';phone.textContent='Call';phone.onclick=function(){if(window.MapHost)window.MapHost.callPhone(item.phone);};actions.appendChild(phone);}
+  if(item.website){var site=document.createElement('button');site.type='button';site.className='yi-popup-action';site.textContent='Website';site.onclick=function(){if(window.MapHost)window.MapHost.openWebsite(item.website);};actions.appendChild(site);}
+  var navigate=document.createElement('button');navigate.type='button';navigate.className='yi-popup-action yi-popup-action-primary';navigate.textContent='Navigate';navigate.onclick=function(){if(window.MapHost)window.MapHost.navigateTo(item.lat,item.lon,item.name);};actions.appendChild(navigate);
+  popup.appendChild(actions);
   pin.bindPopup(popup);
  });
 };
