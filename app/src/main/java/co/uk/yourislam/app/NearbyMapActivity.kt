@@ -14,6 +14,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.graphics.Color
 import android.view.Gravity
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -42,28 +46,59 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         super.onCreate(savedInstanceState)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
+        window.statusBarColor = Color.rgb(11, 45, 37)
+        window.navigationBarColor = Color.rgb(11, 45, 37)
+        window.decorView.systemUiVisibility = 0
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(247, 244, 235))
         }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(18, 61, 50))
+            setPadding(dp(14), dp(8), dp(18), dp(12))
+        }
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val backButton = TextView(this).apply {
+            text = "‹"
+            textSize = 36f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(247, 244, 235))
+            background = roundedBackground(Color.rgb(18, 61, 50), Color.rgb(197, 161, 91), 1)
+            contentDescription = "Back"
+            setOnClickListener { finish() }
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) }
+        }
         val heading = TextView(this).apply {
             text = "Nearby Masjids"
-            textSize = 21f
+            textSize = 22f
             setTextColor(Color.rgb(197, 161, 91))
-            setBackgroundColor(Color.rgb(18, 61, 50))
-            setPadding(dp(20), dp(16), dp(20), dp(5))
+            gravity = Gravity.CENTER_VERTICAL
         }
+        titleRow.addView(backButton)
+        titleRow.addView(heading)
         val subtitle = TextView(this).apply {
             text = "Your location"
             textSize = 13f
             setTextColor(Color.rgb(247, 244, 235))
-            setBackgroundColor(Color.rgb(18, 61, 50))
-            setPadding(dp(20), 0, dp(20), dp(14))
+            setPadding(dp(56), dp(2), 0, 0)
         }
+        header.addView(titleRow)
+        header.addView(subtitle)
         statusView = TextView(this).apply {
             text = "Waiting for location permission…"
             textSize = 13f
             setTextColor(Color.rgb(38, 51, 46))
+            setBackgroundColor(Color.rgb(247, 244, 235))
             setPadding(dp(16), dp(10), dp(16), dp(10))
         }
         mapView = WebView(this).apply {
@@ -73,7 +108,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // Identify the native app to the OSM tile service instead of sending
             // the generic Android WebView browser User-Agent.
-            settings.userAgentString = "YourIslam/2.6.1 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
+            settings.userAgentString = "YourIslam/2.6.2 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
             addJavascriptInterface(MapBridge(), "MapHost")
             webChromeClient = WebChromeClient()
             webViewClient = WebViewClient()
@@ -82,11 +117,17 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
             setBackgroundColor(Color.rgb(18, 61, 50))
         }
         val recenter = Button(this).apply {
             text = "Recenter on me"
+            isAllCaps = false
+            textSize = 14f
+            setTextColor(Color.rgb(11, 45, 37))
+            background = roundedBackground(Color.rgb(197, 161, 91), Color.rgb(197, 161, 91), 1)
+            minHeight = dp(48)
+            setPadding(dp(12), 0, dp(12), 0)
             setOnClickListener {
                 if (hasLocationPermission()) {
                     statusView.text = "Finding your current location…"
@@ -97,21 +138,33 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         }
         val settingsButton = Button(this).apply {
             text = "Location settings"
+            isAllCaps = false
+            textSize = 14f
+            setTextColor(Color.rgb(247, 244, 235))
+            background = roundedBackground(Color.rgb(18, 61, 50), Color.rgb(197, 161, 91), 1)
+            minHeight = dp(48)
+            setPadding(dp(12), 0, dp(12), 0)
             setOnClickListener {
                 try { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) { }
             }
         }
-        controls.addView(recenter, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(recenter, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10) })
         controls.addView(settingsButton)
-        root.addView(heading)
-        root.addView(subtitle)
+        root.addView(header)
         root.addView(statusView)
         root.addView(mapView, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(controls)
         setContentView(root)
-
         if (hasLocationPermission()) startLocationUpdates() else requestLocationPermission()
     }
+
+    private fun roundedBackground(fill: Int, stroke: Int, strokeWidthDp: Int): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(fill)
+            setCornerRadius(dp(10).toFloat())
+            setStroke(dp(strokeWidthDp), stroke)
+        }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
