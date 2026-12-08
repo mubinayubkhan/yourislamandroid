@@ -327,6 +327,12 @@ class MainActivity : AppCompatActivity() {
               // Keep the original brand link itself so navigation still works.
               function yiInstallNearbyMapMenuItem() {
                 if (document.getElementById('yi-nearby-masjids-link')) return;
+                if (!window.__yiNearbyMenuToggleBound) {
+                  window.__yiNearbyMenuToggleBound = true;
+                  document.querySelectorAll('.navbar-toggle, .navbar-toggler, .menu-toggle, [data-toggle="collapse"], [data-bs-toggle="collapse"]').forEach(function(toggle) {
+                    toggle.addEventListener('click',function(){ setTimeout(yiInstallNearbyMapMenuItem,180); });
+                  });
+                }
                 var candidates = document.querySelectorAll('.navbar-nav, .nav-menu, .main-menu, #navigation, #navbar, .navbar-collapse, nav ul, [role="menu"]');
                 var target = null;
                 for (var i=0; i<candidates.length; i++) {
@@ -1516,6 +1522,14 @@ class MainActivity : AppCompatActivity() {
         webView.evaluateJavascript(js, null)
     }
 
+    inner class NearbyMapBridge {
+        @JavascriptInterface
+        fun openNearbyMap() {
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, NearbyMapActivity::class.java))
+            }
+        }
+    }
     private fun royalMihrabLogoDataUri(): String {
         val bitmap = BitmapFactory.decodeResource(resources, R.drawable.royal_mihrab_foreground)
             ?: return ""
