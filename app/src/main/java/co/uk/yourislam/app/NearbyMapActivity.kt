@@ -264,9 +264,9 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
                     statusView.text = if (parsed.length() == 0) {
-                        "No mapped Masjids found within 5 km."
+                        "No mapped Masjids found in this area. Pan or zoom, then search again."
                     } else {
-                        "Found " + parsed.length() + " nearby Masjid" + if (parsed.length() == 1) "" else "s" + " within 5 km"
+                        "Found " + parsed.length() + " nearby Masjid" + (if (parsed.length() == 1) "" else "s")
                     }
                     if (mapReady) sendMasjidsToMap(payload)
                 }
@@ -279,6 +279,58 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                         "Couldn't load nearby Masjids. Check your connection and tap Recenter to try again."
                     }
                     hasLoadedNearbyMasjids = false
+                }
+            }
+        }
+    }
+
+    private fun searchVisibleArea(south: Double, west: Double, north: Double, east: Double, centerLat: Double, centerLon: Double) {
+        val heightMetres = (north - south) * 111320.0
+        val widthMetres = (east - west) * 111320.0 * kotlin.math.cos(Math.toRadians(centerLat))
+        val diagonalMetres = kotlin.math.sqrt(heightMetres * heightMetres + widthMetres * widthMetres)
+        if (diagonalMetres > 25000.0) {
+            statusView.text = "Please zoom in a little before searching this area."
+            return
+        }
+        statusView.text = "Searching this area for Masjids…"
+        discoveryExecutor.execute {
+            try {
+                val box = "$south,$west,$north,$east"
+                val query = "[out:json][timeout:25];(nwr($box)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr($box)[\"amenity\"=\"mosque\"];nwr($box)[\"building\"=\"mosque\"];);out center tags;"
+                val encoded = URLEncoder.encode(query, "UTF-8")
+                val connection = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
+                val body: String
+                try {
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 30000
+                    connection.doOutput = true
+                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.1 (Android; https://www.yourislam.co.uk/)")
+                    connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                    connection.setRequestProperty("Accept", "application/json")
+                    connection.outputStream.use { it.write(("data=" + encoded).toByteArray(Charsets.UTF_8)) }
+                    val code = connection.responseCode
+                    if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                    body = connection.inputStream.bufferedReader().use { it.readText() }
+                } finally {
+                    connection.disconnect()
+                }
+                val parsed = parseMasjids(body, centerLat, centerLon)
+                val payload = parsed.toString()
+                latestMasjidPayload = payload
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    statusView.text = if (parsed.length() == 0) {
+                        "No mapped Masjids found in this area. Try a nearby area."
+                    } else {
+                        "Found " + parsed.length() + " Masjid" + (if (parsed.length() == 1) "" else "s") + " in this area"
+                    }
+                    if (mapReady) sendMasjidsToMap(payload)
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    statusView.text = "Search failed. Please wait a moment and try again."
                 }
             }
         }
@@ -344,6 +396,13 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 
     inner class MapBridge {
         @JavascriptInterface
+        fun searchArea(south: Double, west: Double, north: Double, east: Double, centerLat: Double, centerLon: Double) {
+            runOnUiThread {
+                searchVisibleArea(south, west, north, east, centerLat, centerLon)
+            }
+        }
+
+        @JavascriptInterface
         fun onMapReady() {
             runOnUiThread {
                 mapReady = true
@@ -361,7 +420,9 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .leaflet-control-attribution{font-size:10px}
 .user-dot{width:16px;height:16px;border-radius:50%;background:#176B55;border:3px solid white;box-shadow:0 1px 7px #333}
-</style></head><body><div id="map"></div>
+#search-area{display:none;position:absolute;z-index:1000;top:14px;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
+#search-area:active{background:#0B2D25}
+</style></head><body><div id="map"></div><button id="search-area" type="button">Search this area</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map').setView([51.4545,-2.5879],13);
@@ -369,6 +430,20 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
  minZoom:0, maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 var marker=null,accuracyCircle=null,masjidLayer=L.layerGroup().addTo(map);
+var searchButton=document.getElementById('search-area');
+var mapChangedByUser=false;
+map.on('dragstart zoomstart',function(){mapChangedByUser=true;});
+map.on('moveend zoomend',function(){
+ if(mapChangedByUser) searchButton.style.display='block';
+});
+searchButton.addEventListener('click',function(){
+ var bounds=map.getBounds(),center=map.getCenter();
+ searchButton.style.display='none';
+ if(window.MapHost&&window.MapHost.searchArea){
+  window.MapHost.searchArea(bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast(),center.lat,center.lng);
+ }
+ mapChangedByUser=false;
+});
 window.showUserLocation=function(lat,lon,accuracy){
  var point=[lat,lon];
  if(!marker){
