@@ -8,6 +8,14 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.Executors
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -34,6 +42,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private lateinit var statusView: TextView
     private var latestLocation: Location? = null
     private var mapReady = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val discoveryExecutor = Executors.newSingleThreadExecutor()
+    private var hasLoadedNearbyMasjids = false
+    private var latestMasjidPayload = "[]"
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -108,7 +120,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // Identify the native app to the OSM tile service instead of sending
             // the generic Android WebView browser User-Agent.
-            settings.userAgentString = "YourIslam/2.6.2 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
+            settings.userAgentString = "YourIslam/2.7.0 (Android; https://www.yourislam.co.uk/) " + settings.userAgentString
             addJavascriptInterface(MapBridge(), "MapHost")
             webChromeClient = WebChromeClient()
             webViewClient = WebViewClient()
@@ -217,6 +229,93 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             val js = "window.showUserLocation(" + location.latitude + "," + location.longitude + "," + accuracy + ");"
             mapView.evaluateJavascript(js, null)
         }
+        if (!hasLoadedNearbyMasjids) {
+            hasLoadedNearbyMasjids = true
+            loadNearbyMasjids(location.latitude, location.longitude)
+        }
+    }
+
+    private fun loadNearbyMasjids(latitude: Double, longitude: Double) {
+        statusView.text = "Finding Masjids within 5 km…"
+        discoveryExecutor.execute {
+            try {
+                val query = "[out:json][timeout:25];(nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"mosque\"];nwr(around:5000,$latitude,$longitude)[\"building\"=\"mosque\"];);out center tags;"
+                val encoded = URLEncoder.encode(query, "UTF-8")
+                val connection = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
+                val body: String
+                try {
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 30000
+                    connection.doOutput = true
+                    connection.setRequestProperty("User-Agent", "YourIslam/2.7.0 (Android; https://www.yourislam.co.uk/)")
+                    connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                    connection.setRequestProperty("Accept", "application/json")
+                    connection.outputStream.use { it.write(("data=" + encoded).toByteArray(Charsets.UTF_8)) }
+                    val code = connection.responseCode
+                    if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                    body = connection.inputStream.bufferedReader().use { it.readText() }
+                } finally {
+                    connection.disconnect()
+                }
+                val parsed = parseMasjids(body, latitude, longitude)
+                val payload = parsed.toString()
+                latestMasjidPayload = payload
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    statusView.text = if (parsed.length() == 0) {
+                        "No mapped Masjids found within 5 km."
+                    } else {
+                        "Found " + parsed.length() + " nearby Masjid" + if (parsed.length() == 1) "" else "s" + " within 5 km"
+                    }
+                    if (mapReady) sendMasjidsToMap(payload)
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    statusView.text = if (error.message?.contains("429") == true) {
+                        "Masjid search is busy. Please try again in a little while."
+                    } else {
+                        "Couldn't load nearby Masjids. Check your connection and tap Recenter to try again."
+                    }
+                    hasLoadedNearbyMasjids = false
+                }
+            }
+        }
+    }
+
+    private fun parseMasjids(raw: String, userLat: Double, userLon: Double): JSONArray {
+        val elements = JSONObject(raw).optJSONArray("elements") ?: JSONArray()
+        val unique = LinkedHashMap<String, JSONObject>()
+        val origin = Location("user").apply { latitude = userLat; longitude = userLon }
+        for (i in 0 until elements.length()) {
+            val element = elements.optJSONObject(i) ?: continue
+            val tags = element.optJSONObject("tags") ?: JSONObject()
+            val lat = if (element.has("lat")) element.optDouble("lat", Double.NaN)
+                else element.optJSONObject("center")?.optDouble("lat", Double.NaN) ?: Double.NaN
+            val lon = if (element.has("lon")) element.optDouble("lon", Double.NaN)
+                else element.optJSONObject("center")?.optDouble("lon", Double.NaN) ?: Double.NaN
+            if (!lat.isFinite() || !lon.isFinite()) continue
+            val target = Location("masjid").apply { latitude = lat; longitude = lon }
+            val distance = origin.distanceTo(target).toInt()
+            val street = tags.optString("addr:street")
+            val town = tags.optString("addr:city").ifBlank { tags.optString("addr:town") }
+            val address = listOf(street, town).filter { it.isNotBlank() }.distinct().joinToString(", ")
+            val id = element.optString("type") + "/" + element.optLong("id")
+            unique[id] = JSONObject().apply {
+                put("id", id)
+                put("name", tags.optString("name").ifBlank { "Unnamed Masjid" })
+                put("lat", lat)
+                put("lon", lon)
+                put("distance", distance)
+                put("address", address)
+            }
+        }
+        return JSONArray(unique.values.sortedBy { it.optInt("distance") })
+    }
+
+    private fun sendMasjidsToMap(payload: String) {
+        mapView.evaluateJavascript("window.showNearbyMasjids(JSON.parse(" + JSONObject.quote(payload) + "));", null)
     }
 
     override fun onLocationChanged(location: Location) = showLocation(location)
@@ -239,6 +338,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             mapView.stopLoading()
             mapView.destroy()
         }
+        discoveryExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -248,6 +348,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             runOnUiThread {
                 mapReady = true
                 latestLocation?.let { showLocation(it) }
+                if (latestMasjidPayload != "[]") sendMasjidsToMap(latestMasjidPayload)
             }
         }
     }
@@ -267,7 +368,7 @@ var map=L.map('map').setView([51.4545,-2.5879],13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
  minZoom:0, maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
-var marker=null,accuracyCircle=null;
+var marker=null,accuracyCircle=null,masjidLayer=L.layerGroup().addTo(map);
 window.showUserLocation=function(lat,lon,accuracy){
  var point=[lat,lon];
  if(!marker){
@@ -277,6 +378,18 @@ window.showUserLocation=function(lat,lon,accuracy){
   marker.setLatLng(point); accuracyCircle.setLatLng(point); accuracyCircle.setRadius(accuracy);
  }
  map.setView(point,Math.max(map.getZoom(),15),{animate:true});
+};
+window.showNearbyMasjids=function(items){
+ masjidLayer.clearLayers();
+ items.forEach(function(item){
+  var icon=L.divIcon({className:'',html:'<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#123D32;border:2px solid #C5A15B;box-shadow:0 2px 5px #555;display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:16px">🕌</span></div>',iconSize:[34,34],iconAnchor:[17,30]});
+  var pin=L.marker([item.lat,item.lon],{icon:icon}).addTo(masjidLayer);
+  var popup=document.createElement('div');
+  var title=document.createElement('strong'); title.textContent=item.name; popup.appendChild(title);
+  if(item.address){var address=document.createElement('div');address.textContent=item.address;popup.appendChild(address);}
+  var distance=document.createElement('div');distance.textContent=item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away';popup.appendChild(distance);
+  pin.bindPopup(popup);
+ });
 };
 if(window.MapHost&&window.MapHost.onMapReady) window.MapHost.onMapReady();
 </script></body></html>
