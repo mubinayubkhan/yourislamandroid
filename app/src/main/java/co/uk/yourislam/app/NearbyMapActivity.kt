@@ -173,6 +173,21 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         if (hasLocationPermission()) startLocationUpdates() else requestLocationPermission()
     }
 
+    private fun savedStore() = getSharedPreferences("nearby_masjids", Context.MODE_PRIVATE)
+    private fun savedArray(key: String): JSONArray = try { JSONArray(savedStore().getString(key, "[]")) } catch (_: Exception) { JSONArray() }
+    private fun saveArray(key: String, value: JSONArray) { savedStore().edit().putString(key, value.toString()).apply() }
+    private fun upsertSaved(key: String, item: JSONObject, limit: Int) {
+        val old = savedArray(key); val next = JSONArray(); next.put(JSONObject(item.toString()))
+        for (i in 0 until old.length()) { val candidate = old.optJSONObject(i) ?: continue; if (candidate.optString("id") != item.optString("id") && next.length() < limit) next.put(candidate) }
+        saveArray(key, next)
+    }
+    private fun removeSaved(key: String, id: String) {
+        val old = savedArray(key); val next = JSONArray()
+        for (i in 0 until old.length()) { val item = old.optJSONObject(i) ?: continue; if (item.optString("id") != id) next.put(item) }
+        saveArray(key, next)
+    }
+    private fun isFavourite(id: String): Boolean { val a = savedArray("favourites"); for (i in 0 until a.length()) if (a.optJSONObject(i)?.optString("id") == id) return true; return false }
+    private fun recordViewed(item: JSONObject) = upsertSaved("recent", item, 20)
     private fun roundedBackground(fill: Int, stroke: Int, strokeWidthDp: Int): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -414,6 +429,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     }
 
     inner class MapBridge {
+        @JavascriptInterface
+        fun getSavedData(): String = JSONObject().apply { put("favourites", savedArray("favourites")); put("recent", savedArray("recent")) }.toString()
+        @JavascriptInterface
+        fun toggleFavourite(itemJson: String): Boolean { val item=JSONObject(itemJson); val id=item.optString("id"); if(id.isBlank()) return false; if(isFavourite(id)) removeSaved("favourites",id) else upsertSaved("favourites",item,500); return isFavourite(id) }
+        @JavascriptInterface
+        fun recordViewed(itemJson: String) { try { recordViewed(JSONObject(itemJson)) } catch (_: Exception) { } }
         @JavascriptInterface
         fun navigateTo(latitude: Double, longitude: Double, label: String) {
             runOnUiThread {
