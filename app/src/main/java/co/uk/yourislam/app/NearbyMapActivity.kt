@@ -144,7 +144,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 if (hasLocationPermission()) {
                     statusView.text = "Finding your current location…"
                     startLocationUpdates()
-                    latestLocation?.let { showLocation(it) }
+                    latestLocation?.let {
+                        showLocation(it)
+                        mapView.evaluateJavascript("window.centerOnUser && window.centerOnUser();", null)
+                    }
                 } else requestLocationPermission()
             }
         }
@@ -451,7 +454,13 @@ window.showUserLocation=function(lat,lon,accuracy){
  }else{
   marker.setLatLng(point); accuracyCircle.setLatLng(point); accuracyCircle.setRadius(accuracy);
  }
- map.setView(point,Math.max(map.getZoom(),15),{animate:true});
+ if(!window.__yiInitialCenterDone){
+  map.setView(point,Math.max(map.getZoom(),15),{animate:true});
+  window.__yiInitialCenterDone=true;
+ }
+};
+window.centerOnUser=function(){
+ if(marker){map.setView(marker.getLatLng(),Math.max(map.getZoom(),15),{animate:true});}
 };
 window.showNearbyMasjids=function(items){
  masjidLayer.clearLayers();
