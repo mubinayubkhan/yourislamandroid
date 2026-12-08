@@ -492,7 +492,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .leaflet-control-attribution{font-size:10px}
 #view-switch{position:absolute;z-index:1001;top:14px;right:14px;display:flex;overflow:hidden;border:1px solid #C5A15B;border-radius:22px;background:#123D32;box-shadow:0 2px 8px #0004}
-body.list-mode #view-switch{top:0;left:0;right:0;width:100%;box-sizing:border-box;justify-content:flex-end;padding:9px 14px;background:#F7F4EB;border:0;border-radius:0;box-shadow:0 2px 5px #0001;overflow:visible}
+body.list-mode #view-switch{top:0;left:0;right:0;width:100%;height:126px;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;padding:9px 14px 10px;background:#F7F4EB;border:0;border-radius:0;box-shadow:none;overflow:visible}
 body.list-mode #view-switch .view-tab{background:#123D32;border:1px solid #C5A15B}
 body.list-mode #view-switch .view-tab:first-child{border-radius:20px 0 0 20px}
 body.list-mode #view-switch .view-tab:last-child{border-radius:0 20px 20px 0}
