@@ -494,9 +494,7 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 #view-switch{position:absolute;z-index:1001;top:14px;right:14px;display:flex;overflow:hidden;border:1px solid #C5A15B;border-radius:22px;background:#123D32;box-shadow:0 2px 8px #0004}
 .view-tab{border:0;background:transparent;color:#F7F4EB;font-size:13px;font-weight:600;padding:9px 15px}
 .view-tab.active{background:#C5A15B;color:#0B2D25}
-#saved-tab{border:0;background:transparent;color:#F7F4EB;font-size:13px;font-weight:600;padding:9px 15px}
-#saved-tab.active{background:#C5A15B;color:#0B2D25}
-#masjid-list{display:none;position:absolute;inset:0;z-index:900;background:#F7F4EB;overflow-y:auto;padding:124px 12px 12px;box-sizing:border-box}
+#masjid-list{display:none;position:absolute;inset:0;z-index:900;background:#F7F4EB;overflow-y:auto;padding:58px 12px 12px;box-sizing:border-box}
 .masjid-row{background:#FFFEFA;border:1px solid #E4E8E2;border-radius:12px;padding:13px;margin-bottom:9px;box-shadow:0 1px 3px #0001}
 .masjid-row:active{background:#E8F0EB}
 .masjid-row-top{display:flex;align-items:center;gap:8px}
@@ -513,12 +511,12 @@ html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .yi-popup-action-primary{background:#C5A15B;color:#0B2D25;border-color:#C5A15B;flex:1 1 100%}
 .yi-popup-action-primary:active{background:#B38F4D}
 .user-dot{width:16px;height:16px;border-radius:50%;background:#176B55;border:3px solid white;box-shadow:0 1px 7px #333}
-#saved-subtabs{display:flex;gap:7px;margin:0 0 14px;padding:4px;background:#E8F0EB;border-radius:14px;position:sticky;top:0;z-index:2}
+#saved-subtabs{display:flex;gap:7px;margin:0 0 8px;padding:8px 0 10px;background:#F7F4EB;border-radius:0;position:sticky;top:0;z-index:2;box-sizing:border-box}
 .saved-subtab{flex:1;border:1px solid #C5A15B;border-radius:20px;background:#123D32;color:#F7F4EB;font-size:13px;font-weight:700;padding:10px 5px;box-shadow:0 2px 5px #0002}
 .saved-subtab.active{background:#C5A15B;color:#0B2D25;border-color:#C5A15B}
 #search-area{display:block;position:absolute;z-index:1002;bottom:18px;top:auto;left:50%;transform:translateX(-50%);border:1px solid #C5A15B;border-radius:22px;background:#123D32;color:#F7F4EB;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 2px 8px #0005;white-space:nowrap}
 #search-area:active{background:#0B2D25}
-</style></head><body><div id="map"></div><div id="view-switch"><button id="map-tab" class="view-tab active" type="button">Map</button><button id="list-tab" class="view-tab" type="button">List</button><button id="saved-tab" type="button">Saved</button></div><div id="masjid-list"></div><button id="search-area" type="button">Search this area</button>
+</style></head><body><div id="map"></div><div id="view-switch"><button id="map-tab" class="view-tab active" type="button">Map</button><button id="list-tab" class="view-tab" type="button">List</button></div><div id="masjid-list"></div><button id="search-area" type="button">Search this area</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map').setView([51.4545,-2.5879],13);
@@ -528,22 +526,19 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
 var marker=null,accuracyCircle=null,masjidLayer=L.layerGroup().addTo(map);
 var searchButton=document.getElementById('search-area');
 var listPanel=document.getElementById('masjid-list');
-var mapTab=document.getElementById('map-tab'),listTab=document.getElementById('list-tab'),savedTab=document.getElementById('saved-tab');
+var mapTab=document.getElementById('map-tab'),listTab=document.getElementById('list-tab');
 var currentMasjids=[],masjidMarkers={},savedData={favourites:[],recent:[]},currentMode='map',savedMode='favourites';
 function setViewMode(mode){
  currentMode=mode;
- var isList=mode==='list'||mode==='saved';
- var isSaved=mode==='saved';
+ var isList=mode==='list';
  document.getElementById('map').style.display=isList?'none':'block';
  listPanel.style.display=isList?'block':'none';
- mapTab.classList.toggle('active',!isList);listTab.classList.toggle('active',mode==='list');savedTab.classList.toggle('active',isSaved);
- if(isList)searchButton.style.display='none';else searchButton.style.display='block';
- if(isSaved)renderSavedList();
- else setTimeout(function(){map.invalidateSize();},80);
+ mapTab.classList.toggle('active',!isList);listTab.classList.toggle('active',isList);
+ if(isList){searchButton.style.display='none';renderSavedList();}
+ else{searchButton.style.display='block';setTimeout(function(){map.invalidateSize();},80);}
 }
 mapTab.addEventListener('click',function(){setViewMode('map');});
 listTab.addEventListener('click',function(){setViewMode('list');});
-savedTab.addEventListener('click',function(){setViewMode('saved');});
 function distanceLabel(item){
  if(item.distance===undefined||item.distance===null)return '';
  return item.distance<1000?item.distance+' m from you':(item.distance/1000).toFixed(1)+' km from you';
@@ -574,7 +569,7 @@ function renderMasjidRows(container,items,emptyText){
   container.appendChild(row);
  });
 }
-function toggleFavourite(item){if(window.MapHost){var result=window.MapHost.toggleFavourite(JSON.stringify(item));if(result){savedData.favourites=savedData.favourites.filter(function(x){return x.id!==item.id;});savedData.favourites.unshift(item);}else{savedData.favourites=savedData.favourites.filter(function(x){return x.id!==item.id;});}if(currentMode==='saved')renderSavedList();else renderMasjidList(currentMasjids);}}
+function toggleFavourite(item){if(window.MapHost){var result=window.MapHost.toggleFavourite(JSON.stringify(item));if(result){savedData.favourites=savedData.favourites.filter(function(x){return x.id!==item.id;});savedData.favourites.unshift(item);}else{savedData.favourites=savedData.favourites.filter(function(x){return x.id!==item.id;});}if(currentMode==='list')renderSavedList();}}
 function refreshSavedData(){try{savedData=JSON.parse(window.MapHost.getSavedData());}catch(e){savedData={favourites:[],recent:[]};}}
 
 window.showSearchAreaButton=function(){if(currentMode==='map')searchButton.style.display='block';};
@@ -609,7 +604,7 @@ window.centerOnUser=function(){
  if(marker){map.setView(marker.getLatLng(),Math.max(map.getZoom(),15),{animate:true});}
 };
 window.showNearbyMasjids=function(items){
- currentMasjids=items||[];masjidMarkers={};if(currentMode==='list')renderMasjidList(currentMasjids);if(currentMode==='saved'&&savedMode==='nearby')renderSavedList();
+ currentMasjids=items||[];masjidMarkers={};if(currentMode==='list'&&savedMode==='nearby')renderSavedList();
  masjidLayer.clearLayers();
  items.forEach(function(item){
   var icon=L.divIcon({className:'',html:'<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#123D32;border:2px solid #C5A15B;box-shadow:0 2px 5px #555;display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:16px">🕌</span></div>',iconSize:[34,34],iconAnchor:[17,30]});
@@ -628,7 +623,7 @@ window.showNearbyMasjids=function(items){
   var navigate=document.createElement('button');navigate.type='button';navigate.className='yi-popup-action yi-popup-action-primary';navigate.textContent='Navigate';navigate.onclick=function(){if(window.MapHost)window.MapHost.navigateTo(item.lat,item.lon,item.name);};actions.appendChild(navigate);
   popup.appendChild(actions);
   pin.bindPopup(popup);
-  pin.on('popupopen',function(){if(window.MapHost){window.MapHost.recordViewed(JSON.stringify(item));refreshSavedData();if(currentMode==='saved'&&savedMode==='history')renderSavedList();}});
+  pin.on('popupopen',function(){if(window.MapHost){window.MapHost.recordViewed(JSON.stringify(item));refreshSavedData();if(currentMode==='list'&&savedMode==='history')renderSavedList();}});
  });
 };
 refreshSavedData();
