@@ -362,6 +362,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 put("lon", lon)
                 put("distance", distance)
                 put("address", address)
+                put("phone", tags.optString("contact:phone").ifBlank { tags.optString("phone") })
+                put("website", tags.optString("contact:website").ifBlank { tags.optString("website") })
+                put("openingHours", tags.optString("opening_hours"))
+                put("email", tags.optString("contact:email").ifBlank { tags.optString("email") })
             }
         }
         return JSONArray(unique.values.sortedBy { it.optInt("distance") })
@@ -396,6 +400,38 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     }
 
     inner class MapBridge {
+        @JavascriptInterface
+        fun navigateTo(latitude: Double, longitude: Double, label: String) {
+            runOnUiThread {
+                val uri = android.net.Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude(" + label.replace(")", "") + ")")
+                val intent = Intent(Intent.ACTION_VIEW, uri)
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    val webUri = android.net.Uri.parse("https://www.google.com/maps/search/?api=1&query=$latitude,$longitude")
+                    startActivity(Intent(Intent.ACTION_VIEW, webUri))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun callPhone(number: String) {
+            runOnUiThread {
+                val intent = Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number))
+                try { startActivity(intent) } catch (_: Exception) { }
+            }
+        }
+
+        @JavascriptInterface
+        fun openWebsite(address: String) {
+            runOnUiThread {
+                val safe = address.trim()
+                if (safe.startsWith("https://") || safe.startsWith("http://")) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(safe))) } catch (_: Exception) { }
+                }
+            }
+        }
+
         @JavascriptInterface
         fun searchArea(south: Double, west: Double, north: Double, east: Double, centerLat: Double, centerLon: Double) {
             runOnUiThread {
@@ -467,10 +503,15 @@ window.showNearbyMasjids=function(items){
  items.forEach(function(item){
   var icon=L.divIcon({className:'',html:'<div style="width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#123D32;border:2px solid #C5A15B;box-shadow:0 2px 5px #555;display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:16px">🕌</span></div>',iconSize:[34,34],iconAnchor:[17,30]});
   var pin=L.marker([item.lat,item.lon],{icon:icon}).addTo(masjidLayer);
-  var popup=document.createElement('div');
-  var title=document.createElement('strong'); title.textContent=item.name; popup.appendChild(title);
-  if(item.address){var address=document.createElement('div');address.textContent=item.address;popup.appendChild(address);}
-  var distance=document.createElement('div');distance.textContent=item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away';popup.appendChild(distance);
+  var popup=document.createElement('div'); popup.style.minWidth='190px'; popup.style.color='#26332E';
+  var title=document.createElement('div'); title.textContent=item.name; title.style.fontWeight='700'; title.style.fontSize='16px'; title.style.marginBottom='5px'; popup.appendChild(title);
+  if(item.address){var address=document.createElement('div');address.textContent=item.address;address.style.marginBottom='5px';popup.appendChild(address);}
+  var distance=document.createElement('div');distance.textContent=item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away';distance.style.color='#68756F';distance.style.marginBottom='8px';popup.appendChild(distance);
+  if(item.openingHours){var hours=document.createElement('div');hours.textContent='Hours: '+item.openingHours;hours.style.fontSize='12px';hours.style.marginBottom='5px';popup.appendChild(hours);}
+  if(item.phone){var phone=document.createElement('button');phone.type='button';phone.textContent='Call';phone.style.margin='2px 4px 2px 0';phone.onclick=function(){if(window.MapHost)window.MapHost.callPhone(item.phone);};popup.appendChild(phone);}
+  if(item.website){var site=document.createElement('button');site.type='button';site.textContent='Website';site.style.margin='2px 4px 2px 0';site.onclick=function(){if(window.MapHost)window.MapHost.openWebsite(item.website);};popup.appendChild(site);}
+  var navigate=document.createElement('button');navigate.type='button';navigate.textContent='Navigate';navigate.style.display='block';navigate.style.width='100%';navigate.style.marginTop='8px';navigate.style.padding='9px';navigate.style.border='0';navigate.style.borderRadius='8px';navigate.style.background='#C5A15B';navigate.style.color='#0B2D25';navigate.style.fontWeight='700';
+  navigate.onclick=function(){if(window.MapHost)window.MapHost.navigateTo(item.lat,item.lon,item.name);};popup.appendChild(navigate);
   pin.bindPopup(popup);
  });
 };
