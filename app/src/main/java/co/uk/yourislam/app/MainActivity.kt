@@ -3,10 +3,14 @@ package co.uk.yourislam.app
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import android.webkit.*
@@ -21,10 +25,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var webView: WebView
     private lateinit var errorView: TextView
-    private var splashView: RoyalEmeraldSplashView? = null
-    private var splashStartedAt = 0L
-    private var initialPageLoaded = false
-    private val splashHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private lateinit var appFrame: FrameLayout
+    private lateinit var versionLabel: TextView
+    private lateinit var appearanceLabel: TextView
     private val homeUrl = "https://www.yourislam.co.uk/"
     private val allowedHosts = setOf("www.yourislam.co.uk", "yourislam.co.uk")
 
@@ -47,6 +50,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         val frame = FrameLayout(this)
+        appFrame = frame
         webView = WebView(this)
         errorView = TextView(this).apply {
             text = "You're offline or the page couldn't load.\n\nTap here to try again."
@@ -59,21 +63,49 @@ class MainActivity : AppCompatActivity() {
         }
         frame.setBackgroundColor(android.graphics.Color.rgb(247, 244, 235))
         val webViewParams = FrameLayout.LayoutParams(-1, -1).apply {
+            topMargin = dp(54)
             bottomMargin = dp(48) // reserve a footer strip for the app version chip
         }
         frame.addView(webView, webViewParams)
         val errorParams = FrameLayout.LayoutParams(-1, -1).apply {
+            topMargin = dp(54)
             bottomMargin = dp(48)
         }
         frame.addView(errorView, errorParams)
 
+        val homeToolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(16), 0)
+            setBackgroundColor(android.graphics.Color.rgb(18, 61, 50))
+        }
+        val homeButton = TextView(this).apply {
+            text = "‹  Home"
+            textSize = 16f
+            setTextColor(android.graphics.Color.rgb(247, 244, 235))
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            contentDescription = "Return to Home screen"
+            setPadding(dp(4), 0, dp(18), 0)
+            setOnClickListener { finish() }
+        }
+        val pageTitle = TextView(this).apply {
+            text = "Local Masjid"
+            textSize = 16f
+            setTextColor(android.graphics.Color.rgb(197, 161, 91))
+            gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+        }
+        homeToolbar.addView(homeButton)
+        homeToolbar.addView(pageTitle)
+        frame.addView(homeToolbar, FrameLayout.LayoutParams(-1, dp(54), android.view.Gravity.TOP))
+
         // App-owned version chip: stays visible on every website page and
         // reads the versionName from Gradle, so it updates automatically.
-        val versionLabel = TextView(this).apply {
+        versionLabel = TextView(this).apply {
             val installedVersion = try {
                 packageManager.getPackageInfo(packageName, 0).versionName
             } catch (_: Exception) { null }
-            text = "YourIslam v${installedVersion ?: "2.0.6"}"
+            text = "YourIslam v${installedVersion ?: "2.3.0"}"
             textSize = 10f
             setTextColor(android.graphics.Color.rgb(231, 239, 233))
             setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -84,7 +116,7 @@ class MainActivity : AppCompatActivity() {
             }
             alpha = 0.88f
             elevation = dp(5).toFloat()
-            contentDescription = "YourIslam app version ${installedVersion ?: "2.0.2"}"
+            contentDescription = "YourIslam app version ${installedVersion ?: "2.3.0"}"
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         val versionParams = FrameLayout.LayoutParams(
@@ -96,13 +128,32 @@ class MainActivity : AppCompatActivity() {
         }
         frame.addView(versionLabel, versionParams)
 
-        // Native Royal Emerald launch experience. It sits above the WebView
-        // only during the first load and never changes website navigation.
-        if (savedInstanceState == null) {
-            splashStartedAt = android.os.SystemClock.elapsedRealtime()
-            splashView = RoyalEmeraldSplashView(this)
-            frame.addView(splashView, FrameLayout.LayoutParams(-1, -1))
+        // Native appearance control shares the app footer row with the version chip.
+        appearanceLabel = TextView(this).apply {
+            text = "Appearance"
+            textSize = 10f
+            setTextColor(android.graphics.Color.rgb(231, 239, 233))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.argb(205, 18, 61, 50))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), android.graphics.Color.argb(150, 197, 161, 91))
+            }
+            alpha = 0.96f
+            elevation = dp(5).toFloat()
+            contentDescription = "Choose app colour scheme"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setOnClickListener { showAppearancePicker() }
         }
+        val appearanceParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM or android.view.Gravity.START
+        ).apply {
+            setMargins(dp(12), dp(8), dp(8), dp(12))
+        }
+        frame.addView(appearanceLabel, appearanceParams)
+        applyNativeAppearance(getSharedPreferences("yourislam_home", MODE_PRIVATE).getString("appearance", "emerald") ?: "emerald")
 
         swipe.addView(frame)
         setContentView(swipe)
@@ -130,6 +181,8 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
 
+        webView.addJavascriptInterface(NearbyMapBridge(), "YourIslamApp")
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -149,25 +202,33 @@ class MainActivity : AppCompatActivity() {
                 errorView.visibility = View.GONE
             }
             override fun onPageFinished(view: WebView, url: String) {
-                initialPageLoaded = true
-                dismissSplashWhenReady()
                 swipe.isRefreshing = false
                 errorView.visibility = View.GONE
                 hideAdminLinks()
+                val savedAppearance = getSharedPreferences("yourislam_home", MODE_PRIVATE)
+                    .getString("appearance", null)
+                if (savedAppearance != null) {
+                    applyNativeAppearance(savedAppearance)
+                    val key = savedAppearance.replace("'", "")
+                    webView.evaluateJavascript(
+                        "(function(){try{localStorage.setItem('yi-appearance','$key');var s=document.getElementById('yi-appearance-select');if(s){s.value='$key';s.dispatchEvent(new Event('change'));}}catch(e){}})()",
+                        null
+                    )
+                } else {
+                    webView.evaluateJavascript("(function(){try{return localStorage.getItem('yi-appearance')||'emerald';}catch(e){return 'emerald';}})()") { raw ->
+                        applyNativeAppearance(raw?.trim('"') ?: "emerald")
+                    }
+                }
                 CookieManager.getInstance().flush()
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
-                    initialPageLoaded = true
-                    dismissSplashWhenReady()
                     swipe.isRefreshing = false
                     errorView.visibility = View.VISIBLE
                 }
             }
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                 if (request.isForMainFrame && response.statusCode >= 500) {
-                    initialPageLoaded = true
-                    dismissSplashWhenReady()
                     swipe.isRefreshing = false
                     errorView.visibility = View.VISIBLE
                 }
@@ -186,17 +247,65 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) loadHome() else webView.restoreState(savedInstanceState)
     }
 
-    private fun dismissSplashWhenReady() {
-        val splash = splashView ?: return
-        val minimumDuration = 1750L
-        val elapsed = android.os.SystemClock.elapsedRealtime() - splashStartedAt
-        val remaining = (minimumDuration - elapsed).coerceAtLeast(0L)
-        splashHandler.postDelayed({
-            splash.animate().alpha(0f).setDuration(420L).withEndAction {
-                (splash.parent as? android.view.ViewGroup)?.removeView(splash)
-                if (splashView === splash) splashView = null
-            }.start()
-        }, remaining)
+    private fun showAppearancePicker() {
+        val labels = arrayOf("Royal Emerald", "Midnight Emerald", "Classic Light", "Desert Sand", "Follow device setting")
+        val keys = arrayOf("emerald", "midnight", "classic", "desert", "system")
+        webView.evaluateJavascript(
+            "(function(){try{return localStorage.getItem('yi-appearance')||'emerald';}catch(e){return 'emerald';}})()"
+        ) { raw ->
+            val current = raw?.trim('"') ?: "emerald"
+            val checked = keys.indexOf(current).coerceAtLeast(0)
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Choose colour scheme")
+                .setSingleChoiceItems(labels, checked) { dialog, which ->
+                    val key = keys[which]
+                    webView.evaluateJavascript(
+                        "var s=document.getElementById('yi-appearance-select');if(s){s.value='$key';s.dispatchEvent(new Event('change'));}",
+                        null
+                    )
+                    applyNativeAppearance(key)
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+    }
+
+    private fun applyNativeAppearance(selected: String) {
+        getSharedPreferences("yourislam_home", MODE_PRIVATE).edit().putString("appearance", selected).apply()
+        val key = if (selected == "system") {
+            if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES) "midnight" else "emerald"
+        } else selected
+        val palette = when (key) {
+            "midnight" -> Triple("#101A18", "#183C35", "#D6B66F")
+            "classic" -> Triple("#F8FAF7", "#356B50", "#A77D36")
+            "desert" -> Triple("#F5EBDD", "#765638", "#B18A50")
+            else -> Triple("#F7F4EB", "#123D32", "#C5A15B")
+        }
+        val ivory = android.graphics.Color.parseColor(palette.first)
+        val green = android.graphics.Color.parseColor(palette.second)
+        val gold = android.graphics.Color.parseColor(palette.third)
+        val deep = when (key) {
+            "midnight" -> android.graphics.Color.parseColor("#091B19")
+            "desert" -> android.graphics.Color.parseColor("#4E3928")
+            "classic" -> android.graphics.Color.parseColor("#244B39")
+            else -> android.graphics.Color.parseColor("#0B2D25")
+        }
+        appFrame.setBackgroundColor(ivory)
+        swipe.setBackgroundColor(deep)
+        window.statusBarColor = deep
+        window.navigationBarColor = deep
+        val chipText = if (key == "midnight") android.graphics.Color.parseColor("#F0F2EC") else ivory
+        listOf(versionLabel, appearanceLabel).forEach { label ->
+            label.setTextColor(chipText)
+            label.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.argb(220, android.graphics.Color.red(green),
+                    android.graphics.Color.green(green), android.graphics.Color.blue(green)))
+                cornerRadius = dp(if (label === versionLabel) 14 else 18).toFloat()
+                setStroke(dp(1), gold)
+            }
+        }
     }
 
     private fun dp(value: Int): Int =
@@ -210,10 +319,261 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideAdminLinks() {
+        val logoDataUri = royalMihrabLogoDataUri()
         val js = """
           (function() {
             function applyTheme() {
               if (!document.documentElement) return;
+              // Replace the website's legacy blue logo and wording with the
+              // app's own Royal Emerald + antique-gold masthead identity.
+              // Keep the original brand link itself so navigation still works.
+              function yiInstallNearbyMapMenuItem() {
+                if (document.getElementById('yi-nearby-masjids-link')) return;
+                if (!window.__yiNearbyMenuToggleBound) {
+                  window.__yiNearbyMenuToggleBound = true;
+                  document.querySelectorAll('.navbar-toggle, .navbar-toggler, .menu-toggle, [data-toggle="collapse"], [data-bs-toggle="collapse"]').forEach(function(toggle) {
+                    toggle.addEventListener('click',function(){ setTimeout(yiInstallNearbyMapMenuItem,180); });
+                  });
+                }
+                var candidates = document.querySelectorAll('.navbar-nav, .nav-menu, .main-menu, #navigation, #navbar, .navbar-collapse, nav ul, [role="menu"]');
+                var target = null;
+                for (var i=0; i<candidates.length; i++) {
+                  var el=candidates[i];
+                  if (el && el.getBoundingClientRect().width > 0 && el.querySelector('a,button')) { target=el; break; }
+                }
+                if (!target) return;
+                var item = document.createElement(target.tagName.toLowerCase()==='ul' || target.tagName.toLowerCase()==='ol' ? 'li' : 'div');
+                item.id='yi-nearby-masjids-item';
+                item.style.cssText='list-style:none;margin:4px 8px;';
+                var link=document.createElement('a');
+                link.id='yi-nearby-masjids-link';
+                link.href='#nearby-masjids';
+                link.textContent='Nearby Masjids';
+                link.setAttribute('role','button');
+                link.setAttribute('aria-label','Open Nearby Masjids map');
+                link.style.cssText='display:block;padding:10px 14px;border:1px solid rgba(197,161,91,.55);border-radius:9px;color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important;text-decoration:none;font-weight:600;background:rgba(255,255,255,.06);';
+                link.addEventListener('click',function(event){
+                  event.preventDefault();
+                  if(window.YourIslamApp && window.YourIslamApp.openNearbyMap) window.YourIslamApp.openNearbyMap();
+                });
+                item.appendChild(link);
+                target.appendChild(item);
+              }
+              function yiInstallHeaderLogo() {
+                var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
+                  document.querySelector('header a, #header a, .site-header a, nav.navbar a');
+                if (!brand || brand.dataset.yiCustomBrand === '1') return;
+                brand.replaceChildren();
+                brand.dataset.yiCustomBrand = '1';
+                brand.setAttribute('aria-label','Your Islam — Connect to your Masjid');
+                brand.style.setProperty('display','inline-flex','important');
+                brand.style.setProperty('align-items','center','important');
+                brand.style.setProperty('gap','8px','important');
+                brand.style.setProperty('padding','4px 8px','important');
+                brand.style.setProperty('text-decoration','none','important');
+                brand.style.setProperty('white-space','normal','important');
+
+                var mark = document.createElement('img');
+                mark.id = 'yi-header-brand-mark';
+                mark.src = '$logoDataUri';
+                mark.alt = '';
+                mark.setAttribute('aria-hidden','true');
+                mark.style.cssText = 'width:38px;height:40px;object-fit:contain;display:block;flex:0 0 38px;margin:0;border:0;border-radius:0;background:transparent;';
+                var copy = document.createElement('span');
+                copy.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;line-height:1.18;min-width:0;';
+                var title = document.createElement('span');
+                title.textContent = 'Your Islam';
+                title.id = 'yi-header-brand-title';
+                title.style.cssText = 'display:block;color:#C5A15B!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;font-size:19px!important;font-weight:600;letter-spacing:.005em;line-height:1.15;';
+                var subtitle = document.createElement('span');
+                subtitle.textContent = 'Connect to your Masjid';
+                subtitle.id = 'yi-header-brand-subtitle';
+                subtitle.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;color:#F7F4EB!important;-webkit-text-fill-color:#F7F4EB!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;font-size:11px!important;font-weight:400;letter-spacing:0;line-height:1.25;margin-top:2px;white-space:nowrap;';
+                copy.appendChild(title);
+                copy.appendChild(subtitle);
+                brand.appendChild(mark);
+                brand.appendChild(copy);
+              }
+              // User-selectable appearance. Royal Emerald remains the first-run default.
+              function yiInstallAppearancePicker() {
+                if (document.getElementById('yi-appearance-launcher')) return;
+                var palettes = {
+                  emerald:{label:'Royal Emerald',green:'#123D32',deep:'#0B2D25',soft:'#E8F0EB',gold:'#C5A15B',ivory:'#F7F4EB',paper:'#FFFEFA',ink:'#26332E',muted:'#68756F',line:'#E4E8E2',accent:'#176B55',row:'#F5F7F3',highlight:'#E8F0EB',head:'#D7E8DC',dark:false},
+                  midnight:{label:'Midnight Emerald',green:'#183C35',deep:'#091B19',soft:'#29453E',gold:'#D6B66F',ivory:'#101A18',paper:'#1B2925',ink:'#F0F2EC',muted:'#B0BDB5',line:'#34443D',accent:'#A9D5C0',row:'#202F2A',highlight:'#29453E',head:'#36564A',dark:true},
+                  classic:{label:'Classic Light',green:'#356B50',deep:'#244B39',soft:'#E4EEE5',gold:'#A77D36',ivory:'#F8FAF7',paper:'#FFFFFF',ink:'#26352C',muted:'#68776D',line:'#DDE6DE',accent:'#356B50',row:'#F3F7F3',highlight:'#E4EEE5',head:'#DCE9DE',dark:false},
+                  desert:{label:'Desert Sand',green:'#765638',deep:'#4E3928',soft:'#F0E3D0',gold:'#B18A50',ivory:'#F5EBDD',paper:'#FFF9F0',ink:'#3C3025',muted:'#82715F',line:'#E6D8C5',accent:'#8B633D',row:'#F8F0E4',highlight:'#F0E3D0',head:'#E8D5B9',dark:false}
+                };
+                var saved = 'emerald';
+                try { saved = localStorage.getItem('yi-appearance') || 'emerald'; } catch(e) {}
+                function applyPalette(key) {
+                  if (key === 'system') {
+                    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    key = dark ? 'midnight' : 'emerald';
+                  }
+                  var p = palettes[key] || palettes.emerald;
+                  var root = document.documentElement;
+                  root.dataset.yiTheme = key;
+                  Object.keys({green:1,deep:1,soft:1,gold:1,ivory:1,paper:1,ink:1,muted:1,line:1}).forEach(function(k) {
+                    root.style.setProperty('--yi-'+k,p[k]);
+                  });
+                  root.style.setProperty('--yi-accent',p.accent);
+                  root.style.setProperty('--yi-header-subtitle',p.dark ? p.ink : p.ivory);
+                  root.style.setProperty('--yi-row',p.row);
+                  root.style.setProperty('--yi-highlight',p.highlight);
+                  root.style.setProperty('--yi-head',p.head);
+                  var css = document.getElementById('yi-appearance-overrides');
+                  if (!css) { css=document.createElement('style'); css.id='yi-appearance-overrides'; document.head.appendChild(css); }
+                  css.textContent =
+                    'html,body{background:var(--yi-ivory)!important;color:var(--yi-ink)!important}' +
+                    '.panel,.card,.well,.thumbnail,.list-group,.modal-content,.dropdown-menu,.popover,.prayer-times,.prayer-time,.masjid,.masjid-card,.list-group-item,a.list-group-item,.media,.media-body,.search-result,.masjid-result,.mosque-result,.result-item{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    '.panel *, .card *, .well *, .list-group-item *, .media-body *, .search-result *, .masjid-result *, .mosque-result *, .result-item *{color:var(--yi-ink)!important}' +
+                    'header,nav.navbar,.navbar,.navbar-inverse,.navbar-default,#header,#top,.top-header,.site-header,.navbar-collapse,.collapse.in,.navbar-menu,#navbar,#navigation,.nav-menu,.main-menu,.menu,.navigation{background:linear-gradient(135deg,var(--yi-deep),var(--yi-green))!important;color:#fff!important}' +
+                    '.navbar-collapse *, .navbar-nav *, .collapse.in *, .navbar-menu *, #navbar *, #navigation *, .nav-menu *, .main-menu *, .menu *, .navigation *{color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important}' +
+                    'nav a,nav a *,header nav a,header nav a *,#menu,#menu *,#menu a,#menu a *,[id*="menu"] a,[id*="menu"] a *,[class*="menu"] a,[class*="menu"] a *{color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important;text-shadow:none!important}' +
+                    'h1,h2,h3,h4,.page-header,.yi-board-heading{color:var(--yi-gold)!important}' +
+                    'a{color:var(--yi-accent)!important}' +
+                    '.panel-heading,.card-header,.panel-primary>.panel-heading,.modal-header{background:var(--yi-green)!important;color:#fff!important}' +
+                    '.btn-primary,button.btn-primary,input.btn-primary{background:var(--yi-green)!important;border-color:var(--yi-green)!important}' +
+                    'input,select,textarea,.form-control{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    'table,.table,.yi-timetable-scrollport table.yi-sticky-timetable{background:var(--yi-paper)!important;color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    'table td,table td *,table th,table th *, .table td,.table td *, .table th,.table th *{color:var(--yi-ink)!important;border-color:var(--yi-line)!important}' +
+                    'table thead th,.table thead th,.yi-timetable-scrollport .yi-table-head-cell{background:var(--yi-soft)!important;color:var(--yi-green)!important}' +
+                    'table tbody tr:nth-child(even),.table tbody tr:nth-child(even),.yi-timetable-scrollport .yi-table-first-cell{background:var(--yi-row)!important;color:var(--yi-ink)!important}' +
+                    '.yi-timetable-scrollport .yi-table-corner-cell{background:var(--yi-head)!important;color:var(--yi-green)!important}' +
+                    '.yi-timetable-scrollport .yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,.yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight{background:var(--yi-highlight)!important;color:var(--yi-ink)!important;-webkit-text-fill-color:var(--yi-ink)!important}' +
+                    '.yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight{background:var(--yi-head)!important;color:var(--yi-green)!important;-webkit-text-fill-color:var(--yi-green)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-card{background:linear-gradient(160deg,var(--yi-paper),var(--yi-soft))!important;border-color:var(--yi-line)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time{color:var(--yi-ink)!important;-webkit-text-fill-color:var(--yi-ink)!important}' +
+                    '#yi-native-prayer-board .yi-prayer-name *,#yi-native-prayer-board .yi-prayer-time *{color:var(--yi-ink)!important;-webkit-text-fill-color:var(--yi-ink)!important}' +
+                    '#yi-native-prayer-board .yi-clock-ring{fill:var(--yi-paper)!important;stroke:var(--yi-muted)!important}' +
+                    '#yi-native-prayer-board .yi-clock-inner{stroke:var(--yi-line)!important}' +
+                    '#yi-native-prayer-board .yi-clock-number{fill:var(--yi-muted)!important}' +
+                    '#yi-native-prayer-board .yi-clock-hand{stroke:var(--yi-ink)!important}' +
+                    '#yi-native-prayer-board .yi-clock-center{fill:var(--yi-gold)!important}' +
+                    '#yi-header-brand-title{color:var(--yi-gold)!important}#yi-header-brand-subtitle{color:var(--yi-header-subtitle)!important;-webkit-text-fill-color:var(--yi-header-subtitle)!important}' +
+                    '.yi-masjid-meta,.yi-masjid-meta *{color:var(--yi-gold)!important}' +
+                    (p.dark ? 'body,body p,body label,body li{color:var(--yi-ink)!important} .yi-timetable-scrollport{background:var(--yi-paper)!important} body *{border-color:var(--yi-line)!important} .yi-timetable-scrollport,.yi-timetable-scrollport table.yi-sticky-timetable{border-color:var(--yi-line)!important}' : '');
+                  // Repaint/reset inline timetable styles on every theme switch.
+                  // Dark mode needs explicit dark cell surfaces; light palettes must
+                  // remove those inline overrides and return to their CSS-variable colors.
+                  var timetableCells = document.querySelectorAll('.yi-timetable-scrollport table.yi-sticky-timetable th,.yi-timetable-scrollport table.yi-sticky-timetable td');
+                  timetableCells.forEach(function(cell) {
+                    if (p.dark) {
+                      var isHeader = cell.classList.contains('yi-table-head-cell');
+                      var isFirst = cell.classList.contains('yi-table-first-cell');
+                      var isHighlight = cell.classList.contains('yi-prayer-highlight');
+                      var bg = isHeader ? p.head : (isHighlight ? p.highlight : (isFirst ? p.row : p.paper));
+                      cell.style.setProperty('background-color',bg,'important');
+                      cell.style.setProperty('color',p.ink,'important');
+                      cell.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                      cell.querySelectorAll('*').forEach(function(child) {
+                        child.style.setProperty('color',p.ink,'important');
+                        child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                      });
+                    } else {
+                      cell.style.removeProperty('background-color');
+                      cell.style.removeProperty('color');
+                      cell.style.removeProperty('-webkit-text-fill-color');
+                      cell.querySelectorAll('*').forEach(function(child) {
+                        child.style.removeProperty('color');
+                        child.style.removeProperty('-webkit-text-fill-color');
+                      });
+                    }
+                  });
+                  var timetable = document.querySelector('.yi-timetable-scrollport');
+                  if (timetable) {
+                    if (p.dark) {
+                      timetable.style.setProperty('background',p.paper,'important');
+                      timetable.style.setProperty('border-color',p.line,'important');
+                    } else {
+                      timetable.style.removeProperty('background');
+                      timetable.style.removeProperty('border-color');
+                    }
+                  }
+                  document.querySelectorAll('#yi-native-prayer-board .yi-prayer-name,#yi-native-prayer-board .yi-prayer-time').forEach(function(el) {
+                    el.style.setProperty('color',p.ink,'important');
+                    el.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                  });
+                  document.querySelectorAll('.yi-timetable-scrollport .yi-prayer-highlight').forEach(function(el) {
+                    var isHeading = el.classList.contains('yi-table-head-cell');
+                    el.style.setProperty('background-color',isHeading ? p.head : p.highlight,'important');
+                    el.style.setProperty('color',p.ink,'important');
+                    el.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                    el.querySelectorAll('*').forEach(function(child) {
+                      child.style.setProperty('color',p.ink,'important');
+                      child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                    });
+                  });
+                  // Compact mosque cards use separate prayer tables. Theme their
+                  // Maghrib column without touching unrelated tables.
+                  document.querySelectorAll('table').forEach(function(table) {
+                    if (table.classList.contains('yi-sticky-timetable')) return;
+                    var rows = Array.from(table.rows || []);
+                    var headerIndex = rows.findIndex(function(row) {
+                      var labels = Array.from(row.cells || []).map(function(cell) {
+                        return (cell.innerText || cell.textContent || '').replace(/\s+/g,' ').trim().toLowerCase();
+                      });
+                      return labels.some(function(x){return /^fajar$|^fajr$/.test(x);}) &&
+                             labels.some(function(x){return /^zuhr$|^dhuhr$/.test(x);}) &&
+                             labels.some(function(x){return /^asar$|^asr$/.test(x);}) &&
+                             labels.some(function(x){return /^maghrib$|^magrib$/.test(x);});
+                    });
+                    if (headerIndex < 0) return;
+                    var header=rows[headerIndex], maghribIndex=-1;
+                    Array.from(header.cells).forEach(function(cell,index) {
+                      var label=(cell.innerText || cell.textContent || '').trim().toLowerCase();
+                      if (/^maghrib$|^magrib$/.test(label)) maghribIndex=index;
+                    });
+                    if (maghribIndex < 0) return;
+                    rows.slice(headerIndex).forEach(function(row,rowOffset) {
+                      Array.from(row.cells || []).forEach(function(cell,index) {
+                        var isHeader=row===header;
+                        var isMaghrib=index===maghribIndex;
+                        var bg=isHeader ? p.head : (isMaghrib ? p.highlight : (rowOffset % 2 === 0 ? p.paper : p.row));
+                        cell.style.setProperty('background-color',bg,'important');
+                        cell.style.setProperty('color',p.ink,'important');
+                        cell.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                        cell.style.setProperty('border-color',p.line,'important');
+                        cell.querySelectorAll('*').forEach(function(child) {
+                          child.style.setProperty('color',p.ink,'important');
+                          child.style.setProperty('-webkit-text-fill-color',p.ink,'important');
+                        });
+                      });
+                    });
+                  });
+                  document.querySelectorAll('.yi-timetable-scrollport .yi-table-head-cell').forEach(function(el) {
+                    el.style.setProperty('background-color',p.soft,'important'); el.style.setProperty('color',p.green,'important');
+                  });
+                  document.querySelectorAll('.yi-timetable-scrollport .yi-table-corner-cell').forEach(function(el) {
+                    el.style.setProperty('background-color',p.head,'important'); el.style.setProperty('color',p.green,'important');
+                  });
+                  var title=document.getElementById('yi-header-brand-title'), sub=document.getElementById('yi-header-brand-subtitle');
+                  if(title) title.style.setProperty('color',p.gold,'important');
+                  if(sub){sub.style.setProperty('color',p.ivory,'important');sub.style.setProperty('-webkit-text-fill-color',p.ivory,'important');}
+                  var select=document.getElementById('yi-appearance-select');
+                  if(select) select.value=saved;
+                }
+                var select=document.getElementById('yi-appearance-select');
+                if (!select) {
+                  select=document.createElement('select'); select.id='yi-appearance-select';
+                  select.style.cssText='display:none!important';
+                  [['emerald','Royal Emerald'],['midnight','Midnight Emerald'],['classic','Classic Light'],['desert','Desert Sand'],['system','Follow device setting']].forEach(function(item){
+                    var option=document.createElement('option');option.value=item[0];option.textContent=item[1];select.appendChild(option);
+                  });
+                  select.addEventListener('change',function(){
+                    saved=select.value; try{localStorage.setItem('yi-appearance',saved);}catch(e){}
+                    applyPalette(saved);
+                  });
+                  document.body.appendChild(select);
+                }
+                select.value=saved;
+                applyPalette(saved);
+                if(window.matchMedia){
+                  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+                  if(mq.addEventListener) mq.addEventListener('change',function(){if(saved==='system')applyPalette('system');});
+                }
+              }
+              yiInstallAppearancePicker();
               if (!document.getElementById('yourislam-emerald-theme')) {
                 var style = document.createElement('style');
                 style.id = 'yourislam-emerald-theme';
@@ -255,7 +615,7 @@ class MainActivity : AppCompatActivity() {
                   /* Typography: don't globally recolour headings inside coloured cards. */
                   body, p, label, .control-label, li { color:var(--yi-ink); }
                   h1, h2, h3, h4, .page-header, .yi-board-heading {
-                    font-family:Georgia,"Times New Roman",serif!important;
+                    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
                     color:var(--yi-gold)!important;
                     letter-spacing:-.015em;
                     font-weight:600;
@@ -281,7 +641,7 @@ class MainActivity : AppCompatActivity() {
                   .panel-heading h1, .panel-heading h2, .panel-heading h3, .panel-heading h4,
                   .card-header h1, .card-header h2, .card-header h3, .card-header h4 {
                     color:var(--yi-gold)!important;
-                    font-family:Georgia,"Times New Roman",serif!important;
+                    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;
                   }
 
                   /* Buttons: emerald primary, restrained red for destructive actions. */
@@ -414,14 +774,23 @@ class MainActivity : AppCompatActivity() {
                     background-image:none!important;
                   }
 
-                  /* Key prayer-time columns receive a soft emerald tint. */
+                  /* Key prayer-time columns use the active theme palette. */
                   .yi-timetable-scrollport .yi-prayer-highlight {
-                    background:#E8F0EB!important;
-                    color:#123D32!important;
+                    background:var(--yi-highlight)!important;
+                    background-color:var(--yi-highlight)!important;
+                    color:var(--yi-green)!important;
+                  }
+                  /* Keep highlighted heading cells slightly stronger than body cells. */
+                  .yi-timetable-scrollport table.yi-sticky-timetable tbody tr td.yi-prayer-highlight,
+                  .yi-timetable-scrollport table.yi-sticky-timetable tbody tr th.yi-prayer-highlight {
+                    background:var(--yi-highlight)!important;
+                    background-color:var(--yi-highlight)!important;
+                    color:var(--yi-green)!important;
                   }
                   .yi-timetable-scrollport .yi-table-head-cell.yi-prayer-highlight {
-                    background:#D7E8DC!important;
-                    color:#123D32!important;
+                    background:var(--yi-head)!important;
+                    background-color:var(--yi-head)!important;
+                    color:var(--yi-green)!important;
                     font-weight:700!important;
                     box-shadow:0 2px 3px rgba(11,45,37,.12)!important;
                   }
@@ -637,6 +1006,9 @@ class MainActivity : AppCompatActivity() {
                 `;
                 (document.head || document.documentElement).appendChild(style);
               }
+              // Ensure selected palette rules come after the base site stylesheet.
+              var appearanceOverrides=document.getElementById('yi-appearance-overrides');
+              if(appearanceOverrides) (document.head || document.documentElement).appendChild(appearanceOverrides);
               document.querySelectorAll('a,button,[role="menuitem"]').forEach(function(el) {
                 var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||'').trim().toLowerCase();
                 var href=(el.getAttribute('href')||'').toLowerCase();
@@ -740,7 +1112,7 @@ class MainActivity : AppCompatActivity() {
                   corner.style.setProperty('top','0px','important');
                   corner.style.setProperty('left','0px','important');
                   corner.style.setProperty('z-index','1000','important');
-                  corner.style.setProperty('background','#DDEBE1','important');
+                  corner.style.setProperty('background',getComputedStyle(document.documentElement).getPropertyValue('--yi-head').trim() || '#DDEBE1','important');
                   corner.style.setProperty('background-clip','padding-box','important');
                   corner.style.setProperty('transform','translateZ(0)','important');
                   corner.style.setProperty('box-shadow','2px 2px 6px rgba(11,45,37,.20)','important');
@@ -803,6 +1175,41 @@ class MainActivity : AppCompatActivity() {
                 var r=+m[1], g=+m[2], b=+m[3];
                 return g > r*1.12 && g > b*1.08 && g < 115 && r < 55 && b < 75;
               }
+              function yiHideCopyrightFooter() {
+                var candidates = Array.from(document.querySelectorAll('footer,#footer,.footer,.site-footer,[class*="footer"]'));
+                // Some versions of the site use a plain grey container rather than a semantic footer.
+                Array.from(document.querySelectorAll('body *')).forEach(function(el) {
+                  if (el.children.length > 8) return;
+                  var text = (el.innerText || el.textContent || '').toLowerCase();
+                  if (text.includes('copyright') && text.includes('yourislam') &&
+                      (text.includes('terms & conditions') || text.includes('coded with'))) {
+                    var parent = el;
+                    for (var depth = 0; parent && depth < 5; depth++, parent = parent.parentElement) {
+                      if (/footer/i.test((parent.tagName || '') + ' ' + (parent.id || '') + ' ' + (parent.className || ''))) {
+                        candidates.push(parent);
+                        break;
+                      }
+                      var parentText = (parent.innerText || parent.textContent || '').toLowerCase();
+                      if (parentText.includes('copyright') && parentText.includes('yourislam') &&
+                          parentText.includes('terms & conditions') && parentText.includes('coded with')) {
+                        candidates.push(parent);
+                        break;
+                      }
+                    }
+                  }
+                });
+                candidates.forEach(function(el) {
+                  if (!el || el.dataset.yiCopyrightHidden === '1') return;
+                  el.style.setProperty('display','none','important');
+                  el.style.setProperty('visibility','hidden','important');
+                  el.style.setProperty('height','0','important');
+                  el.style.setProperty('min-height','0','important');
+                  el.style.setProperty('margin','0','important');
+                  el.style.setProperty('padding','0','important');
+                  el.dataset.yiCopyrightHidden = '1';
+                });
+              }
+
               function hideBlankGreenSpacer() {
                 var candidates = document.querySelectorAll('div,section,article,aside,td,tr,iframe');
                 candidates.forEach(function(el) {
@@ -1058,7 +1465,21 @@ class MainActivity : AppCompatActivity() {
                     row.cells[0].classList.add('yi-table-first-cell');
                     if (row === header) row.cells[0].classList.add('yi-table-head-cell','yi-table-corner-cell');
                     highlightedColumns.forEach(function(columnIndex) {
-                      if (row.cells[columnIndex]) row.cells[columnIndex].classList.add('yi-prayer-highlight');
+                      if (row.cells[columnIndex]) {
+                        var highlightedCell = row.cells[columnIndex];
+                        highlightedCell.classList.add('yi-prayer-highlight');
+                        var paletteRoot = getComputedStyle(document.documentElement);
+                        highlightedCell.style.setProperty('background-color',
+                          row === header
+                            ? paletteRoot.getPropertyValue('--yi-head').trim()
+                            : paletteRoot.getPropertyValue('--yi-highlight').trim(),'important');
+                        highlightedCell.style.setProperty('color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                        highlightedCell.style.setProperty('-webkit-text-fill-color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                        highlightedCell.querySelectorAll('*').forEach(function(child) {
+                          child.style.setProperty('color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                          child.style.setProperty('-webkit-text-fill-color',paletteRoot.getPropertyValue('--yi-ink').trim(),'important');
+                        });
+                      }
                     });
                   }
                 });
@@ -1069,30 +1490,55 @@ class MainActivity : AppCompatActivity() {
                 shell.dataset.yiStickyReady = '1';
               }
 
+              yiHideCopyrightFooter();
               hideBlankGreenSpacer();
               yiRenderNativePrayerBoard();
               yiInstallStickyJamatTable();
               yiPinTimetableCorner();
               yiStyleMasjidMeta();
+              yiInstallHeaderLogo();
+              yiInstallNearbyMapMenuItem();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
             setTimeout(function(){ applyTheme(); }, 1400);
             if(!window.__yourIslamThemeObserver) {
-              var yiMutationQueued = false;
-              window.__yourIslamThemeObserver=new MutationObserver(function() {
-                if (yiMutationQueued) return;
-                yiMutationQueued = true;
-                requestAnimationFrame(function() {
-                  yiMutationQueued = false;
-                  applyTheme();
+              var yiMutationTimer = null;
+              window.__yourIslamThemeObserver=new MutationObserver(function(records) {
+                var relevant = records.some(function(record) {
+                  var target=record.target;
+                  if (target && target.nodeType!==1) target=target.parentElement;
+                  return !(target && target.closest && target.closest('style,script'));
                 });
+                if (!relevant) return;
+                if (yiMutationTimer) clearTimeout(yiMutationTimer);
+                yiMutationTimer=setTimeout(function() {
+                  yiMutationTimer=null;
+                  applyTheme();
+                },350);
               });
               window.__yourIslamThemeObserver.observe(document.documentElement,{childList:true,subtree:true});
             }
           })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
+    }
+
+    inner class NearbyMapBridge {
+        @JavascriptInterface
+        fun openNearbyMap() {
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, NearbyMapActivity::class.java))
+            }
+        }
+    }
+    private fun royalMihrabLogoDataUri(): String {
+        val bitmap = BitmapFactory.decodeResource(resources, R.drawable.royal_mihrab_foreground)
+            ?: return ""
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+        bitmap.recycle()
+        return "data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
     }
 
     private fun loadHome() {
@@ -1104,7 +1550,6 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
     override fun onDestroy() {
-        splashHandler.removeCallbacksAndMessages(null)
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()
