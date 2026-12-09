@@ -19,6 +19,9 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.animation.ValueAnimator
 import android.view.Gravity
 import android.view.Surface
 import android.view.View
@@ -58,6 +61,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private var currentAzimuth = 0f
     private var themeKey = "midnight"
     private var lastLocation: Location? = null
+    private var qiblaAligned = false
 
     private data class Colours(val bg:Int,val deep:Int,val green:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int)
     private val themes = mapOf(
@@ -139,23 +143,10 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         metrics.addView(directionCard,LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(5) })
         metrics.addView(distanceCard,LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(5) })
         infoPanel.addView(metrics)
-        val locationRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
         locationText=label("⌖  Finding your location…",12f,p.ink,true).apply { setPadding(dp(2),dp(10),dp(4),dp(5)); maxLines=2 }
-        locationRow.addView(locationText,LinearLayout.LayoutParams(0,-2,1f))
-        val refreshLocation=TextView(this).apply {
-            text="⟳"; textSize=25f; gravity=Gravity.CENTER; setTextColor(p.gold); contentDescription="Refresh location"; background=round(p.bg,p.line)
-            layoutParams=LinearLayout.LayoutParams(dp(42),dp(42))
-            setOnClickListener { if(hasLocationPermission()) { status.text="Refreshing your location…"; try { locationManager.removeUpdates(this@QiblaActivity) } catch (_:Exception) {}; startLocation() } else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) }
-        }
-        locationRow.addView(refreshLocation)
-        infoPanel.addView(locationRow)
+        infoPanel.addView(locationText)
         calibrationText=label("◎  Compass calibration",11f,p.muted).apply { setPadding(dp(2),dp(3),0,dp(2)) }
         infoPanel.addView(calibrationText)
-        val calibrate=TextView(this).apply {
-            text="⟳  Recalibrate compass"; textSize=13f; gravity=Gravity.CENTER; setTextColor(p.gold); background=round(p.bg,p.gold); setPadding(dp(12),dp(9),dp(12),dp(9))
-            setOnClickListener { showCalibrationGuide() }
-        }
-        infoPanel.addView(calibrate,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(5) })
         body.addView(infoPanel)
         status=label("Waiting for location and compass…",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(5),dp(8),dp(5)) }
         body.addView(status)
@@ -207,7 +198,8 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                     updateDistance(location)
                     compass.setDirections(bearing,currentAzimuth)
                     updateTurnInstruction()
-                    status.text="Qibla direction found · Keep the phone flat for best results"
+                    updateAlignmentState()
+                    if(!qiblaAligned) status.text="Qibla direction found · Keep the phone flat for best results"
                 }
             } catch (_:Exception) { runOnUiThread { status.text="Couldn't calculate Qibla. Check your connection and try again." } }
             finally { connection?.disconnect() }
@@ -231,6 +223,31 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             }
             .setNegativeButton("Cancel",null)
             .show()
+    }
+    private fun updateAlignmentState() {
+        val target=qiblaBearing ?: return
+        val delta=((target-currentAzimuth+540f)%360f)-180f
+        val absolute=kotlin.math.abs(delta)
+        if(!qiblaAligned && absolute<=3f) {
+            qiblaAligned=true
+            compass.setAligned(true)
+            giveAlignmentHaptic()
+            status.text="✓  Qibla aligned"
+        } else if(qiblaAligned && absolute>=6f) {
+            qiblaAligned=false
+            compass.setAligned(false)
+            status.text="Qibla direction found · Keep the phone flat for best results"
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun giveAlignmentHaptic() {
+        try {
+            val vibrator=getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            if(!vibrator.hasVibrator()) return
+            if(android.os.Build.VERSION.SDK_INT>=26) vibrator.vibrate(VibrationEffect.createOneShot(65L,VibrationEffect.DEFAULT_AMPLITUDE))
+            else vibrator.vibrate(65L)
+        } catch (_:Exception) { }
     }
     private fun updateTurnInstruction() {
         val target=qiblaBearing ?: return
@@ -269,6 +286,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         if(qiblaBearing!=null) {
             compass.setDirections(qiblaBearing!!,currentAzimuth)
             updateTurnInstruction()
+            updateAlignmentState()
         }
     }
 
@@ -302,7 +320,27 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         private var relativeQibla=0f
         private var qiblaBearing=0f
         private var heading=0f
+        private var glowStrength=0f
+        private var glowAnimator:ValueAnimator?=null
         private fun px(v:Float)=v*resources.displayMetrics.density
+        fun setAligned(aligned:Boolean) {
+            if(aligned) {
+                if(glowAnimator?.isRunning==true)return
+                glowAnimator?.cancel()
+                glowAnimator=ValueAnimator.ofFloat(.12f,.62f).apply {
+                    duration=520L
+                    repeatCount=3
+                    repeatMode=ValueAnimator.REVERSE
+                    addUpdateListener { glowStrength=it.animatedValue as Float; invalidate() }
+                    start()
+                }
+            } else {
+                glowAnimator?.cancel()
+                glowAnimator=null
+                glowStrength=0f
+                invalidate()
+            }
+        }
         fun setDirections(qibla:Float,deviceHeading:Float) {
             qiblaBearing=((qibla%360f)+360f)%360f
             heading=((deviceHeading%360f)+360f)%360f
@@ -318,6 +356,15 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             val dst=android.graphics.RectF(left,top,left+side,top+side)
             val cx=dst.centerX()
             val cy=dst.centerY()
+
+            if(glowStrength>0f) {
+                paint.shader=android.graphics.RadialGradient(cx,cy,side*.53f,
+                    intArrayOf(0x00D6B66F,0x00D6B66F,0x66E7C878,0x00D6B66F),
+                    floatArrayOf(0f,.84f,.96f,1f),android.graphics.Shader.TileMode.CLAMP)
+                paint.style=Paint.Style.FILL
+                canvas.drawCircle(cx,cy,side*.53f,paint)
+                paint.shader=null
+            }
 
             // Artwork, scale and labels rotate together with the handset.
             canvas.save()
