@@ -104,7 +104,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18),dp(12),dp(18),dp(12))
+            setPadding(dp(16),dp(8),dp(16),dp(8))
             background = rounded(p.deep,p.deep,0,0)
             layoutParams = LinearLayout.LayoutParams(-1,-2).apply {
                 leftMargin = -dp(18); rightMargin = -dp(18)
@@ -115,17 +115,17 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             setImageResource(R.mipmap.ic_yourislam)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "YourIslam app icon"
-            layoutParams = LinearLayout.LayoutParams(dp(64),dp(64)).apply { marginEnd = dp(14) }
+            layoutParams = LinearLayout.LayoutParams(dp(50),dp(50)).apply { marginEnd = dp(12) }
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(0,-2,1f) }
-        brand.addView(text("Your Islam",25f,Color.WHITE,true))
-        brand.addView(text("Connect to your Masjid",16f,Color.rgb(218,231,224),false).apply { setPadding(0,dp(2),0,0) })
+        brand.addView(text("Your Islam",21f,Color.WHITE,true))
+        brand.addView(text("Connect to your Masjid",13f,Color.rgb(218,231,224),false).apply { setPadding(0,dp(1),0,0) })
         val settings = text("⚙",23f,p.gold,true).apply {
             gravity = Gravity.CENTER
-            background = rounded(p.surface,p.line,1,16)
+            background = rounded(p.deep,p.gold,1,14)
             contentDescription = "Home screen settings"
             setOnClickListener { showSettings() }
-            layoutParams = LinearLayout.LayoutParams(dp(46),dp(46))
+            layoutParams = LinearLayout.LayoutParams(dp(42),dp(42))
         }
         header.addView(brandIcon); header.addView(brand); header.addView(settings); root.addView(header)
 
