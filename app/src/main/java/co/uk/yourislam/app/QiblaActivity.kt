@@ -24,6 +24,8 @@ import android.view.Surface
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
+import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -49,6 +51,8 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private lateinit var bearingText: TextView
     private lateinit var turnText: TextView
     private lateinit var locationText: TextView
+    private lateinit var distanceText: TextView
+    private lateinit var calibrationText: TextView
     private var qiblaBearing: Float? = null
     private var currentAzimuth = 0f
     private var themeKey = "midnight"
@@ -116,13 +120,48 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         body.addView(turnText)
         compass=QiblaCompassView(this).apply { layoutParams=LinearLayout.LayoutParams(-1,dp(320)).apply { topMargin=dp(8); bottomMargin=dp(8) } }
         body.addView(compass)
-        locationText=label("Finding your location…",14f,p.ink,true).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,dp(4)) }
-        body.addView(locationText)
-        status=label("Waiting for location and compass…",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(5),dp(8),dp(10)) }
+        val infoPanel=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            background=round(p.surface,p.line)
+            setPadding(dp(10),dp(10),dp(10),dp(10))
+            layoutParams=LinearLayout.LayoutParams(-1,LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin=dp(8); bottomMargin=dp(6) }
+        }
+        val metrics=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        val directionCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(8),dp(7),dp(5),dp(7)); background=round(p.bg,p.line) }
+        directionCard.addView(label("◉  Qibla Direction",11f,p.muted,true))
+        bearingText=label("Calculating…",18f,p.ink,true)
+        directionCard.addView(bearingText)
+        val distanceCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(8),dp(7),dp(5),dp(7)); background=round(p.bg,p.line) }
+        distanceCard.addView(label("▣  Distance to Kaaba",11f,p.muted,true))
+        distanceText=label("Calculating…",18f,p.ink,true)
+        distanceCard.addView(distanceText)
+        metrics.addView(directionCard,LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(5) })
+        metrics.addView(distanceCard,LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(5) })
+        infoPanel.addView(metrics)
+        val locationRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
+        locationText=label("⌖  Finding your location…",12f,p.ink,true).apply { setPadding(dp(2),dp(10),dp(4),dp(5)); maxLines=2 }
+        locationRow.addView(locationText,LinearLayout.LayoutParams(0,-2,1f))
+        val refreshLocation=TextView(this).apply {
+            text="⟳"; textSize=25f; gravity=Gravity.CENTER; setTextColor(p.gold); contentDescription="Refresh location"; background=round(p.bg,p.line)
+            layoutParams=LinearLayout.LayoutParams(dp(42),dp(42))
+            setOnClickListener { if(hasLocationPermission()) { status.text="Refreshing your location…"; try { locationManager.removeUpdates(this@QiblaActivity) } catch (_:Exception) {}; startLocation() } else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) }
+        }
+        locationRow.addView(refreshLocation)
+        infoPanel.addView(locationRow)
+        calibrationText=label("◎  Compass calibration",11f,p.muted).apply { setPadding(dp(2),dp(3),0,dp(2)) }
+        infoPanel.addView(calibrationText)
+        val calibrate=TextView(this).apply {
+            text="⟳  Recalibrate compass"; textSize=13f; gravity=Gravity.CENTER; setTextColor(p.gold); background=round(p.bg,p.gold); setPadding(dp(12),dp(9),dp(12),dp(9))
+            setOnClickListener { showCalibrationGuide() }
+        }
+        infoPanel.addView(calibrate,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(5) })
+        body.addView(infoPanel)
+        status=label("Waiting for location and compass…",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(5),dp(8),dp(5)) }
         body.addView(status)
-        val tip=label("Hold your phone flat and rotate until the Qibla marker points to the top.",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(10),dp(8),0) }
+        val tip=label("Hold your phone flat and turn until the golden Kaaba marker reaches the top.",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(4),dp(8),0) }
         body.addView(tip)
-        root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+        val scroll=ScrollView(this).apply { addView(body) }
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         setContentView(root)
     }
 
