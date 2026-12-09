@@ -215,6 +215,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         navView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0,dp(10),0,dp(6)); background = rounded(p.deep,p.gold,1,18) }
         navView.addView(navItem("⌂","Home",true) {})
         navView.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
+        navView.addView(navItem("◉","Qibla",false) { startActivity(Intent(this,QiblaActivity::class.java)) })
         navView.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
         pageContent.addView(navView,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
 
