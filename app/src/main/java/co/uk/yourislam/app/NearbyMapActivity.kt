@@ -83,14 +83,14 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             gravity = Gravity.CENTER_VERTICAL
         }
         val backButton = TextView(this).apply {
-            text = "‹"
-            textSize = 36f
+            text = "‹ Home"
+            textSize = 17f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(247, 244, 235))
             background = roundedBackground(Color.rgb(18, 61, 50), Color.rgb(197, 161, 91), 1)
             contentDescription = "Back"
             setOnClickListener { finish() }
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(dp(82), dp(44)).apply { marginEnd = dp(12) }
         }
         val heading = TextView(this).apply {
             text = "Nearby Masjids"
