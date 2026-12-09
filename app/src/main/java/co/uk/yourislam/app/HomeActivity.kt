@@ -125,19 +125,15 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(p.background)
-            setPadding(dp(18), 0, dp(18), 0)
+            setPadding(0, 0, 0, 0)
         }
         headerView = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16),dp(8),dp(16),dp(8))
             background = rounded(p.deep,p.deep,0,0)
-            // The brand banner is deliberately full-bleed: extend through the
-            // root's 18dp content gutters so it reaches both screen edges.
-            // The status-bar inset is applied by the outer frame, keeping it below
-            // the Android status bar while remaining edge-to-edge horizontally.
+            // Header is a direct child of the unpadded root, so it is truly
+            // edge-to-edge in every palette. The outer frame reserves status-bar space.
             layoutParams = LinearLayout.LayoutParams(-1,-2).apply {
-                leftMargin = -dp(18)
-                rightMargin = -dp(18)
                 bottomMargin = dp(16)
             }
         }
@@ -152,15 +148,20 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         brandSubtitle = text("Connect to your Masjid",13f,Color.rgb(218,231,224),false).apply { setPadding(0,dp(1),0,0) }
         brand.addView(brandTitle)
         brand.addView(brandSubtitle)
-        settingsButton = text("⚙",23f,p.gold,true).apply {
+        settingsButton = text("⚙",16f,p.gold,true).apply {
             gravity = Gravity.CENTER
-            background = rounded(p.deep,p.gold,1,14)
-            contentDescription = "Home screen settings"
+            background = rounded(p.deep,p.gold,1,12)
+            contentDescription = "Calculation method and Asr settings"
             setOnClickListener { showSettings() }
-            layoutParams = LinearLayout.LayoutParams(dp(42),dp(42))
+            layoutParams = LinearLayout.LayoutParams(dp(32),dp(32))
         }
-        headerView.addView(brandIcon); headerView.addView(brand); headerView.addView(settingsButton); root.addView(headerView)
+        headerView.addView(brandIcon); headerView.addView(brand); root.addView(headerView)
 
+        val pageContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18),0,dp(18),0)
+        }
+        root.addView(pageContent,LinearLayout.LayoutParams(-1,0,1f))
         val scroll = ScrollView(this).apply { clipToPadding = false }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0,0,0,dp(18)) }
         scroll.addView(content)
@@ -176,8 +177,15 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         heroView.addView(text("TIME REMAINING",10f,p.gold,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.16f })
         countdown = text("--:--:--",34f,Color.WHITE,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.04f; setPadding(0,dp(3),0,dp(4)) }
         heroView.addView(countdown)
+        val heroFooter = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0,dp(2),0,0)
+        }
         locationText = text("Finding your location…",12f,Color.rgb(231,224,205),false).apply { gravity = Gravity.CENTER }
-        heroView.addView(locationText)
+        heroFooter.addView(locationText,LinearLayout.LayoutParams(0,-2,1f))
+        heroFooter.addView(settingsButton)
+        heroView.addView(heroFooter)
         content.addView(heroView,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(16) })
 
         val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -201,14 +209,14 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         statusText = text("Getting things ready…",11f,p.muted,false).apply { setPadding(dp(2),dp(2),dp(2),dp(10)) }
         content.addView(statusText)
         updateMethodLabel()
-        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        pageContent.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
 
         navItems.clear()
         navView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0,dp(10),0,dp(6)); background = rounded(p.deep,p.gold,1,18) }
         navView.addView(navItem("⌂","Home",true) {})
         navView.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
         navView.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
-        root.addView(navView,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
+        pageContent.addView(navView,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
 
         // Match the floating Appearance control used on the Local Masjid page.
         // It sits above the bottom navigation so it remains accessible without
@@ -283,7 +291,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         brandTitle.setTextColor(Color.WHITE)
         brandSubtitle.setTextColor(Color.rgb(218,231,224))
         settingsButton.setTextColor(p.gold)
-        settingsButton.background = rounded(p.deep,p.gold,1,14)
+        settingsButton.background = rounded(p.deep,p.gold,1,12)
         sectionTitle.setTextColor(p.gold)
         refreshButton.setTextColor(p.green)
         refreshButton.background = rounded(p.soft,p.line,1,14)
