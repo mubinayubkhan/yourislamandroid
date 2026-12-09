@@ -47,6 +47,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private lateinit var compass: QiblaCompassView
     private lateinit var status: TextView
     private lateinit var bearingText: TextView
+    private lateinit var turnText: TextView
     private lateinit var locationText: TextView
     private var qiblaBearing: Float? = null
     private var currentAzimuth = 0f
@@ -108,6 +109,11 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         body.addView(label("FACE TOWARDS THE KAABA",11f,p.gold,true).apply { letterSpacing=.12f })
         bearingText=label("Calculating…",30f,p.ink,true).apply { setPadding(0,dp(6),0,dp(4)) }
         body.addView(bearingText)
+        turnText=label("↶  Turn left\n35° to go",22f,p.gold,true).apply {
+            gravity=Gravity.CENTER
+            setPadding(dp(8),dp(4),dp(8),dp(8))
+        }
+        body.addView(turnText)
         compass=QiblaCompassView(this).apply { layoutParams=LinearLayout.LayoutParams(-1,dp(320)).apply { topMargin=dp(8); bottomMargin=dp(8) } }
         body.addView(compass)
         locationText=label("Finding your location…",14f,p.ink,true).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,dp(4)) }
@@ -158,11 +164,24 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                     qiblaBearing=bearing
                     bearingText.text=String.format(Locale.UK,"%.0f°  ·  %s",bearing,compassPoint(bearing))
                     compass.setDirections(bearing,currentAzimuth)
+                    updateTurnInstruction()
                     status.text="Qibla direction found · Keep the phone flat for best results"
                 }
             } catch (_:Exception) { runOnUiThread { status.text="Couldn't calculate Qibla. Check your connection and try again." } }
             finally { connection?.disconnect() }
         }
+    }
+
+    private fun updateTurnInstruction() {
+        val target=qiblaBearing ?: return
+        val difference=((target-currentAzimuth+540f)%360f)-180f
+        val remaining=kotlin.math.abs(difference).roundToInt()
+        turnText.text=when {
+            remaining<=3 -> "✓  You're facing Qibla"
+            difference>0f -> "↻  Turn right\n$remaining° to go"
+            else -> "↶  Turn left\n$remaining° to go"
+        }
+        turnText.setTextColor(if(remaining<=3)c().green else c().gold)
     }
 
     private fun compassPoint(degrees:Float):String {
@@ -187,7 +206,10 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         val orientation=FloatArray(3)
         SensorManager.getOrientation(adjusted,orientation)
         currentAzimuth=(Math.toDegrees(orientation[0].toDouble()).toFloat()+360f)%360f
-        if(qiblaBearing!=null)compass.setDirections(qiblaBearing!!,currentAzimuth)
+        if(qiblaBearing!=null) {
+            compass.setDirections(qiblaBearing!!,currentAzimuth)
+            updateTurnInstruction()
+        }
     }
 
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int) {
@@ -209,13 +231,16 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
 
     private class QiblaCompassView(context:Context):View(context) {
         private val dial:Bitmap = BitmapFactory.decodeResource(resources,R.drawable.compass_bg)
+        private val kaaba:Bitmap = BitmapFactory.decodeResource(resources,R.drawable.golden_kaaba)
         private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private var relativeQibla=0f
+        private var qiblaBearing=0f
         private var heading=0f
         private fun px(v:Float)=v*resources.displayMetrics.density
         fun setDirections(qibla:Float,deviceHeading:Float) {
+            qiblaBearing=((qibla%360f)+360f)%360f
             heading=((deviceHeading%360f)+360f)%360f
-            relativeQibla=((qibla-heading)%360f+360f)%360f
+            relativeQibla=((qiblaBearing-heading)%360f+360f)%360f
             invalidate()
         }
         override fun onDraw(canvas:Canvas) {
@@ -260,6 +285,23 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                 canvas.drawText("${deg}°",x,y+paint.textSize*.34f,paint)
             }
             canvas.restore()
+
+            // Upright Kaaba marker travels around the dial to show the Qibla bearing.
+            val markerAngle=Math.toRadians(relativeQibla.toDouble()-90.0)
+            val markerRadius=side*.365f
+            val markerCx=cx+kotlin.math.cos(markerAngle).toFloat()*markerRadius
+            val markerCy=cy+kotlin.math.sin(markerAngle).toFloat()*markerRadius
+            val markerSize=side*.082f
+            val markerRect=android.graphics.RectF(
+                markerCx-markerSize/2f,markerCy-markerSize/2f,
+                markerCx+markerSize/2f,markerCy+markerSize/2f
+            )
+            paint.style=Paint.Style.FILL
+            paint.color=Color.WHITE
+            paint.setShadowLayer(px(3f),0f,px(1.5f),0x99000000.toInt())
+            canvas.drawCircle(markerCx,markerCy,markerSize*.56f,paint)
+            paint.clearShadowLayer()
+            canvas.drawBitmap(kaaba,null,markerRect,paint)
 
             // One prominent gold Qibla pointer; no opposing green needle.
             val angle=Math.toRadians(relativeQibla.toDouble()-90.0)
