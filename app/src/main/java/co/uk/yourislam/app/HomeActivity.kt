@@ -118,8 +118,9 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16),dp(8),dp(16),dp(8))
             background = rounded(p.deep,p.deep,0,0)
+            // Keep the brand banner aligned with the page content and prayer card.
+            // The root already supplies the shared horizontal content margins.
             layoutParams = LinearLayout.LayoutParams(-1,-2).apply {
-                leftMargin = -dp(18); rightMargin = -dp(18)
                 bottomMargin = dp(16)
             }
         }
