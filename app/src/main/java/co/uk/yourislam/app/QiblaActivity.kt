@@ -28,7 +28,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
-import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -213,17 +212,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         distanceText.text=if(km>=1000) String.format(Locale.UK,"%,.0f km",km) else String.format(Locale.UK,"%,.1f km",km)
     }
 
-    private fun showCalibrationGuide() {
-        AlertDialog.Builder(this)
-            .setTitle("Recalibrate compass")
-            .setMessage("Android does not let apps directly reset the phone magnetic sensor. Improve accuracy by moving your phone slowly in a figure-eight several times, keeping it away from magnetic cases, speakers and metal objects, then holding it flat and rotating slowly. YourIslam will continue reading the sensor.")
-            .setPositiveButton("Start calibration") { _,_ ->
-                calibrationText.text="◎  Move your phone in a figure-eight…"
-                status.text="Move your phone slowly in a figure-eight to improve compass accuracy."
-            }
-            .setNegativeButton("Cancel",null)
-            .show()
-    }
     private fun updateAlignmentState() {
         val target=qiblaBearing ?: return
         val delta=((target-currentAzimuth+540f)%360f)-180f
