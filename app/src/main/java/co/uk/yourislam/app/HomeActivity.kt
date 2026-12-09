@@ -109,11 +109,10 @@ class HomeActivity : AppCompatActivity(), LocationListener {
     private fun buildScreen() {
         val p = palette()
         applySystemBars()
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(p.background) }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(18), bars.top + dp(8), dp(18), bars.bottom)
-            insets
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(p.background)
+            setPadding(dp(18), 0, dp(18), 0)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -189,7 +188,15 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         // Match the floating Appearance control used on the Local Masjid page.
         // It sits above the bottom navigation so it remains accessible without
         // covering the Home / Masjid Finder / Local Masjid actions.
-        val screen = FrameLayout(this)
+        val screen = FrameLayout(this).apply { setBackgroundColor(p.background) }
+        // Apply system-bar insets to the outer frame, not the content column.
+        // This guarantees the complete header starts below the Android status bar
+        // while the bottom navigation remains above the system navigation area.
+        ViewCompat.setOnApplyWindowInsetsListener(screen) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, bars.top + dp(8), 0, bars.bottom)
+            insets
+        }
         screen.addView(root, FrameLayout.LayoutParams(-1,-1))
         val appearanceButton = text("Appearance",11f,Color.WHITE,true).apply {
             gravity = Gravity.CENTER
