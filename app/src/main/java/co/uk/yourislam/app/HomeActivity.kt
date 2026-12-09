@@ -43,6 +43,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
     private lateinit var root: LinearLayout
     private lateinit var countdown: TextView
     private lateinit var nextPrayerName: TextView
+    private lateinit var prayerTimeText: TextView
     private lateinit var locationText: TextView
     private lateinit var methodText: TextView
     private lateinit var statusText: TextView
@@ -87,8 +88,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { finish() }
         })
-        if (hasLocationPermission()) acquireLocation()
-        else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        if (!hasLocationPermission()) permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
     private fun palette() = palettes[themeKey] ?: palettes.getValue("emerald")
@@ -124,7 +124,10 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         hero.addView(text("NEXT PRAYER",11f,p.gold,true).apply { letterSpacing = 0.16f })
         nextPrayerName = text("Finding prayer times…",29f,Color.WHITE,true,Typeface.SERIF).apply { gravity = Gravity.CENTER; setPadding(0,dp(8),0,0) }
         hero.addView(nextPrayerName)
-        countdown = text("--:--:--",34f,Color.WHITE,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.04f; setPadding(0,dp(2),0,dp(4)) }
+        prayerTimeText = text("Prayer time · —:—",17f,Color.WHITE,true).apply { gravity = Gravity.CENTER; setPadding(0,dp(5),0,dp(12)) }
+        hero.addView(prayerTimeText)
+        hero.addView(text("TIME REMAINING",10f,p.gold,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.16f })
+        countdown = text("--:--:--",34f,Color.WHITE,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.04f; setPadding(0,dp(3),0,dp(4)) }
         hero.addView(countdown)
         locationText = text("Finding your location…",12f,Color.rgb(231,224,205),false).apply { gravity = Gravity.CENTER }
         hero.addView(locationText)
@@ -319,7 +322,9 @@ class HomeActivity : AppCompatActivity(), LocationListener {
                 val next=calculateNextPrayer(parsed)
                 runOnUiThread {
                     prayerTimes=parsed; nextPrayerLabel=next.first; nextPrayerAt=next.second
-                    renderPrayerCards(); nextPrayerName.text=nextPrayerLabel; locationText.text=locationLabel
+                    renderPrayerCards(); nextPrayerName.text=nextPrayerLabel
+                    prayerTimeText.text = "Prayer time · " + (nextPrayerAt?.let { SimpleDateFormat("h:mm a", Locale.UK).format(Date(it)) } ?: "—")
+                    locationText.text=locationLabel
                     updateMethodLabel()
                     showStatus("Timings updated · " + SimpleDateFormat("EEE d MMM",Locale.UK).format(Date()))
                     updateCountdown()
@@ -344,7 +349,14 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             }.timeInMillis
             if(candidate>now)return name to candidate
         }
-        return "Fajr" to null
+        val fajr = times["Fajr"] ?: return "Fajr" to null
+        val parts = fajr.split(":")
+        val tomorrowFajr = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return "Fajr" to tomorrowFajr
     }
 
     private fun updateCountdown() {
@@ -376,6 +388,18 @@ class HomeActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
+
+    override fun onResume() {
+        super.onResume()
+        if (prayerTimes.isNotEmpty()) {
+            val next = calculateNextPrayer(prayerTimes)
+            nextPrayerLabel = next.first; nextPrayerAt = next.second
+            if (::nextPrayerName.isInitialized) nextPrayerName.text = nextPrayerLabel
+            if (::prayerTimeText.isInitialized) prayerTimeText.text = "Prayer time · " + (nextPrayerAt?.let { SimpleDateFormat("h:mm a", Locale.UK).format(Date(it)) } ?: "—")
+            if (::countdown.isInitialized) updateCountdown()
+        }
+        if (hasLocationPermission()) acquireLocation()
+    }
 
     override fun onPause() {
         super.onPause(); countdownRunnable?.let { handler.removeCallbacks(it) }
