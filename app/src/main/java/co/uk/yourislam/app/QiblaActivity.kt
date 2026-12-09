@@ -336,7 +336,11 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                 val x=cx+kotlin.math.cos(a).toFloat()*labelRadius
                 val y=cy+kotlin.math.sin(a).toFloat()*labelRadius
                 paint.color=if(i%2==0)0xFFFFE6A0.toInt() else 0xFFE9D5A0.toInt()
+                // Keep lettering upright while its anchor follows the rotating dial.
+                canvas.save()
+                canvas.rotate(heading,x,y)
                 canvas.drawText(cardinal[i],x,y+paint.textSize*.34f,paint)
+                canvas.restore()
             }
 
             // Degree labels remain aligned with the rotating dial.
@@ -348,7 +352,11 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                 val a=Math.toRadians(deg-90.0)
                 val x=cx+kotlin.math.cos(a).toFloat()*degreeRadius
                 val y=cy+kotlin.math.sin(a).toFloat()*degreeRadius
+                // Counter-rotate glyphs so degree labels never appear upside down.
+                canvas.save()
+                canvas.rotate(heading,x,y)
                 canvas.drawText("${deg}°",x,y+paint.textSize*.34f,paint)
+                canvas.restore()
             }
             canvas.restore()
 
