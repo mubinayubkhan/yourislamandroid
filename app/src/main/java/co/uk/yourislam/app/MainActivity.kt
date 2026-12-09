@@ -73,16 +73,30 @@ class MainActivity : AppCompatActivity() {
         }
         frame.addView(errorView, errorParams)
 
-        val homeToolbar = TextView(this).apply {
-            text = "‹  Home                                      Local Masjid"
+        val homeToolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(16), 0)
+            setBackgroundColor(android.graphics.Color.rgb(18, 61, 50))
+        }
+        val homeButton = TextView(this).apply {
+            text = "‹  Home"
             textSize = 16f
             setTextColor(android.graphics.Color.rgb(247, 244, 235))
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(dp(16), 0, dp(12), 0)
-            setBackgroundColor(android.graphics.Color.rgb(18, 61, 50))
             contentDescription = "Return to Home screen"
+            setPadding(dp(4), 0, dp(18), 0)
             setOnClickListener { finish() }
         }
+        val pageTitle = TextView(this).apply {
+            text = "Local Masjid"
+            textSize = 16f
+            setTextColor(android.graphics.Color.rgb(197, 161, 91))
+            gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+        }
+        homeToolbar.addView(homeButton)
+        homeToolbar.addView(pageTitle)
         frame.addView(homeToolbar, FrameLayout.LayoutParams(-1, dp(54), android.view.Gravity.TOP))
 
         // App-owned version chip: stays visible on every website page and
