@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -102,9 +103,14 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             insets
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0,dp(4),0,dp(16)) }
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0,-2,1f) }
+        val brandIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_yourislam)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "YourIslam logo"
+            layoutParams = LinearLayout.LayoutParams(dp(48),dp(48)).apply { marginEnd = dp(12) }
+        }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(0,-2,1f) }
         brand.addView(text("YourIslam",25f,p.gold,true,Typeface.SERIF))
-        brand.addView(text("CONNECT TO YOUR MASJID",10f,p.muted,true).apply { letterSpacing = 0.12f })
         val settings = text("⚙",23f,p.gold,true).apply {
             gravity = Gravity.CENTER
             background = rounded(p.surface,p.line,1,16)
@@ -112,7 +118,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             setOnClickListener { showSettings() }
             layoutParams = LinearLayout.LayoutParams(dp(46),dp(46))
         }
-        header.addView(brand); header.addView(settings); root.addView(header)
+        header.addView(brandIcon); header.addView(brand); header.addView(settings); root.addView(header)
 
         val scroll = ScrollView(this).apply { clipToPadding = false }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0,0,0,dp(18)) }
