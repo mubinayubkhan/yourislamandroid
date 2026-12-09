@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -172,7 +173,46 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         nav.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
         nav.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
         root.addView(nav,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
-        setContentView(root)
+
+        // Match the floating Appearance control used on the Local Masjid page.
+        // It sits above the bottom navigation so it remains accessible without
+        // covering the Home / Masjid Finder / Local Masjid actions.
+        val screen = FrameLayout(this)
+        screen.addView(root, FrameLayout.LayoutParams(-1,-1))
+        val appearanceButton = text("Appearance",11f,if(themeKey=="midnight") Color.rgb(240,242,236) else Color.WHITE,true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(13),dp(9),dp(13),dp(9))
+            background = rounded(p.green,p.gold,1,20)
+            elevation = dp(6).toFloat()
+            contentDescription = "Change app appearance"
+            setOnClickListener { showAppearancePicker() }
+        }
+        screen.addView(appearanceButton,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
+            leftMargin = dp(12)
+            bottomMargin = dp(76)
+        })
+        setContentView(screen)
+    }
+
+    private fun showAppearancePicker() {
+        val labels = arrayOf("Royal Emerald","Midnight Emerald","Classic Light","Desert Sand")
+        val keys = arrayOf("emerald","midnight","classic","desert")
+        val checked = keys.indexOf(themeKey).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Choose appearance")
+            .setSingleChoiceItems(labels,checked) { dialog, which ->
+                themeKey = keys[which]
+                getSharedPreferences("yourislam_home",Context.MODE_PRIVATE)
+                    .edit().putString("appearance",themeKey).apply()
+                val p = palette()
+                window.statusBarColor = p.deep
+                window.navigationBarColor = p.deep
+                buildScreen()
+                if (prayerTimes.isNotEmpty()) updateCountdown()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel",null)
+            .show()
     }
 
     private fun navItem(symbol:String,label:String,selected:Boolean,action:()->Unit):TextView {
