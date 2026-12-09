@@ -257,6 +257,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyNativeAppearance(selected: String) {
+        getSharedPreferences("yourislam_home", MODE_PRIVATE).edit().putString("appearance", selected).apply()
         val key = if (selected == "system") {
             if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES) "midnight" else "emerald"
