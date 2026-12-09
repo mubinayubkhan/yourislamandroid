@@ -211,8 +211,10 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         private val dial:Bitmap = BitmapFactory.decodeResource(resources,R.drawable.compass_bg)
         private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private var relativeQibla=0f
+        private var heading=0f
         private fun px(v:Float)=v*resources.displayMetrics.density
-        fun setDirections(qibla:Float,heading:Float) {
+        fun setDirections(qibla:Float,deviceHeading:Float) {
+            heading=((deviceHeading%360f)+360f)%360f
             relativeQibla=((qibla-heading)%360f+360f)%360f
             invalidate()
         }
@@ -220,42 +222,93 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             super.onDraw(canvas)
             val side=minOf(width,height).toFloat()
             if(side<=0f)return
-            val left=(width-side)/2f; val top=(height-side)/2f
+            val left=(width-side)/2f
+            val top=(height-side)/2f
             val dst=android.graphics.RectF(left,top,left+side,top+side)
+            val cx=dst.centerX()
+            val cy=dst.centerY()
+
+            // Artwork, scale and labels rotate together with the handset.
+            canvas.save()
+            canvas.rotate(-heading,cx,cy)
             canvas.drawBitmap(dial,null,dst,paint)
-            val cx=dst.centerX(); val cy=dst.centerY()
+
+            val cardinal=arrayOf("N","NE","E","SE","S","SW","W","NW")
+            val labelRadius=side*.285f
+            paint.shader=null
+            paint.style=Paint.Style.FILL
+            paint.textAlign=Paint.Align.CENTER
+            paint.typeface=Typeface.create("serif",Typeface.BOLD)
+            paint.textSize=side*.033f
+            for(i in cardinal.indices) {
+                val a=Math.toRadians(i*45.0-90.0)
+                val x=cx+kotlin.math.cos(a).toFloat()*labelRadius
+                val y=cy+kotlin.math.sin(a).toFloat()*labelRadius
+                paint.color=if(i%2==0)0xFFFFE6A0.toInt() else 0xFFE9D5A0.toInt()
+                canvas.drawText(cardinal[i],x,y+paint.textSize*.34f,paint)
+            }
+
+            // Degree labels remain aligned with the rotating dial.
+            paint.textSize=side*.022f
+            paint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
+            paint.color=0xFFF4EBDD.toInt()
+            val degreeRadius=side*.405f
+            for(deg in 0 until 360 step 30) {
+                val a=Math.toRadians(deg-90.0)
+                val x=cx+kotlin.math.cos(a).toFloat()*degreeRadius
+                val y=cy+kotlin.math.sin(a).toFloat()*degreeRadius
+                canvas.drawText("${deg}°",x,y+paint.textSize*.34f,paint)
+            }
+            canvas.restore()
+
+            // One prominent gold Qibla pointer; no opposing green needle.
             val angle=Math.toRadians(relativeQibla.toDouble()-90.0)
-            val ux=kotlin.math.cos(angle).toFloat(); val uy=kotlin.math.sin(angle).toFloat()
-            val pxv=-uy; val pyv=ux
-            val tipDistance=side*.285f; val tailDistance=side*.205f
-            val halfWidth=side*.009f
-            val tipX=cx+ux*tipDistance; val tipY=cy+uy*tipDistance
-            val tailX=cx-ux*tailDistance; val tailY=cy-uy*tailDistance
-            val pointer=android.graphics.Path().apply {
+            val ux=kotlin.math.cos(angle).toFloat()
+            val uy=kotlin.math.sin(angle).toFloat()
+            val pxv=-uy
+            val pyv=ux
+            val tipDistance=side*.315f
+            val tailDistance=side*.105f
+            val halfWidth=side*.022f
+            val tipX=cx+ux*tipDistance
+            val tipY=cy+uy*tipDistance
+            val tailX=cx-ux*tailDistance
+            val tailY=cy-uy*tailDistance
+            val needle=android.graphics.Path().apply {
                 moveTo(tipX,tipY)
-                lineTo(cx+pxv*halfWidth,cy+pyv*halfWidth)
-                lineTo(tailX,tailY)
-                lineTo(cx-pxv*halfWidth,cy-pyv*halfWidth)
+                lineTo(cx+ux*side*.17f+pxv*halfWidth,cy+uy*side*.17f+pyv*halfWidth)
+                lineTo(tailX+pxv*halfWidth*.42f,tailY+pyv*halfWidth*.42f)
+                lineTo(tailX-pxv*halfWidth*.42f,tailY-pyv*halfWidth*.42f)
+                lineTo(cx+ux*side*.17f-pxv*halfWidth,cy+uy*side*.17f-pyv*halfWidth)
                 close()
             }
             paint.style=Paint.Style.FILL
-            paint.shader=android.graphics.LinearGradient(cx,cy,tipX,tipY,intArrayOf(0xFFFFE9A8.toInt(),0xFFD6B66F.toInt(),0xFF9B7134.toInt()),null,android.graphics.Shader.TileMode.CLAMP)
-            paint.setShadowLayer(px(3f),0f,px(1.5f),0x99000000.toInt())
-            canvas.drawPath(pointer,paint)
-            paint.clearShadowLayer(); paint.shader=null
-            val tail=android.graphics.Path().apply {
-                moveTo(tailX,tailY)
-                lineTo(cx+pxv*halfWidth*.78f,cy+pyv*halfWidth*.78f)
-                lineTo(cx-pxv*halfWidth*.78f,cy-pyv*halfWidth*.78f)
-                close()
-            }
-            paint.color=0xFF0B4938.toInt(); canvas.drawPath(tail,paint)
-            val hub=side*.034f
-            paint.color=0xFF092D23.toInt(); canvas.drawCircle(cx,cy,hub,paint)
-            paint.style=Paint.Style.STROKE; paint.strokeWidth=px(2.2f)
-            paint.color=0xFFE0BD72.toInt(); canvas.drawCircle(cx,cy,hub,paint)
-            paint.style=Paint.Style.FILL; paint.color=0xFFFFE7A0.toInt()
-            canvas.drawCircle(cx,cy,hub*.22f,paint)
+            paint.shader=android.graphics.LinearGradient(cx,cy,tipX,tipY,
+                intArrayOf(0xFFFFF0BE.toInt(),0xFFE5BD65.toInt(),0xFFB47A2E.toInt()),
+                null,android.graphics.Shader.TileMode.CLAMP)
+            paint.setShadowLayer(px(4f),0f,px(2f),0xAA000000.toInt())
+            canvas.drawPath(needle,paint)
+            paint.clearShadowLayer()
+            paint.shader=null
+
+            paint.style=Paint.Style.STROKE
+            paint.strokeWidth=side*.0035f
+            paint.strokeCap=Paint.Cap.ROUND
+            paint.color=0xFFFFF1C5.toInt()
+            canvas.drawLine(cx+ux*side*.015f,cy+uy*side*.015f,
+                cx+ux*side*.245f,cy+uy*side*.245f,paint)
+
+            val hub=side*.031f
+            paint.style=Paint.Style.FILL
+            paint.color=0xFF082B21.toInt()
+            canvas.drawCircle(cx,cy,hub,paint)
+            paint.style=Paint.Style.STROKE
+            paint.strokeWidth=side*.0045f
+            paint.color=0xFFE5BD65.toInt()
+            canvas.drawCircle(cx,cy,hub,paint)
+            paint.style=Paint.Style.FILL
+            paint.color=0xFFFFE7A0.toInt()
+            canvas.drawCircle(cx,cy,hub*.24f,paint)
         }
     }
 }
