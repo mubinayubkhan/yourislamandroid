@@ -52,6 +52,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private lateinit var turnText: TextView
     private lateinit var locationText: TextView
     private lateinit var distanceText: TextView
+    private lateinit var panelBearingText: TextView
     private lateinit var calibrationText: TextView
     private var qiblaBearing: Float? = null
     private var currentAzimuth = 0f
@@ -129,8 +130,8 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         val metrics=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
         val directionCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(8),dp(7),dp(5),dp(7)); background=round(p.bg,p.line) }
         directionCard.addView(label("◉  Qibla Direction",11f,p.muted,true))
-        bearingText=label("Calculating…",18f,p.ink,true)
-        directionCard.addView(bearingText)
+        panelBearingText=label("Calculating…",18f,p.ink,true)
+        directionCard.addView(panelBearingText)
         val distanceCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(8),dp(7),dp(5),dp(7)); background=round(p.bg,p.line) }
         distanceCard.addView(label("▣  Distance to Kaaba",11f,p.muted,true))
         distanceText=label("Calculating…",18f,p.ink,true)
@@ -201,7 +202,9 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                 val bearing=json.getJSONObject("data").getDouble("direction").toFloat()
                 runOnUiThread {
                     qiblaBearing=bearing
-                    bearingText.text=String.format(Locale.UK,"%.0f°  ·  %s",bearing,compassPoint(bearing))
+                    bearingText.text=String.format(Locale.UK,"%.1f°  ·  %s",bearing,compassPoint(bearing))
+                    panelBearingText.text=String.format(Locale.UK,"%.1f°  %s",bearing,compassPoint(bearing))
+                    updateDistance(location)
                     compass.setDirections(bearing,currentAzimuth)
                     updateTurnInstruction()
                     status.text="Qibla direction found · Keep the phone flat for best results"
@@ -211,6 +214,24 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         }
     }
 
+    private fun updateDistance(location:Location) {
+        val result=FloatArray(1)
+        Location.distanceBetween(location.latitude,location.longitude,21.4225,39.8262,result)
+        val km=result[0]/1000.0
+        distanceText.text=if(km>=1000) String.format(Locale.UK,"%,.0f km",km) else String.format(Locale.UK,"%,.1f km",km)
+    }
+
+    private fun showCalibrationGuide() {
+        AlertDialog.Builder(this)
+            .setTitle("Recalibrate compass")
+            .setMessage("Android does not let apps directly reset the phone magnetic sensor. Improve accuracy by moving your phone slowly in a figure-eight several times, keeping it away from magnetic cases, speakers and metal objects, then holding it flat and rotating slowly. YourIslam will continue reading the sensor.")
+            .setPositiveButton("Start calibration") { _,_ ->
+                calibrationText.text="◎  Move your phone in a figure-eight…"
+                status.text="Move your phone slowly in a figure-eight to improve compass accuracy."
+            }
+            .setNegativeButton("Cancel",null)
+            .show()
+    }
     private fun updateTurnInstruction() {
         val target=qiblaBearing ?: return
         val difference=((target-currentAzimuth+540f)%360f)-180f
@@ -252,7 +273,13 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     }
 
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int) {
-        if(accuracy==SensorManager.SENSOR_STATUS_UNRELIABLE)status.text="Compass accuracy is low. Move your phone in a figure-eight to calibrate."
+        if(!::calibrationText.isInitialized)return
+        when(accuracy) {
+            SensorManager.SENSOR_STATUS_UNRELIABLE -> { calibrationText.text="⚠  Compass accuracy is low"; status.text="Move your phone in a figure-eight to improve accuracy." }
+            SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> calibrationText.text="✓  Compass accuracy: High"
+            SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> calibrationText.text="◎  Compass accuracy: Medium"
+            SensorManager.SENSOR_STATUS_ACCURACY_LOW -> calibrationText.text="⚠  Compass accuracy: Low"
+        }
     }
 
     override fun onResume() {
