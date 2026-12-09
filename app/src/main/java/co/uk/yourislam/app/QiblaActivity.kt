@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.MediaPlayer
 import android.graphics.Canvas
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -56,6 +57,10 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private lateinit var distanceText: TextView
     private lateinit var panelBearingText: TextView
     private lateinit var calibrationText: TextView
+    private lateinit var soundToggle: TextView
+    private var confirmationPlayer: MediaPlayer? = null
+    private var soundEnabled = true
+    private var alignmentArmed = false
     private var qiblaBearing: Float? = null
     private var currentAzimuth = 0f
     private var themeKey = "midnight"
@@ -80,6 +85,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         themeKey = getSharedPreferences("yourislam_home", Context.MODE_PRIVATE).getString("appearance","midnight") ?: "midnight"
         if (!themes.containsKey(themeKey)) themeKey = "midnight"
+        soundEnabled = getSharedPreferences("yourislam_qibla",Context.MODE_PRIVATE).getBoolean("confirmation_sound_enabled",true)
         WindowCompat.setDecorFitsSystemWindows(window,false)
         buildPage()
         if (hasLocationPermission()) startLocation() else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -147,6 +153,14 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         calibrationText=label("◎  Compass calibration",11f,p.muted).apply { setPadding(dp(2),dp(3),0,dp(2)) }
         infoPanel.addView(calibrationText)
         body.addView(infoPanel)
+        soundToggle=label("",12f,p.gold,true).apply {
+            gravity=Gravity.CENTER
+            setPadding(dp(16),dp(9),dp(16),dp(9))
+            background=round(p.surface,p.gold)
+            setOnClickListener { toggleConfirmationSound() }
+        }
+        body.addView(soundToggle,LinearLayout.LayoutParams(-2,dp(40)).apply { topMargin=dp(8); bottomMargin=dp(3) })
+        updateSoundToggle()
         status=label("Waiting for location and compass…",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(5),dp(8),dp(5)) }
         body.addView(status)
         val tip=label("Hold your phone flat and turn until the golden Kaaba marker reaches the top.",12f,p.muted).apply { gravity=Gravity.CENTER; setPadding(dp(8),dp(4),dp(8),0) }
@@ -216,10 +230,13 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         val target=qiblaBearing ?: return
         val delta=((target-currentAzimuth+540f)%360f)-180f
         val absolute=kotlin.math.abs(delta)
-        if(!qiblaAligned && absolute<=3f) {
+        if(absolute>=8f) alignmentArmed=true
+        if(!qiblaAligned && absolute<=3f && alignmentArmed) {
             qiblaAligned=true
+            alignmentArmed=false
             compass.setAligned(true)
             giveAlignmentHaptic()
+            playConfirmationSound()
             status.text="✓  Qibla aligned"
             status.setTextColor(c().gold)
             turnText.setTextColor(c().gold)
@@ -228,6 +245,43 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             compass.setAligned(false)
             status.text="Qibla direction found · Keep the phone flat for best results"
             status.setTextColor(c().muted)
+        }
+    }
+
+
+    private fun updateSoundToggle() {
+        if(!::soundToggle.isInitialized)return
+        soundToggle.text=if(soundEnabled) "♫  Qibla confirmation sound  ·  ON" else "♫  Qibla confirmation sound  ·  OFF"
+        soundToggle.alpha=if(soundEnabled) 1f else .72f
+        soundToggle.contentDescription=if(soundEnabled) "Turn Qibla confirmation sound off" else "Turn Qibla confirmation sound on"
+    }
+
+    private fun toggleConfirmationSound() {
+        soundEnabled=!soundEnabled
+        getSharedPreferences("yourislam_qibla",Context.MODE_PRIVATE).edit()
+            .putBoolean("confirmation_sound_enabled",soundEnabled).apply()
+        if(!soundEnabled) {
+            try { confirmationPlayer?.stop() } catch (_:Exception) { }
+            confirmationPlayer?.release()
+            confirmationPlayer=null
+        }
+        updateSoundToggle()
+    }
+
+    private fun playConfirmationSound() {
+        if(!soundEnabled)return
+        try {
+            confirmationPlayer?.release()
+            confirmationPlayer=MediaPlayer.create(this,R.raw.qibla_adhan)?.apply {
+                setOnCompletionListener { player ->
+                    player.release()
+                    if(confirmationPlayer===player) confirmationPlayer=null
+                }
+                start()
+            }
+        } catch (_:Exception) {
+            confirmationPlayer?.release()
+            confirmationPlayer=null
         }
     }
 
@@ -307,7 +361,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         if(::locationManager.isInitialized)try { locationManager.removeUpdates(this) } catch (_:Exception) { }
         super.onPause()
     }
-    override fun onDestroy() { executor.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { confirmationPlayer?.release(); confirmationPlayer=null; executor.shutdownNow(); super.onDestroy() }
 
     private class QiblaCompassView(context:Context):View(context) {
         private val dial:Bitmap = BitmapFactory.decodeResource(resources,R.drawable.compass_bg)
