@@ -153,7 +153,7 @@ class MainActivity : AppCompatActivity() {
             setMargins(dp(12), dp(8), dp(8), dp(12))
         }
         frame.addView(appearanceLabel, appearanceParams)
-        applyNativeAppearance("emerald")
+        applyNativeAppearance(getSharedPreferences("yourislam_home", MODE_PRIVATE).getString("appearance", "emerald") ?: "emerald")
 
         swipe.addView(frame)
         setContentView(swipe)
