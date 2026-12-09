@@ -28,10 +28,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appFrame: FrameLayout
     private lateinit var versionLabel: TextView
     private lateinit var appearanceLabel: TextView
-    private var splashView: ImageView? = null
-    private var splashStartedAt = 0L
-    private var initialPageLoaded = false
-    private val splashHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val homeUrl = "https://www.yourislam.co.uk/"
     private val allowedHosts = setOf("www.yourislam.co.uk", "yourislam.co.uk")
 
@@ -67,13 +63,27 @@ class MainActivity : AppCompatActivity() {
         }
         frame.setBackgroundColor(android.graphics.Color.rgb(247, 244, 235))
         val webViewParams = FrameLayout.LayoutParams(-1, -1).apply {
+            topMargin = dp(54)
             bottomMargin = dp(48) // reserve a footer strip for the app version chip
         }
         frame.addView(webView, webViewParams)
         val errorParams = FrameLayout.LayoutParams(-1, -1).apply {
+            topMargin = dp(54)
             bottomMargin = dp(48)
         }
         frame.addView(errorView, errorParams)
+
+        val homeToolbar = TextView(this).apply {
+            text = "‹  Home                                      Local Masjid"
+            textSize = 16f
+            setTextColor(android.graphics.Color.rgb(247, 244, 235))
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(12), 0)
+            setBackgroundColor(android.graphics.Color.rgb(18, 61, 50))
+            contentDescription = "Return to Home screen"
+            setOnClickListener { finish() }
+        }
+        frame.addView(homeToolbar, FrameLayout.LayoutParams(-1, dp(54), android.view.Gravity.TOP))
 
         // App-owned version chip: stays visible on every website page and
         // reads the versionName from Gradle, so it updates automatically.
@@ -131,20 +141,6 @@ class MainActivity : AppCompatActivity() {
         frame.addView(appearanceLabel, appearanceParams)
         applyNativeAppearance("emerald")
 
-        // Native Royal Emerald launch experience. It sits above the WebView
-        // only during the first load and never changes website navigation.
-        if (savedInstanceState == null) {
-            splashStartedAt = android.os.SystemClock.elapsedRealtime()
-            splashView = ImageView(this).apply {
-                setImageResource(R.drawable.yourislam_splash)
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                contentDescription = "YourIslam — Connect to your Masjid"
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            }
-            frame.addView(splashView, FrameLayout.LayoutParams(-1, -1))
-            appearanceLabel.visibility = View.GONE
-        }
-
         swipe.addView(frame)
         setContentView(swipe)
 
@@ -192,8 +188,6 @@ class MainActivity : AppCompatActivity() {
                 errorView.visibility = View.GONE
             }
             override fun onPageFinished(view: WebView, url: String) {
-                initialPageLoaded = true
-                dismissSplashWhenReady()
                 swipe.isRefreshing = false
                 errorView.visibility = View.GONE
                 hideAdminLinks()
@@ -204,16 +198,12 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
-                    initialPageLoaded = true
-                    dismissSplashWhenReady()
                     swipe.isRefreshing = false
                     errorView.visibility = View.VISIBLE
                 }
             }
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                 if (request.isForMainFrame && response.statusCode >= 500) {
-                    initialPageLoaded = true
-                    dismissSplashWhenReady()
                     swipe.isRefreshing = false
                     errorView.visibility = View.VISIBLE
                 }
@@ -291,20 +281,6 @@ class MainActivity : AppCompatActivity() {
                 setStroke(dp(1), gold)
             }
         }
-    }
-
-    private fun dismissSplashWhenReady() {
-        val splash = splashView ?: return
-        val minimumDuration = 4000L
-        val elapsed = android.os.SystemClock.elapsedRealtime() - splashStartedAt
-        val remaining = (minimumDuration - elapsed).coerceAtLeast(0L)
-        splashHandler.postDelayed({
-            splash.animate().alpha(0f).setDuration(420L).withEndAction {
-                (splash.parent as? android.view.ViewGroup)?.removeView(splash)
-                if (splashView === splash) splashView = null
-                appearanceLabel.visibility = View.VISIBLE
-            }.start()
-        }, remaining)
     }
 
     private fun dp(value: Int): Int =
@@ -1549,7 +1525,6 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
     override fun onDestroy() {
-        splashHandler.removeCallbacksAndMessages(null)
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()
