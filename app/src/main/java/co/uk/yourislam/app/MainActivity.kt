@@ -205,8 +205,19 @@ class MainActivity : AppCompatActivity() {
                 swipe.isRefreshing = false
                 errorView.visibility = View.GONE
                 hideAdminLinks()
-                webView.evaluateJavascript("(function(){try{return localStorage.getItem('yi-appearance')||'emerald';}catch(e){return 'emerald';}})()") { raw ->
-                    applyNativeAppearance(raw?.trim('"') ?: "emerald")
+                val savedAppearance = getSharedPreferences("yourislam_home", MODE_PRIVATE)
+                    .getString("appearance", null)
+                if (savedAppearance != null) {
+                    applyNativeAppearance(savedAppearance)
+                    val key = savedAppearance.replace("'", "")
+                    webView.evaluateJavascript(
+                        "(function(){try{localStorage.setItem('yi-appearance','$key');var s=document.getElementById('yi-appearance-select');if(s){s.value='$key';s.dispatchEvent(new Event('change'));}}catch(e){}})()",
+                        null
+                    )
+                } else {
+                    webView.evaluateJavascript("(function(){try{return localStorage.getItem('yi-appearance')||'emerald';}catch(e){return 'emerald';}})()") { raw ->
+                        applyNativeAppearance(raw?.trim('"') ?: "emerald")
+                    }
                 }
                 CookieManager.getInstance().flush()
             }
