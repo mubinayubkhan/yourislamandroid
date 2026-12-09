@@ -28,7 +28,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -57,7 +59,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
     private var nextPrayerLabel = "—"
     private var selectedMethod = "auto"
     private var asrSchool = 0
-    private var themeKey = "emerald"
+    private var themeKey = "midnight"
     private var countdownRunnable: Runnable? = null
     @Volatile private var isLoading = false
 
@@ -82,10 +84,10 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         val prefs = getSharedPreferences("yourislam_home", Context.MODE_PRIVATE)
         selectedMethod = prefs.getString("calculation_method", "auto") ?: "auto"
         asrSchool = prefs.getInt("asr_school", 0)
-        themeKey = prefs.getString("appearance", "emerald") ?: "emerald"
-        if (!palettes.containsKey(themeKey)) themeKey = "emerald"
-        window.statusBarColor = palette().deep
-        window.navigationBarColor = palette().deep
+        themeKey = prefs.getString("appearance", "midnight") ?: "midnight"
+        if (!palettes.containsKey(themeKey)) themeKey = "midnight"
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        applySystemBars()
         buildScreen()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { finish() }
@@ -93,10 +95,20 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         if (!hasLocationPermission()) permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
-    private fun palette() = palettes[themeKey] ?: palettes.getValue("emerald")
+    private fun palette() = palettes[themeKey] ?: palettes.getValue("midnight")
+
+    private fun applySystemBars() {
+        val p = palette()
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = p.deep
+        val bars = WindowInsetsControllerCompat(window, window.decorView)
+        bars.isAppearanceLightStatusBars = themeKey == "emerald" || themeKey == "classic" || themeKey == "desert"
+        bars.isAppearanceLightNavigationBars = false
+    }
 
     private fun buildScreen() {
         val p = palette()
+        applySystemBars()
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(p.background) }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -179,7 +191,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         // covering the Home / Masjid Finder / Local Masjid actions.
         val screen = FrameLayout(this)
         screen.addView(root, FrameLayout.LayoutParams(-1,-1))
-        val appearanceButton = text("Appearance",11f,if(themeKey=="midnight") Color.rgb(240,242,236) else Color.WHITE,true).apply {
+        val appearanceButton = text("Appearance",11f,Color.WHITE,true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(13),dp(9),dp(13),dp(9))
             background = rounded(p.green,p.gold,1,20)
@@ -204,9 +216,6 @@ class HomeActivity : AppCompatActivity(), LocationListener {
                 themeKey = keys[which]
                 getSharedPreferences("yourislam_home",Context.MODE_PRIVATE)
                     .edit().putString("appearance",themeKey).apply()
-                val p = palette()
-                window.statusBarColor = p.deep
-                window.navigationBarColor = p.deep
                 buildScreen()
                 if (prayerTimes.isNotEmpty()) updateCountdown()
                 dialog.dismiss()
