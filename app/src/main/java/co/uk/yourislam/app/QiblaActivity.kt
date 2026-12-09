@@ -16,6 +16,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.GeomagneticField
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -63,6 +64,11 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private var alignmentArmed = false
     private var qiblaBearing: Float? = null
     private var currentAzimuth = 0f
+    private var smoothedAzimuth: Float? = null
+    private var headingReady = false
+    private var magneticDeclination = 0f
+    private var locationUpdatesActive = false
+    private var lastQiblaRequestLocation: Location? = null
     private var themeKey = "midnight"
     private var lastLocation: Location? = null
     private var qiblaAligned = false
@@ -88,7 +94,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         soundEnabled = getSharedPreferences("yourislam_qibla",Context.MODE_PRIVATE).getBoolean("confirmation_sound_enabled",true)
         WindowCompat.setDecorFitsSystemWindows(window,false)
         buildPage()
-        if (hasLocationPermission()) startLocation() else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
     private fun c() = themes[themeKey] ?: themes.getValue("midnight")
@@ -176,18 +181,23 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
 
     @SuppressLint("MissingPermission")
     private fun startLocation() {
-        if(!hasLocationPermission()) return
+        if(!hasLocationPermission() || locationUpdatesActive) return
         try {
             val providers=locationManager.getProviders(true).filter { it==LocationManager.GPS_PROVIDER||it==LocationManager.NETWORK_PROVIDER }
             val cached=providers.mapNotNull { locationManager.getLastKnownLocation(it) }.maxByOrNull { it.time }
             if(cached!=null) onLocationChanged(cached)
             providers.forEach { locationManager.requestLocationUpdates(it,1500L,20f,this) }
+            locationUpdatesActive = true
             if(cached==null) status.text="Waiting for a GPS location fix…"
         } catch (_:Exception) { status.text="Unable to access your location. Check location settings." }
     }
 
     override fun onLocationChanged(location:Location) {
         lastLocation=location
+        magneticDeclination = GeomagneticField(location.latitude.toFloat(), location.longitude.toFloat(), location.altitude.toFloat(), System.currentTimeMillis()).declination
+        val previousRequest = lastQiblaRequestLocation
+        if (qiblaBearing != null && previousRequest != null && previousRequest.distanceTo(location) < 100f) { updateDistance(location); return }
+        lastQiblaRequestLocation = Location(location)
         locationText.text=try {
             @Suppress("DEPRECATION")
             val a=android.location.Geocoder(this,Locale.getDefault()).getFromLocation(location.latitude,location.longitude,1)?.firstOrNull()
@@ -209,9 +219,14 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                     bearingText.text=String.format(Locale.UK,"%.1f°  ·  %s",bearing,compassPoint(bearing))
                     panelBearingText.text=String.format(Locale.UK,"%.1f°  %s",bearing,compassPoint(bearing))
                     updateDistance(location)
-                    compass.setDirections(bearing,currentAzimuth)
-                    updateTurnInstruction()
-                    updateAlignmentState()
+                    if(headingReady) {
+                        compass.setDirections(bearing,currentAzimuth)
+                        updateTurnInstruction()
+                        updateAlignmentState()
+                    } else {
+                        compass.setHeadingReady(false)
+                        turnText.text = "Calibrating compass…"
+                    }
                     if(!qiblaAligned) status.text="Qibla direction found · Keep the phone flat for best results"
                 }
             } catch (_:Exception) { runOnUiThread { status.text="Couldn't calculate Qibla. Check your connection and try again." } }
@@ -318,6 +333,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
 
     override fun onSensorChanged(event:SensorEvent) {
         if(event.sensor.type!=Sensor.TYPE_ROTATION_VECTOR)return
+        if(event.accuracy==SensorManager.SENSOR_STATUS_UNRELIABLE)return
         val matrix=FloatArray(9)
         SensorManager.getRotationMatrixFromVector(matrix,event.values)
         val adjusted=FloatArray(9)
@@ -332,8 +348,17 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         SensorManager.remapCoordinateSystem(matrix,axis.first,axis.second,adjusted)
         val orientation=FloatArray(3)
         SensorManager.getOrientation(adjusted,orientation)
-        currentAzimuth=(Math.toDegrees(orientation[0].toDouble()).toFloat()+360f)%360f
+        val magneticAzimuth=(Math.toDegrees(orientation[0].toDouble()).toFloat()+360f)%360f
+        val trueAzimuth=(magneticAzimuth+magneticDeclination+360f)%360f
+        val previous=smoothedAzimuth
+        smoothedAzimuth=if(previous==null) trueAzimuth else {
+            val delta=((trueAzimuth-previous+540f)%360f)-180f
+            (previous+delta*0.20f+360f)%360f
+        }
+        currentAzimuth=smoothedAzimuth!!
+        headingReady=true
         if(qiblaBearing!=null) {
+            compass.setHeadingReady(true)
             compass.setDirections(qiblaBearing!!,currentAzimuth)
             updateTurnInstruction()
             updateAlignmentState()
@@ -352,12 +377,18 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
 
     override fun onResume() {
         super.onResume()
+        headingReady=false
+        smoothedAzimuth=null
+        compass.setHeadingReady(false)
         sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let { sensorManager.registerListener(this,it,SensorManager.SENSOR_DELAY_UI) }
         if(hasLocationPermission()&&::locationManager.isInitialized)startLocation()
         else if(!hasLocationPermission()&&::status.isInitialized)permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     override fun onPause() {
         sensorManager.unregisterListener(this)
+        headingReady=false
+        smoothedAzimuth=null
+        locationUpdatesActive=false
         if(::locationManager.isInitialized)try { locationManager.removeUpdates(this) } catch (_:Exception) { }
         super.onPause()
     }
@@ -370,6 +401,8 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         private var relativeQibla=0f
         private var qiblaBearing=0f
         private var heading=0f
+        private var headingReady=false
+        fun setHeadingReady(ready:Boolean) { headingReady=ready; invalidate() }
         private fun px(v:Float)=v*resources.displayMetrics.density
         fun setAligned(aligned:Boolean) { invalidate() }
         fun setDirections(qibla:Float,deviceHeading:Float) {
@@ -428,6 +461,8 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                 canvas.restore()
             }
             canvas.restore()
+
+            if(!headingReady) return
 
             // Upright Kaaba marker travels around the dial to show the Qibla bearing.
             val markerAngle=Math.toRadians(relativeQibla.toDouble()-90.0)
