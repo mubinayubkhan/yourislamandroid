@@ -52,6 +52,19 @@ class HomeActivity : AppCompatActivity(), LocationListener {
     private lateinit var methodText: TextView
     private lateinit var statusText: TextView
     private lateinit var prayerGrid: LinearLayout
+    private lateinit var screen: FrameLayout
+    private lateinit var headerView: LinearLayout
+    private lateinit var heroView: LinearLayout
+    private lateinit var navView: LinearLayout
+    private lateinit var brandTitle: TextView
+    private lateinit var brandSubtitle: TextView
+    private lateinit var settingsButton: TextView
+    private lateinit var sectionTitle: TextView
+    private lateinit var refreshButton: TextView
+    private lateinit var calculatedHint: TextView
+    private lateinit var disclaimerText: TextView
+    private lateinit var appearanceButton: TextView
+    private val navItems = mutableListOf<TextView>()
     private var latestLocation: Location? = null
     private var locationLabel = "Your location"
     private var prayerTimes = linkedMapOf<String, String>()
@@ -114,7 +127,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             setBackgroundColor(p.background)
             setPadding(dp(18), 0, dp(18), 0)
         }
-        val header = LinearLayout(this).apply {
+        headerView = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16),dp(8),dp(16),dp(8))
             background = rounded(p.deep,p.deep,0,0)
@@ -135,65 +148,72 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             layoutParams = LinearLayout.LayoutParams(dp(50),dp(50)).apply { marginEnd = dp(12) }
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(0,-2,1f) }
-        brand.addView(text("Your Islam",21f,Color.WHITE,true))
-        brand.addView(text("Connect to your Masjid",13f,Color.rgb(218,231,224),false).apply { setPadding(0,dp(1),0,0) })
-        val settings = text("⚙",23f,p.gold,true).apply {
+        brandTitle = text("Your Islam",21f,Color.WHITE,true)
+        brandSubtitle = text("Connect to your Masjid",13f,Color.rgb(218,231,224),false).apply { setPadding(0,dp(1),0,0) }
+        brand.addView(brandTitle)
+        brand.addView(brandSubtitle)
+        settingsButton = text("⚙",23f,p.gold,true).apply {
             gravity = Gravity.CENTER
             background = rounded(p.deep,p.gold,1,14)
             contentDescription = "Home screen settings"
             setOnClickListener { showSettings() }
             layoutParams = LinearLayout.LayoutParams(dp(42),dp(42))
         }
-        header.addView(brandIcon); header.addView(brand); header.addView(settings); root.addView(header)
+        headerView.addView(brandIcon); headerView.addView(brand); headerView.addView(settingsButton); root.addView(headerView)
 
         val scroll = ScrollView(this).apply { clipToPadding = false }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0,0,0,dp(18)) }
         scroll.addView(content)
-        val hero = LinearLayout(this).apply {
+        heroView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(20),dp(22),dp(20),dp(22)); background = rounded(p.deep,p.gold,1,22)
         }
-        hero.addView(text("NEXT PRAYER",11f,p.gold,true).apply { letterSpacing = 0.16f })
+        heroView.addView(text("NEXT PRAYER",11f,p.gold,true).apply { letterSpacing = 0.16f })
         nextPrayerName = text("Finding prayer times…",29f,Color.WHITE,true,Typeface.SERIF).apply { gravity = Gravity.CENTER; setPadding(0,dp(8),0,0) }
-        hero.addView(nextPrayerName)
+        heroView.addView(nextPrayerName)
         prayerTimeText = text("Prayer time · —:—",17f,Color.WHITE,true).apply { gravity = Gravity.CENTER; setPadding(0,dp(5),0,dp(12)) }
-        hero.addView(prayerTimeText)
-        hero.addView(text("TIME REMAINING",10f,p.gold,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.16f })
+        heroView.addView(prayerTimeText)
+        heroView.addView(text("TIME REMAINING",10f,p.gold,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.16f })
         countdown = text("--:--:--",34f,Color.WHITE,true).apply { gravity = Gravity.CENTER; letterSpacing = 0.04f; setPadding(0,dp(3),0,dp(4)) }
-        hero.addView(countdown)
+        heroView.addView(countdown)
         locationText = text("Finding your location…",12f,Color.rgb(231,224,205),false).apply { gravity = Gravity.CENTER }
-        hero.addView(locationText)
-        content.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(16) })
+        heroView.addView(locationText)
+        content.addView(heroView,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(16) })
 
         val section = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        section.addView(text("Today's prayer times",19f,p.gold,true,Typeface.SERIF),LinearLayout.LayoutParams(0,-2,1f))
-        section.addView(text("Refresh",12f,p.green,true).apply {
+        sectionTitle = text("Today's prayer times",19f,p.gold,true,Typeface.SERIF)
+        section.addView(sectionTitle,LinearLayout.LayoutParams(0,-2,1f))
+        refreshButton = text("Refresh",12f,p.green,true).apply {
             setPadding(dp(10),dp(7),dp(10),dp(7)); background = rounded(p.soft,p.line,1,14)
             setOnClickListener { latestLocation?.let { fetchPrayerTimes(it,true) } ?: showLocationChoice() }
-        })
+        }
+        section.addView(refreshButton)
         content.addView(section)
-        content.addView(text("Calculated local times · Sunrise is shown for reference",11f,p.muted,false).apply { setPadding(0,dp(3),0,dp(10)) })
+        calculatedHint = text("Calculated local times · Sunrise is shown for reference",11f,p.muted,false).apply { setPadding(0,dp(3),0,dp(10)) }
+        content.addView(calculatedHint)
         prayerGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(prayerGrid)
         renderPrayerCards()
         methodText = text("",11f,p.muted,false).apply { setPadding(dp(2),dp(12),dp(2),dp(2)) }
         content.addView(methodText)
-        content.addView(text("Prayer times are calculated and may differ from your local mosque's Jamaat timetable.",11f,p.muted,false).apply { setPadding(dp(2),dp(4),dp(2),dp(12)) })
+        disclaimerText = text("Prayer times are calculated and may differ from your local mosque's Jamaat timetable.",11f,p.muted,false).apply { setPadding(dp(2),dp(4),dp(2),dp(12)) }
+        content.addView(disclaimerText)
         statusText = text("Getting things ready…",11f,p.muted,false).apply { setPadding(dp(2),dp(2),dp(2),dp(10)) }
         content.addView(statusText)
         updateMethodLabel()
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
 
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0,dp(10),0,dp(6)); background = rounded(p.deep,p.gold,1,18) }
-        nav.addView(navItem("⌂","Home",true) {})
-        nav.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
-        nav.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
-        root.addView(nav,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
+        navItems.clear()
+        navView = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0,dp(10),0,dp(6)); background = rounded(p.deep,p.gold,1,18) }
+        navView.addView(navItem("⌂","Home",true) {})
+        navView.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
+        navView.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
+        root.addView(navView,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
 
         // Match the floating Appearance control used on the Local Masjid page.
         // It sits above the bottom navigation so it remains accessible without
         // covering the Home / Masjid Finder / Local Masjid actions.
-        val screen = FrameLayout(this).apply { setBackgroundColor(p.background) }
+        screen = FrameLayout(this).apply { setBackgroundColor(p.background) }
         // Apply system-bar insets to the outer frame, not the content column.
         // This guarantees the complete header starts below the Android status bar
         // while the bottom navigation remains above the system navigation area.
@@ -203,7 +223,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             insets
         }
         screen.addView(root, FrameLayout.LayoutParams(-1,-1))
-        val appearanceButton = text("Appearance",11f,Color.WHITE,true).apply {
+        appearanceButton = text("Appearance",11f,Color.WHITE,true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(13),dp(9),dp(13),dp(9))
             background = rounded(p.green,p.gold,1,20)
@@ -216,6 +236,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             bottomMargin = dp(76)
         })
         setContentView(screen)
+        applyThemeStyles()
     }
 
     private fun showAppearancePicker() {
@@ -228,7 +249,8 @@ class HomeActivity : AppCompatActivity(), LocationListener {
                 themeKey = keys[which]
                 getSharedPreferences("yourislam_home",Context.MODE_PRIVATE)
                     .edit().putString("appearance",themeKey).apply()
-                buildScreen()
+                applyThemeStyles()
+                renderPrayerCards()
                 if (prayerTimes.isNotEmpty()) updateCountdown()
                 dialog.dismiss()
             }
@@ -246,7 +268,38 @@ class HomeActivity : AppCompatActivity(), LocationListener {
             layoutParams = LinearLayout.LayoutParams(0,-2,1f)
             setPadding(dp(5),dp(3),dp(5),dp(3))
             setOnClickListener { action() }
+            navItems.add(this)
         }
+    }
+
+    private fun applyThemeStyles() {
+        val p = palette()
+        applySystemBars()
+        screen.setBackgroundColor(p.background)
+        root.setBackgroundColor(p.background)
+        headerView.background = rounded(p.deep,p.deep,0,0)
+        heroView.background = rounded(p.deep,p.gold,1,22)
+        navView.background = rounded(p.deep,p.gold,1,18)
+        brandTitle.setTextColor(Color.WHITE)
+        brandSubtitle.setTextColor(Color.rgb(218,231,224))
+        settingsButton.setTextColor(p.gold)
+        settingsButton.background = rounded(p.deep,p.gold,1,14)
+        sectionTitle.setTextColor(p.gold)
+        refreshButton.setTextColor(p.green)
+        refreshButton.background = rounded(p.soft,p.line,1,14)
+        calculatedHint.setTextColor(p.muted)
+        disclaimerText.setTextColor(p.muted)
+        methodText.setTextColor(p.muted)
+        statusText.setTextColor(p.muted)
+        appearanceButton.setTextColor(Color.WHITE)
+        appearanceButton.background = rounded(p.green,p.gold,1,20)
+        navItems.forEachIndexed { index, item ->
+            item.setTextColor(if(index==0) p.gold else Color.WHITE)
+        }
+        nextPrayerName.setTextColor(Color.WHITE)
+        prayerTimeText.setTextColor(Color.WHITE)
+        countdown.setTextColor(Color.WHITE)
+        locationText.setTextColor(Color.rgb(231,224,205))
     }
 
     private fun renderPrayerCards() {
