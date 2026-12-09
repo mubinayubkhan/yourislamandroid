@@ -21,8 +21,8 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Vibrator
 import android.os.VibrationEffect
-import android.animation.ValueAnimator
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.Surface
 import android.view.View
 import android.widget.LinearLayout
@@ -131,13 +131,13 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             layoutParams=LinearLayout.LayoutParams(-1,LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin=dp(8); bottomMargin=dp(6) }
         }
         val metrics=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-        val directionCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(8),dp(7),dp(5),dp(7)); background=round(p.bg,p.line) }
-        directionCard.addView(label("◉  Qibla Direction",11f,p.muted,true))
-        panelBearingText=label("Calculating…",18f,p.ink,true)
+        val directionCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(10),dp(9),dp(10),dp(9)); minimumHeight=dp(82); background=round(p.bg,p.line) }
+        directionCard.addView(label("◉  Qibla Direction",11f,p.gold,true).apply { gravity=Gravity.CENTER_VERTICAL; maxLines=1 })
+        panelBearingText=label("Calculating…",18f,p.ink,true).apply { setPadding(0,dp(5),0,0) }
         directionCard.addView(panelBearingText)
-        val distanceCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(8),dp(7),dp(5),dp(7)); background=round(p.bg,p.line) }
-        distanceCard.addView(label("▣  Distance to Kaaba",11f,p.muted,true))
-        distanceText=label("Calculating…",18f,p.ink,true)
+        val distanceCard=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(10),dp(9),dp(10),dp(9)); minimumHeight=dp(82); background=round(p.bg,p.line) }
+        distanceCard.addView(label("▣  Distance to Kaaba",11f,p.gold,true).apply { gravity=Gravity.CENTER_VERTICAL; maxLines=1 })
+        distanceText=label("Calculating…",18f,p.ink,true).apply { setPadding(0,dp(5),0,0) }
         distanceCard.addView(distanceText)
         metrics.addView(directionCard,LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(5) })
         metrics.addView(distanceCard,LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(5) })
@@ -221,20 +221,28 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             compass.setAligned(true)
             giveAlignmentHaptic()
             status.text="✓  Qibla aligned"
+            status.setTextColor(c().gold)
+            turnText.setTextColor(c().gold)
         } else if(qiblaAligned && absolute>=6f) {
             qiblaAligned=false
             compass.setAligned(false)
             status.text="Qibla direction found · Keep the phone flat for best results"
+            status.setTextColor(c().muted)
         }
     }
 
     @Suppress("DEPRECATION")
     private fun giveAlignmentHaptic() {
         try {
-            val vibrator=getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-            if(!vibrator.hasVibrator()) return
-            if(android.os.Build.VERSION.SDK_INT>=26) vibrator.vibrate(VibrationEffect.createOneShot(65L,VibrationEffect.DEFAULT_AMPLITUDE))
-            else vibrator.vibrate(65L)
+            if(::compass.isInitialized) {
+                compass.isHapticFeedbackEnabled=true
+                compass.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            }
+            val vibrator=getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            if(vibrator?.hasVibrator()==true) {
+                if(android.os.Build.VERSION.SDK_INT>=26) vibrator.vibrate(VibrationEffect.createOneShot(110L,VibrationEffect.DEFAULT_AMPLITUDE))
+                else vibrator.vibrate(110L)
+            }
         } catch (_:Exception) { }
     }
     private fun updateTurnInstruction() {
@@ -246,7 +254,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             difference>0f -> "↻  Turn right\n$remaining° to go"
             else -> "↶  Turn left\n$remaining° to go"
         }
-        turnText.setTextColor(if(remaining<=3)c().green else c().gold)
+        turnText.setTextColor(c().gold)
     }
 
     private fun compassPoint(degrees:Float):String {
@@ -308,27 +316,8 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         private var relativeQibla=0f
         private var qiblaBearing=0f
         private var heading=0f
-        private var glowStrength=0f
-        private var glowAnimator:ValueAnimator?=null
         private fun px(v:Float)=v*resources.displayMetrics.density
-        fun setAligned(aligned:Boolean) {
-            if(aligned) {
-                if(glowAnimator?.isRunning==true)return
-                glowAnimator?.cancel()
-                glowAnimator=ValueAnimator.ofFloat(.12f,.62f).apply {
-                    duration=520L
-                    repeatCount=3
-                    repeatMode=ValueAnimator.REVERSE
-                    addUpdateListener { glowStrength=it.animatedValue as Float; invalidate() }
-                    start()
-                }
-            } else {
-                glowAnimator?.cancel()
-                glowAnimator=null
-                glowStrength=0f
-                invalidate()
-            }
-        }
+        fun setAligned(aligned:Boolean) { invalidate() }
         fun setDirections(qibla:Float,deviceHeading:Float) {
             qiblaBearing=((qibla%360f)+360f)%360f
             heading=((deviceHeading%360f)+360f)%360f
@@ -344,15 +333,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             val dst=android.graphics.RectF(left,top,left+side,top+side)
             val cx=dst.centerX()
             val cy=dst.centerY()
-
-            if(glowStrength>0f) {
-                paint.shader=android.graphics.RadialGradient(cx,cy,side*.53f,
-                    intArrayOf(0x00D6B66F,0x00D6B66F,0x66E7C878,0x00D6B66F),
-                    floatArrayOf(0f,.84f,.96f,1f),android.graphics.Shader.TileMode.CLAMP)
-                paint.style=Paint.Style.FILL
-                canvas.drawCircle(cx,cy,side*.53f,paint)
-                paint.shader=null
-            }
 
             // Artwork, scale and labels rotate together with the handset.
             canvas.save()
