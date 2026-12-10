@@ -64,12 +64,12 @@ class MainActivity : AppCompatActivity() {
         frame.setBackgroundColor(android.graphics.Color.rgb(247, 244, 235))
         val webViewParams = FrameLayout.LayoutParams(-1, -1).apply {
             topMargin = dp(54)
-            bottomMargin = dp(48) // reserve a footer strip for the app version chip
+            bottomMargin = dp(78) // reserve space for the native bottom navigation
         }
         frame.addView(webView, webViewParams)
         val errorParams = FrameLayout.LayoutParams(-1, -1).apply {
             topMargin = dp(54)
-            bottomMargin = dp(48)
+            bottomMargin = dp(78)
         }
         frame.addView(errorView, errorParams)
 
@@ -124,7 +124,7 @@ class MainActivity : AppCompatActivity() {
             FrameLayout.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.BOTTOM or android.view.Gravity.END
         ).apply {
-            setMargins(dp(8), dp(8), dp(12), dp(12))
+            setMargins(dp(8), dp(8), dp(12), dp(88))
         }
         frame.addView(versionLabel, versionParams)
 
@@ -150,9 +150,48 @@ class MainActivity : AppCompatActivity() {
             FrameLayout.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.BOTTOM or android.view.Gravity.START
         ).apply {
-            setMargins(dp(12), dp(8), dp(8), dp(12))
+            setMargins(dp(12), dp(8), dp(8), dp(88))
         }
         frame.addView(appearanceLabel, appearanceParams)
+
+        // Native bottom navigation shared with the Home dashboard.
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.rgb(5, 29, 25))
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), android.graphics.Color.rgb(197, 161, 91))
+            }
+            elevation = dp(8).toFloat()
+        }
+        fun navItem(icon: String, title: String, selected: Boolean, action: () -> Unit): TextView {
+            return TextView(this).apply {
+                text = "$icon\\n$title"
+                textSize = 12f
+                gravity = android.view.Gravity.CENTER
+                maxLines = 2
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setTextColor(if (selected) android.graphics.Color.rgb(214, 182, 111) else android.graphics.Color.WHITE)
+                if (selected) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(dp(3), dp(5), dp(3), dp(5))
+                contentDescription = title
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                setOnClickListener { action() }
+            }
+        }
+        bottomNav.addView(navItem("⌂", "Home", false) { finish() })
+        bottomNav.addView(navItem("⌖", "Masjid Finder", false) {
+            startActivity(Intent(this, NearbyMapActivity::class.java))
+        })
+        bottomNav.addView(navItem("◎", "Qibla", false) {
+            startActivity(Intent(this, QiblaActivity::class.java))
+        })
+        bottomNav.addView(navItem("▤", "Local Masjid", true) { })
+        frame.addView(bottomNav, FrameLayout.LayoutParams(-1, dp(70), android.view.Gravity.BOTTOM).apply {
+            setMargins(dp(12), 0, dp(12), dp(4))
+        })
         applyNativeAppearance(getSharedPreferences("yourislam_home", MODE_PRIVATE).getString("appearance", "emerald") ?: "emerald")
 
         swipe.addView(frame)
@@ -327,37 +366,14 @@ class MainActivity : AppCompatActivity() {
               // Replace the website's legacy blue logo and wording with the
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
-              function yiInstallNearbyMapMenuItem() {
-                if (document.getElementById('yi-nearby-masjids-link')) return;
-                if (!window.__yiNearbyMenuToggleBound) {
-                  window.__yiNearbyMenuToggleBound = true;
-                  document.querySelectorAll('.navbar-toggle, .navbar-toggler, .menu-toggle, [data-toggle="collapse"], [data-bs-toggle="collapse"]').forEach(function(toggle) {
-                    toggle.addEventListener('click',function(){ setTimeout(yiInstallNearbyMapMenuItem,180); });
-                  });
-                }
-                var candidates = document.querySelectorAll('.navbar-nav, .nav-menu, .main-menu, #navigation, #navbar, .navbar-collapse, nav ul, [role="menu"]');
-                var target = null;
-                for (var i=0; i<candidates.length; i++) {
-                  var el=candidates[i];
-                  if (el && el.getBoundingClientRect().width > 0 && el.querySelector('a,button')) { target=el; break; }
-                }
-                if (!target) return;
-                var item = document.createElement(target.tagName.toLowerCase()==='ul' || target.tagName.toLowerCase()==='ol' ? 'li' : 'div');
-                item.id='yi-nearby-masjids-item';
-                item.style.cssText='list-style:none;margin:4px 8px;';
-                var link=document.createElement('a');
-                link.id='yi-nearby-masjids-link';
-                link.href='#nearby-masjids';
-                link.textContent='Nearby Masjids';
-                link.setAttribute('role','button');
-                link.setAttribute('aria-label','Open Nearby Masjids map');
-                link.style.cssText='display:block;padding:10px 14px;border:1px solid rgba(197,161,91,.55);border-radius:9px;color:#FFFDF6!important;-webkit-text-fill-color:#FFFDF6!important;text-decoration:none;font-weight:600;background:rgba(255,255,255,.06);';
-                link.addEventListener('click',function(event){
-                  event.preventDefault();
-                  if(window.YourIslamApp && window.YourIslamApp.openNearbyMap) window.YourIslamApp.openNearbyMap();
+              function yiHideUnwantedMenuItems() {
+                var unwanted = /^(about|admin home|nearby masjid|nearby masjids)$/i;
+                document.querySelectorAll('a,button,[role="menuitem"]').forEach(function(el) {
+                  var label=(el.innerText || el.textContent || '').replace(/\\s+/g,' ').trim();
+                  if (!unwanted.test(label)) return;
+                  var item=el.closest('li') || el.closest('.menu-item') || el;
+                  if (item && item.parentNode) item.parentNode.removeChild(item);
                 });
-                item.appendChild(link);
-                target.appendChild(item);
               }
               function yiInstallHeaderLogo() {
                 var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
@@ -1497,7 +1513,7 @@ class MainActivity : AppCompatActivity() {
               yiPinTimetableCorner();
               yiStyleMasjidMeta();
               yiInstallHeaderLogo();
-              yiInstallNearbyMapMenuItem();
+              yiHideUnwantedMenuItems();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
