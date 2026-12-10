@@ -357,7 +357,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         }
         currentAzimuth=smoothedAzimuth!!
         headingReady=true
-        updateHeadingDiagnostics()
         if(qiblaBearing!=null) {
             compass.setHeadingReady(true)
             compass.setDirections(qiblaBearing!!,currentAzimuth)
