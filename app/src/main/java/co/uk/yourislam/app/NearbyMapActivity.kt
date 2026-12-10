@@ -74,40 +74,30 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             insets
         }
         val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(18, 61, 50))
-            setPadding(dp(14), dp(8), dp(18), dp(12))
-        }
-        val titleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.rgb(18, 61, 50))
+            setPadding(dp(12), 0, dp(16), 0)
         }
         val backButton = TextView(this).apply {
-            text = "‹ Home"
-            textSize = 17f
-            gravity = Gravity.CENTER
+            text = "‹  Home"
+            textSize = 16f
+            gravity = Gravity.CENTER_VERTICAL
             setTextColor(Color.rgb(247, 244, 235))
-            background = roundedBackground(Color.rgb(18, 61, 50), Color.rgb(197, 161, 91), 1)
-            contentDescription = "Back"
+            contentDescription = "Return to Home screen"
+            setPadding(dp(4), 0, dp(18), 0)
             setOnClickListener { finish() }
-            layoutParams = LinearLayout.LayoutParams(dp(82), dp(44)).apply { marginEnd = dp(12) }
         }
         val heading = TextView(this).apply {
-            text = "Nearby Masjids"
-            textSize = 22f
+            text = "Masjid Finder"
+            textSize = 16f
             setTextColor(Color.rgb(197, 161, 91))
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
         }
-        titleRow.addView(backButton)
-        titleRow.addView(heading)
-        val subtitle = TextView(this).apply {
-            text = "Your location"
-            textSize = 13f
-            setTextColor(Color.rgb(247, 244, 235))
-            setPadding(dp(56), dp(2), 0, 0)
-        }
-        header.addView(titleRow)
-        header.addView(subtitle)
+        header.addView(backButton)
+        header.addView(heading)
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(54)))
         statusView = TextView(this).apply {
             text = "Waiting for location permission…"
             textSize = 13f
