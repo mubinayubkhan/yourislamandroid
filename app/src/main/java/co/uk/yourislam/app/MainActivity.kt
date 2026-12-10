@@ -367,24 +367,37 @@ class MainActivity : AppCompatActivity() {
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
               function yiHideUnwantedMenuItems() {
-                var unwanted = /^(about|admin\\s*home|nearby\\s+masjids?)$/i;
-                function clean(value) { return (value || '').replace(/\\s+/g,' ').trim(); }
-                // The website menu uses a mixture of links and plain container elements.
-                // Inspect all rendered elements so entries are removed regardless of markup.
-                Array.from(document.querySelectorAll('body *')).forEach(function(el) {
-                  if (!el || !el.parentNode) return;
-                  var label = clean(el.innerText || el.textContent);
-                  if (!unwanted.test(label)) return;
-                  var item = el;
-                  // Prefer the outermost wrapper that contains only this menu label,
-                  // but never climb into a parent containing other menu entries.
-                  while (item.parentElement && item.parentElement !== document.body &&
-                         clean(item.parentElement.innerText || item.parentElement.textContent) === label) {
-                    item = item.parentElement;
-                  }
-                  item.style.setProperty('display','none','important');
-                  item.setAttribute('aria-hidden','true');
-                });
+                function normalise(value) {
+                  return (value || '').replace(/[\\s\\u00a0]+/g,' ').trim().toLowerCase();
+                }
+                function hideMenuMatches() {
+                  // Also match menu destinations by URL; labels can contain icons or extra text.
+                  document.querySelectorAll('a[href],button,[role="menuitem"],li,.nav-item,.menu-item').forEach(function(el) {
+                    var label=normalise(el.innerText || el.textContent || el.getAttribute('aria-label'));
+                    var href=normalise(el.getAttribute('href'));
+                    var isAbout=/\\babout\\b/.test(label);
+                    var isAdminHome=/\\badmin\\s*home\\b/.test(label) ||
+                      /\\b(admin|administrator|wp-admin)\\b/.test(href);
+                    var isNearby=/\\bnearby\\s+masjids?\\b/.test(label);
+                    if (!isAbout && !isAdminHome && !isNearby) return;
+                    var item=el.closest('li,.nav-item,.menu-item,[role="menuitem"]') || el;
+                    // Only hide the matching entry, not a parent navigation container.
+                    if (item && item !== document.body) {
+                      item.style.setProperty('display','none','important');
+                      item.setAttribute('aria-hidden','true');
+                    }
+                  });
+                }
+                hideMenuMatches();
+                // Menu items are injected when the hamburger is opened on some site layouts.
+                if (!window.__yiMenuFilterObserver) {
+                  window.__yiMenuFilterObserver = new MutationObserver(function() { hideMenuMatches(); });
+                  window.__yiMenuFilterObserver.observe(document.documentElement,{childList:true,subtree:true});
+                }
+                if (!window.__yiMenuFilterClickBound) {
+                  window.__yiMenuFilterClickBound = true;
+                  document.addEventListener('click',function(){ setTimeout(hideMenuMatches,0); setTimeout(hideMenuMatches,250); });
+                }
               }
               function yiInstallHeaderLogo() {
                 var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
