@@ -367,12 +367,23 @@ class MainActivity : AppCompatActivity() {
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
               function yiHideUnwantedMenuItems() {
-                var unwanted = /\\b(about|admin\\s*home|nearby\\s+masjids?)\\b/i;
-                document.querySelectorAll('a,button,[role="menuitem"],li,.menu-item').forEach(function(el) {
-                  var label=(el.innerText || el.textContent || '').replace(/\\s+/g,' ').trim();
-                  if (!label || !unwanted.test(label)) return;
-                  var item=el.matches('li,.menu-item') ? el : (el.closest('li') || el.closest('.menu-item') || el);
-                  if (item && item.parentNode) item.parentNode.removeChild(item);
+                var unwanted = /^(about|admin\\s*home|nearby\\s+masjids?)$/i;
+                function clean(value) { return (value || '').replace(/\\s+/g,' ').trim(); }
+                // The website menu uses a mixture of links and plain container elements.
+                // Inspect all rendered elements so entries are removed regardless of markup.
+                Array.from(document.querySelectorAll('body *')).forEach(function(el) {
+                  if (!el || !el.parentNode) return;
+                  var label = clean(el.innerText || el.textContent);
+                  if (!unwanted.test(label)) return;
+                  var item = el;
+                  // Prefer the outermost wrapper that contains only this menu label,
+                  // but never climb into a parent containing other menu entries.
+                  while (item.parentElement && item.parentElement !== document.body &&
+                         clean(item.parentElement.innerText || item.parentElement.textContent) === label) {
+                    item = item.parentElement;
+                  }
+                  item.style.setProperty('display','none','important');
+                  item.setAttribute('aria-hidden','true');
                 });
               }
               function yiInstallHeaderLogo() {
