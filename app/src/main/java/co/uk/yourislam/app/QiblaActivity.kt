@@ -58,7 +58,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
     private lateinit var distanceText: TextView
     private lateinit var panelBearingText: TextView
     private lateinit var calibrationText: TextView
-    private lateinit var headingDebugText: TextView
     private lateinit var soundToggle: TextView
     private var confirmationPlayer: MediaPlayer? = null
     private var soundEnabled = true
@@ -158,8 +157,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
         infoPanel.addView(locationText)
         calibrationText=label("◎  Compass calibration",11f,p.muted).apply { setPadding(dp(2),dp(3),0,dp(2)) }
         infoPanel.addView(calibrationText)
-        headingDebugText=label("Phone heading: waiting  ·  Qibla: waiting  ·  Offset: waiting",10f,p.muted).apply { setPadding(dp(2),dp(5),0,dp(2)); maxLines=2 }
-        infoPanel.addView(headingDebugText)
         body.addView(infoPanel)
         soundToggle=label("",12f,p.gold,true).apply {
             gravity=Gravity.CENTER
@@ -219,8 +216,7 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
                 val bearing=json.getJSONObject("data").getDouble("direction").toFloat()
                 runOnUiThread {
                     qiblaBearing=bearing
-                    updateHeadingDiagnostics()
-                    bearingText.text=String.format(Locale.UK,"%.1f°  ·  %s",bearing,compassPoint(bearing))
+                                bearingText.text=String.format(Locale.UK,"%.1f°  ·  %s",bearing,compassPoint(bearing))
                     panelBearingText.text=String.format(Locale.UK,"%.1f°  %s",bearing,compassPoint(bearing))
                     updateDistance(location)
                     if(headingReady) {
@@ -367,17 +363,6 @@ class QiblaActivity : AppCompatActivity(), SensorEventListener, LocationListener
             compass.setDirections(qiblaBearing!!,currentAzimuth)
             updateTurnInstruction()
             updateAlignmentState()
-        }
-    }
-
-    private fun updateHeadingDiagnostics() {
-        if(!::headingDebugText.isInitialized)return
-        val target=qiblaBearing
-        val relative=if(target==null) null else ((target-currentAzimuth+540f)%360f)-180f
-        headingDebugText.text=if(target==null) {
-            String.format(Locale.UK,"Phone heading: %.0f°  ·  Qibla: waiting",currentAzimuth)
-        } else {
-            String.format(Locale.UK,"Phone heading: %.0f°  ·  Qibla: %.0f°  ·  Offset: %.0f°",currentAzimuth,target,relative!!)
         }
     }
 
