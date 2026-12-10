@@ -367,11 +367,11 @@ class MainActivity : AppCompatActivity() {
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
               function yiHideUnwantedMenuItems() {
-                var unwanted = /^(about|admin home|nearby masjid|nearby masjids)$/i;
-                document.querySelectorAll('a,button,[role="menuitem"]').forEach(function(el) {
+                var unwanted = /\\b(about|admin\\s*home|nearby\\s+masjids?)\\b/i;
+                document.querySelectorAll('a,button,[role="menuitem"],li,.menu-item').forEach(function(el) {
                   var label=(el.innerText || el.textContent || '').replace(/\\s+/g,' ').trim();
-                  if (!unwanted.test(label)) return;
-                  var item=el.closest('li') || el.closest('.menu-item') || el;
+                  if (!label || !unwanted.test(label)) return;
+                  var item=el.matches('li,.menu-item') ? el : (el.closest('li') || el.closest('.menu-item') || el);
                   if (item && item.parentNode) item.parentNode.removeChild(item);
                 });
               }
