@@ -155,7 +155,6 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         }
         controls.addView(recenter, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10) })
         controls.addView(settingsButton)
-        root.addView(header)
         root.addView(statusView)
         root.addView(mapView, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(controls)
