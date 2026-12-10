@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         }
         fun navItem(icon: String, title: String, selected: Boolean, action: () -> Unit): TextView {
             return TextView(this).apply {
-                text = "$icon\\n$title"
+                text = "$icon\n$title"
                 textSize = 12f
                 gravity = android.view.Gravity.CENTER
                 maxLines = 2
