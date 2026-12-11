@@ -2,7 +2,6 @@ package co.uk.yourislam.app
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -11,7 +10,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -369,69 +367,27 @@ class MainActivity : AppCompatActivity() {
               // Replace the website's legacy blue logo and wording with the
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
-              function yiInstallMenuInspector() {
-                if (window.__yiMenuInspectorInstalled) return;
-                window.__yiMenuInspectorInstalled = true;
-                document.addEventListener('click', function(ev) {
-                  var trigger = ev.target && ev.target.closest &&
-                    ev.target.closest('header,nav,[role="navigation"],.navbar,.site-header');
-                  if (!trigger) return;
-                  setTimeout(function() {
-                    var candidates = Array.from(document.querySelectorAll(
-                      '.navbar-collapse,.navbar-nav,#navbar,#navigation,.nav-menu,.main-menu,.menu,.navigation,[role="menu"]'
-                    )).filter(function(el) {
-                      return el.getClientRects().length && (el.innerText || el.textContent || '').trim();
-                    });
-                    var details = candidates.map(function(el) {
-                      return '<!-- candidate: ' + el.tagName.toLowerCase() +
-                        (el.id ? '#' + el.id : '') +
-                        (el.className && typeof el.className === 'string' ? '.' + el.className.trim().replace(/\\s+/g,'.') : '') +
-                        ' -->\\n' + el.outerHTML;
-                    }).join('\\n\\n');
-                    if (!details) {
-                      var nav = Array.from(document.querySelectorAll('nav,header,[role="navigation"]'))
-                        .filter(function(el){return el.getClientRects().length;});
-                      details = nav.map(function(el){return el.outerHTML;}).join('\\n\\n');
-                    }
-                    if (window.YourIslamApp && window.YourIslamApp.captureMenuHtml) {
-                      window.YourIslamApp.captureMenuHtml(details || 'No visible navigation container found.\\n' + document.body.innerHTML.slice(0,12000));
-                    }
-                  }, 650);
-                }, true);
-              }
-
               function yiHideUnwantedMenuItems() {
-                function normalise(value) {
-                  return (value || '').replace(/[\\s\\u00a0]+/g,' ').trim().toLowerCase();
-                }
-                function hideMenuMatches() {
-                  // Also match menu destinations by URL; labels can contain icons or extra text.
-                  document.querySelectorAll('a[href],button,[role="menuitem"],li,.nav-item,.menu-item').forEach(function(el) {
-                    var label=normalise(el.innerText || el.textContent || el.getAttribute('aria-label'));
-                    var href=normalise(el.getAttribute('href'));
-                    var isAbout=/\\babout\\b/.test(label);
-                    var isAdminHome=/\\badmin\\s*home\\b/.test(label) ||
-                      /\\b(admin|administrator|wp-admin)\\b/.test(href);
-                    var isNearby=/\\bnearby\\s+masjids?\\b/.test(label);
-                    if (!isAbout && !isAdminHome && !isNearby) return;
-                    var item=el.closest('li,.nav-item,.menu-item,[role="menuitem"]') || el;
-                    // Only hide the matching entry, not a parent navigation container.
-                    if (item && item !== document.body) {
-                      item.style.setProperty('display','none','important');
-                      item.setAttribute('aria-hidden','true');
-                    }
-                  });
-                }
-                hideMenuMatches();
-                // Menu items are injected when the hamburger is opened on some site layouts.
-                if (!window.__yiMenuFilterObserver) {
-                  window.__yiMenuFilterObserver = new MutationObserver(function() { hideMenuMatches(); });
-                  window.__yiMenuFilterObserver.observe(document.documentElement,{childList:true,subtree:true});
-                }
-                if (!window.__yiMenuFilterClickBound) {
-                  window.__yiMenuFilterClickBound = true;
-                  document.addEventListener('click',function(){ setTimeout(hideMenuMatches,0); setTimeout(hideMenuMatches,250); });
-                }
+                // Exact live-site menu structure captured from #topNavBar.
+                // Remove the complete list items, preserving Jammat Times and Masjids.
+                var nav = document.getElementById('topNavBar');
+                if (!nav) return;
+                nav.querySelectorAll('a[href="#about"]').forEach(function(link) {
+                  var item = link.closest('li');
+                  if (item) item.remove();
+                });
+                nav.querySelectorAll('a[href="/backend/testauth/index.php"]').forEach(function(link) {
+                  var item = link.closest('li');
+                  if (item) item.remove();
+                });
+                // Also remove the former Nearby Masjid entry if the site restores it.
+                nav.querySelectorAll('a').forEach(function(link) {
+                  var label = (link.innerText || link.textContent || '').replace(/\\s+/g,' ').trim().toLowerCase();
+                  if (label === 'nearby masjid' || label === 'nearby masjids') {
+                    var item = link.closest('li');
+                    if (item) item.remove();
+                  }
+                });
               }
               function yiInstallHeaderLogo() {
                 var brand = document.querySelector('.navbar-brand, header .brand, #header .brand, .site-header .brand') ||
@@ -1607,28 +1563,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
-        fun captureMenuHtml(html: String) {
-            runOnUiThread {
-                val preview = TextView(this@MainActivity).apply {
-                    text = "Menu HTML captured. Tap Copy HTML, then paste it into this chat.\\n\\n" + html.take(12000)
-                    textSize = 11f
-                    setTextIsSelectable(true)
-                    setPadding(dp(16), dp(12), dp(16), dp(12))
-                }
-                val scroll = ScrollView(this@MainActivity).apply { addView(preview) }
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("YourIslam menu inspector")
-                    .setView(scroll)
-                    .setPositiveButton("Copy HTML") { _, _ ->
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("YourIslam menu HTML", html))
-                        Toast.makeText(this@MainActivity, "Menu HTML copied. Paste it into this chat.", Toast.LENGTH_LONG).show()
-                    }
-                    .setNegativeButton("Close", null)
-                    .show()
-            }
-        }
+
     }
     private fun royalMihrabLogoDataUri(): String {
         val bitmap = BitmapFactory.decodeResource(resources, R.drawable.royal_mihrab_foreground)
