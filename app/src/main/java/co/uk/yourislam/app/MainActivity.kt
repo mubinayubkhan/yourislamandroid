@@ -366,6 +366,37 @@ class MainActivity : AppCompatActivity() {
               // Replace the website's legacy blue logo and wording with the
               // app's own Royal Emerald + antique-gold masthead identity.
               // Keep the original brand link itself so navigation still works.
+              function yiInstallMenuInspector() {
+                if (window.__yiMenuInspectorInstalled) return;
+                window.__yiMenuInspectorInstalled = true;
+                document.addEventListener('click', function(ev) {
+                  var trigger = ev.target && ev.target.closest &&
+                    ev.target.closest('.navbar-toggle,.navbar-toggler,.menu-toggle,button[aria-label*="menu" i],button[aria-controls],.hamburger,[data-toggle="collapse"]');
+                  if (!trigger) return;
+                  setTimeout(function() {
+                    var candidates = Array.from(document.querySelectorAll(
+                      '.navbar-collapse,.navbar-nav,#navbar,#navigation,.nav-menu,.main-menu,.menu,.navigation,[role="menu"]'
+                    )).filter(function(el) {
+                      return el.getClientRects().length && (el.innerText || el.textContent || '').trim();
+                    });
+                    var details = candidates.map(function(el) {
+                      return '<!-- candidate: ' + el.tagName.toLowerCase() +
+                        (el.id ? '#' + el.id : '') +
+                        (el.className && typeof el.className === 'string' ? '.' + el.className.trim().replace(/\\s+/g,'.') : '') +
+                        ' -->\\n' + el.outerHTML;
+                    }).join('\\n\\n');
+                    if (!details) {
+                      var nav = Array.from(document.querySelectorAll('nav,header,[role="navigation"]'))
+                        .filter(function(el){return el.getClientRects().length;});
+                      details = nav.map(function(el){return el.outerHTML;}).join('\\n\\n');
+                    }
+                    if (window.YourIslamApp && window.YourIslamApp.captureMenuHtml) {
+                      window.YourIslamApp.captureMenuHtml(details || 'No visible navigation container found.\\n' + document.body.innerHTML.slice(0,12000));
+                    }
+                  }, 650);
+                }, true);
+              }
+
               function yiHideUnwantedMenuItems() {
                 function normalise(value) {
                   return (value || '').replace(/[\\s\\u00a0]+/g,' ').trim().toLowerCase();
@@ -1537,7 +1568,7 @@ class MainActivity : AppCompatActivity() {
               yiPinTimetableCorner();
               yiStyleMasjidMeta();
               yiInstallHeaderLogo();
-              yiHideUnwantedMenuItems();
+              yiInstallMenuInspector();\n               yiHideUnwantedMenuItems();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
@@ -1569,6 +1600,29 @@ class MainActivity : AppCompatActivity() {
         fun openNearbyMap() {
             runOnUiThread {
                 startActivity(Intent(this@MainActivity, NearbyMapActivity::class.java))
+            }
+        }
+
+        @JavascriptInterface
+        fun captureMenuHtml(html: String) {
+            runOnUiThread {
+                val preview = TextView(this@MainActivity).apply {
+                    text = "Menu HTML captured. Tap Copy HTML, then paste it into this chat.\\n\\n" + html.take(12000)
+                    textSize = 11f
+                    setTextIsSelectable(true)
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                }
+                val scroll = ScrollView(this@MainActivity).apply { addView(preview) }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("YourIslam menu inspector")
+                    .setView(scroll)
+                    .setPositiveButton("Copy HTML") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("YourIslam menu HTML", html))
+                        Toast.makeText(this@MainActivity, "Menu HTML copied. Paste it into this chat.", Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton("Close", null)
+                    .show()
             }
         }
     }
