@@ -374,7 +374,7 @@ class MainActivity : AppCompatActivity() {
                 window.__yiMenuInspectorInstalled = true;
                 document.addEventListener('click', function(ev) {
                   var trigger = ev.target && ev.target.closest &&
-                    ev.target.closest('.navbar-toggle,.navbar-toggler,.menu-toggle,button[aria-label*="menu" i],button[aria-controls],.hamburger,[data-toggle="collapse"]');
+                    ev.target.closest('header,nav,[role="navigation"],.navbar,.site-header');
                   if (!trigger) return;
                   setTimeout(function() {
                     var candidates = Array.from(document.querySelectorAll(
