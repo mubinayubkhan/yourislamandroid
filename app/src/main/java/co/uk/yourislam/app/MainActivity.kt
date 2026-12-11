@@ -1571,7 +1571,8 @@ class MainActivity : AppCompatActivity() {
               yiPinTimetableCorner();
               yiStyleMasjidMeta();
               yiInstallHeaderLogo();
-              yiInstallMenuInspector();\n               yiHideUnwantedMenuItems();
+              yiInstallMenuInspector();
+               yiHideUnwantedMenuItems();
             }
             applyTheme();
             setTimeout(function(){ applyTheme(); }, 500);
