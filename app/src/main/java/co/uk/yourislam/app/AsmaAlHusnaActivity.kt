@@ -1,9 +1,11 @@
 package co.uk.yourislam.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
+import android.net.Uri
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.text.Editable
@@ -42,6 +44,8 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
     private var audioPreparing = false
     private var activeNameNumber: Int? = null
     private var activeNameButton: TextView? = null
+    private var reciterSelector: TextView? = null
+    private var recitationMode = "community"
 
     private data class Palette(val bg:Int,val deep:Int,val green:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private val palettes = mapOf(
@@ -64,6 +68,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         themeKey=getSharedPreferences("yourislam_home",MODE_PRIVATE).getString("appearance","midnight") ?: "midnight"
+        recitationMode=getSharedPreferences("yourislam_asma",MODE_PRIVATE).getString("recitation_mode","community") ?: "community"
         if(!palettes.containsKey(themeKey)) themeKey="midnight"
         WindowCompat.setDecorFitsSystemWindows(window,false)
         window.statusBarColor=Color.TRANSPARENT
@@ -98,14 +103,26 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         hero.addView(label("Explore the names, pronunciation and meanings",12f,Color.rgb(222,231,224)).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,0) })
         content.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
 
-        audioButton=label("▶  Listen to all 99 Names  ·  3:31",14f,c.gold,true).apply {
+        content.addView(label("FULL RECITATION",10f,c.muted,true).apply {
+            letterSpacing=.12f; setPadding(dp(2),dp(2),0,dp(6))
+        })
+        reciterSelector=label("",13f,c.ink,true).apply {
+            gravity=Gravity.CENTER_VERTICAL
+            setPadding(dp(14),dp(12),dp(14),dp(12))
+            background=rounded(c.surface,c.line,14)
+            isClickable=true; isFocusable=true
+            setOnClickListener { showReciterPicker() }
+        }
+        content.addView(reciterSelector,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+        audioButton=label("",14f,c.gold,true).apply {
             gravity=Gravity.CENTER
             setPadding(dp(14),dp(14),dp(14),dp(14))
             background=rounded(c.surface,c.gold,16)
             isClickable=true; isFocusable=true
-            setOnClickListener { toggleFullRecitation() }
+            setOnClickListener { playSelectedRecitation() }
         }
         content.addView(audioButton,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
+        updateRecitationControls()
 
         search=EditText(this).apply {
             hint="Search names or meanings"; textSize=15f; setSingleLine(true)
@@ -276,6 +293,53 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
             releaseAudio()
             button.text="▶"
             Toast.makeText(this,"This pronunciation couldn't be loaded. Please check your connection.",Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun updateRecitationControls() {
+        if(!::content.isInitialized || audioButton==null) return
+        val c=p()
+        if(recitationMode=="atif") {
+            reciterSelector?.text="Atif Aslam · Coke Studio 2020  ▾"
+            audioButton?.text="▶  Watch complete recitation on YouTube"
+            audioButton?.setTextColor(c.gold)
+        } else {
+            reciterSelector?.text="Community recitation · CC0 audio  ▾"
+            if(audioPlayer==null && !audioPreparing) audioButton?.text="▶  Listen to all 99 Names  ·  3:31"
+        }
+    }
+
+    private fun showReciterPicker() {
+        val c=p()
+        val choices=arrayOf("Community recitation · CC0 audio","Atif Aslam · Coke Studio (YouTube)")
+        val selected=if(recitationMode=="atif") 1 else 0
+        val dialog=AlertDialog.Builder(this)
+            .setTitle("Choose full recitation")
+            .setSingleChoiceItems(choices,selected) { d,which ->
+                recitationMode=if(which==1) "atif" else "community"
+                getSharedPreferences("yourislam_asma",MODE_PRIVATE).edit().putString("recitation_mode",recitationMode).apply()
+                if(audioPlayer!=null && activeNameNumber==null) releaseAudio()
+                updateRecitationControls()
+                d.dismiss()
+            }
+            .setNegativeButton("Cancel",null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(rounded(c.surface,c.line,18))
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(c.gold)
+        }
+        dialog.show()
+    }
+
+    private fun playSelectedRecitation() {
+        if(recitationMode=="atif") {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/watch?v=PQ3AqiC9CEM")))
+            } catch (_:Exception) {
+                Toast.makeText(this,"Couldn't open YouTube. Please try again.",Toast.LENGTH_LONG).show()
+            }
+        } else {
+            toggleFullRecitation()
         }
     }
 
