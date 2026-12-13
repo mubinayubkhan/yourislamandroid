@@ -47,7 +47,7 @@ class PrayerNotificationSettingsActivity : AppCompatActivity() {
         root.addView(label("Get a reminder when each prayer time begins.",14f,muted,false).apply{setPadding(0,dp(8),0,dp(18))})
         val scroll=ScrollView(this); val body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         scroll.addView(body); root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        val enabled=addSwitch(body,"Enable prayer notifications","Show a notification when a selected prayer begins.","enabled",true)
+        val enabled=addSwitch(body,"Enable prayer notifications","Show a notification when a selected prayer begins.","enabled",false)
         addSwitch(body,"Play full Adhan audio","Play the Allahu Akbar recording when a prayer notification arrives. Audio is optional.","audio",false)
         body.addView(label("SELECT PRAYERS",12f,gold,true).apply{setPadding(0,dp(22),0,dp(8))})
         prayerNames.forEach { addSwitch(body,it,"Notify at "+it+" time.","prayer_$it",true) }
@@ -83,7 +83,7 @@ class PrayerNotificationSettingsActivity : AppCompatActivity() {
         val row=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(12),dp(14),dp(12)); background=rounded(Color.rgb(27,41,37),Color.rgb(52,68,61)) }
         val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         line.addView(label(title,16f,Color.rgb(240,242,236),true),LinearLayout.LayoutParams(0,-2,1f))
-        val sw=Switch(this).apply { isChecked=prefs.getBoolean(key,default); setOnCheckedChangeListener{_,v->prefs.edit().putBoolean(key,v).apply(); if(key=="enabled"){switches.filterKeys{it.startsWith("prayer_")}.values.forEach{it.isEnabled=v};if(!v)PrayerAlarmScheduler.cancelAll(this@PrayerNotificationSettingsActivity)else PrayerAlarmScheduler.rescheduleFromCache(this@PrayerNotificationSettingsActivity)} } }
+        val sw=Switch(this).apply { isChecked=prefs.getBoolean(key,default); setOnCheckedChangeListener{_,v->prefs.edit().putBoolean(key,v).apply(); if(key.startsWith("prayer_")) PrayerAlarmScheduler.rescheduleFromCache(this@PrayerNotificationSettingsActivity); if(key=="enabled"){switches.filterKeys{it.startsWith("prayer_")}.values.forEach{it.isEnabled=v};if(!v)PrayerAlarmScheduler.cancelAll(this@PrayerNotificationSettingsActivity)else PrayerAlarmScheduler.rescheduleFromCache(this@PrayerNotificationSettingsActivity)} } }
         line.addView(sw); switches[key]=sw; row.addView(line)
         row.addView(label(subtitle,12f,Color.rgb(176,189,181),false).apply{setPadding(0,dp(4),dp(38),0)})
         parent.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})
