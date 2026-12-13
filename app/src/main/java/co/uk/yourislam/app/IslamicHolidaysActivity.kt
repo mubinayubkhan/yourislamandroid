@@ -26,7 +26,6 @@ class IslamicHolidaysActivity : AppCompatActivity() {
  private lateinit var list:LinearLayout
  private var theme="midnight"
  private var selectedYear=1448
- private val months=listOf("","Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Awwal","Jumada al-Thani","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah")
  private data class P(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int)
  private fun p()=when(theme){
   "emerald"->P(Color.rgb(247,244,235),Color.rgb(11,45,37),Color.rgb(197,161,91),Color.rgb(38,51,46),Color.rgb(104,117,111),Color.WHITE,Color.rgb(228,232,226))
@@ -90,14 +89,19 @@ class IslamicHolidaysActivity : AppCompatActivity() {
   if(selectedYear!=year)return
   val x=p();val events=mutableListOf<JSONObject>()
   for(i in 0 until data.length()){val a=data.optJSONObject(i)?:continue;val h=a.optJSONObject("hijri")?:continue;val names=h.optJSONArray("holidays")?:continue;if(names.length()>0)events.add(a)}
-  events.sortBy{it.optJSONObject("hijri")?.optString("date")?:""}
+  events.sortWith(compareBy<JSONObject>{it.optJSONObject("hijri")?.optJSONObject("month")?.optInt("number")?:0}.thenBy{it.optJSONObject("hijri")?.optString("day")?.toIntOrNull()?:0})
   list.removeAllViews()
   if(events.isEmpty()){status.text="No holiday dates were returned for $year AH.";return}
+  val years=events.mapNotNull{it.optJSONObject("gregorian")?.optString("year")?.toIntOrNull()}.distinct().sorted()
+  yearLabel.text=if(years.size>=2)"$year AH (${years.first()}–${years.last()})" else "$year AH"
   status.text=if(cached)"Saved holidays · $year AH" else "Key occasions · $year AH"
   events.forEach{a->
    val h=a.optJSONObject("hijri")?:JSONObject();val g=a.optJSONObject("gregorian")?:JSONObject();val m=h.optJSONObject("month")?:JSONObject()
    val names=h.optJSONArray("holidays")?:JSONArray();val occasion=(0 until names.length()).map{names.optString(it)}.filter{it.isNotBlank()}.joinToString(" · ")
-   val date=g.optString("date","");val weekday=g.optJSONObject("weekday")?.optString("en","")?:"";val shown=if(date.isNotBlank())"$date ($weekday)" else ""
+   val rawDate=g.optString("date","");val parts=rawDate.split("-")
+   val monthText=if(parts.size==3)listOf("","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec").getOrNull(parts[1].toIntOrNull()?:0)?:parts[1] else ""
+   val weekday=g.optJSONObject("weekday")?.optString("en","")?:""
+   val shown=if(parts.size==3)"${parts[0]} $monthText ${parts[2]} (${weekday.take(3)})" else rawDate
    val card=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(9),dp(10),dp(9));background=panel(x.surface,x.line,15)}
    val badge=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setPadding(dp(5),dp(8),dp(5),dp(8));background=panel(x.deep,x.gold,13);layoutParams=LinearLayout.LayoutParams(dp(94),dp(66))}
    badge.addView(label(h.optString("day","?"),21f,x.gold,true).apply{gravity=Gravity.CENTER})
