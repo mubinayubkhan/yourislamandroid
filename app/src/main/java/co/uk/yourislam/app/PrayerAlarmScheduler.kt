@@ -41,7 +41,7 @@ object PrayerAlarmScheduler {
         try { schedule(context,JSONObject(json).let{j->prayers.mapNotNull{n->j.optString(n).takeIf{it.matches(Regex("\\d{2}:\\d{2}"))}?.let{n to it}}}.toMap(),Calendar.getInstance());scheduleDailyRefresh(context) } catch (_:Exception) {}
     }
 
-    fun refreshTodayFromSavedLocation(context:Context) {
+    fun refreshTodayFromSavedLocation(context:Context,onComplete:()->Unit = {}) {
         val p=prefs(context)
         if(!p.getBoolean("enabled",false))return
         val lat=java.lang.Double.longBitsToDouble(p.getLong("latitude_bits",0L))
@@ -64,7 +64,7 @@ object PrayerAlarmScheduler {
                     schedule(context,times,Calendar.getInstance())
                 }
             } catch (_:Exception) { rescheduleFromCacheIfSameDay(context) }
-            finally { connection?.disconnect();scheduleDailyRefresh(context) }
+            finally { connection?.disconnect();scheduleDailyRefresh(context);onComplete() }
         }.start()
     }
 
