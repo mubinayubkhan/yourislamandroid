@@ -9,10 +9,7 @@ class PrayerRescheduleReceiver:BroadcastReceiver() {
         val p=context.getSharedPreferences("yourislam_prayer_alerts",Context.MODE_PRIVATE)
         if(!p.getBoolean("enabled",false))return
         val pending=goAsync()
-        Thread {
-            try { PrayerAlarmScheduler.refreshTodayFromSavedLocation(context.applicationContext) }
-            finally { pending.finish() }
-        }.start()
+        PrayerAlarmScheduler.refreshTodayFromSavedLocation(context.applicationContext) { pending.finish() }
     }
     companion object { const val ACTION_REFRESH="co.uk.yourislam.ACTION_REFRESH_PRAYER_ALARMS" }
 }
