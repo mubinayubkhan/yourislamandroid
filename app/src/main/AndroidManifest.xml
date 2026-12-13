@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -11,6 +16,17 @@
         android:roundIcon="@mipmap/ic_yourislam"
         android:theme="@style/Theme.YourIslam"
         android:usesCleartextTraffic="false">
+        <activity android:name=".PrayerNotificationSettingsActivity" android:exported="false" />
+        <receiver android:name=".PrayerAlarmReceiver" android:exported="false" />
+        <receiver android:name=".PrayerRescheduleReceiver" android:enabled="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="co.uk.yourislam.ACTION_REFRESH_PRAYER_ALARMS" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".PrayerAdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity android:name=".NearbyMapActivity" android:exported="false" />
         <activity android:name=".QiblaActivity" android:exported="false" />
         <activity android:name=".MoreActivity" android:exported="false" />

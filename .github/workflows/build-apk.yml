@@ -3,7 +3,7 @@ name: Build YourIslam APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/asma-al-husna-clean, feature/islamic-holidays]
+    branches: [main, feature/asma-al-husna-clean, feature/islamic-holidays, feature/prayer-notifications-latest]
 
 jobs:
   build:
