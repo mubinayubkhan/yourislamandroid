@@ -3,6 +3,8 @@ package co.uk.yourislam.app
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -35,6 +37,9 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
     private var query = ""
     private var favouritesOnly = false
     private var themeKey = "midnight"
+    private var audioPlayer: MediaPlayer? = null
+    private var audioButton: TextView? = null
+    private var audioPreparing = false
 
     private data class Palette(val bg:Int,val deep:Int,val green:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private val palettes = mapOf(
@@ -89,7 +94,16 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         hero.addView(label("أَسْمَاءُ اللَّهِ الْحُسْنَى",31f,c.gold,true,Typeface.SERIF).apply { gravity=Gravity.CENTER; textDirection=android.view.View.TEXT_DIRECTION_RTL })
         hero.addView(label("The 99 Beautiful Names",23f,Color.WHITE,true,Typeface.SERIF).apply { gravity=Gravity.CENTER; setPadding(0,dp(5),0,0) })
         hero.addView(label("Explore the names, pronunciation and meanings",12f,Color.rgb(222,231,224)).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,0) })
-        content.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
+        content.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
+
+        audioButton=label("▶  Listen to all 99 Names  ·  3:31",14f,c.gold,true).apply {
+            gravity=Gravity.CENTER
+            setPadding(dp(14),dp(14),dp(14),dp(14))
+            background=rounded(c.surface,c.gold,16)
+            isClickable=true; isFocusable=true
+            setOnClickListener { toggleFullRecitation() }
+        }
+        content.addView(audioButton,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
 
         search=EditText(this).apply {
             hint="Search names or meanings"; textSize=15f; setSingleLine(true)
@@ -190,6 +204,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         body.addView(label(transliteration,21f,c.ink,true,Typeface.SERIF).apply { gravity=Gravity.CENTER })
         body.addView(label(meaning,16f,c.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,dp(10)) })
         body.addView(label("English meaning provided by AlAdhan. Transliteration is a pronunciation aid.",11f,c.muted).apply { gravity=Gravity.CENTER })
+        body.addView(label("Use the player above to listen to the complete recitation.",11f,c.gold).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,0) })
         body.setBackgroundColor(c.surface)
         val dialog=AlertDialog.Builder(this).setView(body)
             .setPositiveButton(if(saved) "Remove favourite" else "Save favourite") { _,_ ->
@@ -208,5 +223,56 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    override fun onDestroy() { super.onDestroy(); executor.shutdownNow() }
+    private fun toggleFullRecitation() {
+        val current=audioPlayer
+        if(current!=null) {
+            if(current.isPlaying) {
+                current.pause()
+                audioButton?.text="▶  Resume recitation"
+            } else {
+                current.start()
+                audioButton?.text="Ⅱ  Pause recitation"
+            }
+            return
+        }
+        if(audioPreparing) return
+        audioPreparing=true
+        audioButton?.text="Loading recitation…"
+        val player=MediaPlayer()
+        audioPlayer=player
+        try {
+            player.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            player.setDataSource("https://upload.wikimedia.org/wikipedia/commons/5/54/Asma_Ul_Husna.ogg")
+            player.setOnPreparedListener {
+                audioPreparing=false
+                it.start()
+                audioButton?.text="Ⅱ  Pause recitation"
+            }
+            player.setOnCompletionListener {
+                releaseAudio()
+                audioButton?.text="▶  Listen to all 99 Names  ·  3:31"
+            }
+            player.setOnErrorListener { _,_,_ ->
+                releaseAudio()
+                audioButton?.text="▶  Retry recitation"
+                Toast.makeText(this,"Audio couldn't be played. Please try again.",Toast.LENGTH_LONG).show()
+                true
+            }
+            player.prepareAsync()
+        } catch (_:Exception) {
+            releaseAudio()
+            audioButton?.text="▶  Retry recitation"
+            Toast.makeText(this,"Audio couldn't be loaded. Please check your connection.",Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun releaseAudio() {
+        audioPreparing=false
+        try { audioPlayer?.release() } catch (_:Exception) {}
+        audioPlayer=null
+    }
+
+    override fun onDestroy() { releaseAudio(); super.onDestroy(); executor.shutdownNow() }
 }
