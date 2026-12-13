@@ -88,16 +88,31 @@ class IslamicHolidaysActivity : AppCompatActivity() {
  private fun render(data:JSONArray,cached:Boolean,year:Int){
   if(selectedYear!=year)return
   val x=p();val events=mutableListOf<JSONObject>()
-  for(i in 0 until data.length()){val a=data.optJSONObject(i)?:continue;val h=a.optJSONObject("hijri")?:continue;val names=h.optJSONArray("holidays")?:continue;if(names.length()>0)events.add(a)}
+  fun isWanted(name:String):Boolean {
+   val n=name.lowercase().replace("-"," ").replace("’","\'").replace("  "," ").trim()
+   return (n.contains("ramadan") && (n.contains("beginning") || n.contains("start"))) ||
+    n.contains("eid al fitr") || n.contains("eid ul fitr") ||
+    n.contains("ashura") || n.contains("aashura") ||
+    n.contains("laylat al qadr") || n.contains("lailat al qadr") || n.contains("laylatul qadr") ||
+    n.contains("mawlid") || n.contains("milad un nabi") ||
+    n.contains("eid al adha") || n.contains("eid ul adha")
+  }
+  for(i in 0 until data.length()){
+   val a=data.optJSONObject(i)?:continue
+   val h=a.optJSONObject("hijri")?:continue
+   val names=h.optJSONArray("holidays")?:continue
+   if((0 until names.length()).any{isWanted(names.optString(it))})events.add(a)
+  }
   events.sortWith(compareBy<JSONObject>{it.optJSONObject("hijri")?.optJSONObject("month")?.optInt("number")?:0}.thenBy{it.optJSONObject("hijri")?.optString("day")?.toIntOrNull()?:0})
   list.removeAllViews()
   if(events.isEmpty()){status.text="No holiday dates were returned for $year AH.";return}
   val years=events.mapNotNull{it.optJSONObject("gregorian")?.optString("year")?.toIntOrNull()}.distinct().sorted()
   yearLabel.text=if(years.size>=2)"$year AH (${years.first()}–${years.last()})" else "$year AH"
-  status.text=if(cached)"Saved holidays · $year AH" else "Key occasions · $year AH"
+  status.text=if(cached)"Saved · $year AH" else ""
   events.forEach{a->
    val h=a.optJSONObject("hijri")?:JSONObject();val g=a.optJSONObject("gregorian")?:JSONObject();val m=h.optJSONObject("month")?:JSONObject()
-   val names=h.optJSONArray("holidays")?:JSONArray();val occasion=(0 until names.length()).map{names.optString(it)}.filter{it.isNotBlank()}.joinToString(" · ")
+   val names=h.optJSONArray("holidays")?:JSONArray()
+   val occasion=(0 until names.length()).map{names.optString(it)}.filter{isWanted(it)}.joinToString(" · ")
    val rawDate=g.optString("date","");val parts=rawDate.split("-")
    val monthText=if(parts.size==3)listOf("","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec").getOrNull(parts[1].toIntOrNull()?:0)?:parts[1] else ""
    val weekday=g.optJSONObject("weekday")?.optString("en","")?:""
