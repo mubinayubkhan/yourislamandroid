@@ -261,7 +261,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
             return
         }
         releaseAudio()
-        audioButton?.text="▶  Listen to all 99 Names  ·  3:31"
+        updateRecitationControls()
         activeNameNumber=number
         activeNameButton=button
         button.text="…"
