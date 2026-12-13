@@ -40,6 +40,8 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
     private var audioPlayer: MediaPlayer? = null
     private var audioButton: TextView? = null
     private var audioPreparing = false
+    private var activeNameNumber: Int? = null
+    private var activeNameButton: TextView? = null
 
     private data class Palette(val bg:Int,val deep:Int,val green:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private val palettes = mapOf(
@@ -186,7 +188,13 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
                 gravity=Gravity.CENTER; textDirection=android.view.View.TEXT_DIRECTION_RTL
                 layoutParams=LinearLayout.LayoutParams(dp(104),-2).apply { marginStart=dp(4) }
             }
-            card.addView(numberBadge); card.addView(words); card.addView(arabicText)
+            val speaker=label(if(activeNameNumber==number) "Ⅱ" else "▶",18f,c.gold,true).apply {
+                gravity=Gravity.CENTER
+                layoutParams=LinearLayout.LayoutParams(dp(38),dp(42)).apply { marginStart=dp(4) }
+                contentDescription="Play pronunciation for $transliteration"
+                setOnClickListener { playNameAudio(number,this) }
+            }
+            card.addView(numberBadge); card.addView(words); card.addView(arabicText); card.addView(speaker)
             list.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
         }
         if(shown==0) list.addView(label(if(favouritesOnly) "No favourites yet. Open a name and save it." else "No matching names found.",13f,c.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(22),0,dp(22)) })
@@ -221,6 +229,54 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(c.gold)
         }
         dialog.show()
+    }
+
+    private fun playNameAudio(number:Int, button:TextView) {
+        if(activeNameNumber==number && audioPlayer!=null) {
+            val current=audioPlayer!!
+            if(current.isPlaying) {
+                current.pause()
+                button.text="▶"
+            } else {
+                current.start()
+                button.text="Ⅱ"
+            }
+            return
+        }
+        releaseAudio()
+        audioButton?.text="▶  Listen to all 99 Names  ·  3:31"
+        activeNameNumber=number
+        activeNameButton=button
+        button.text="…"
+        val player=MediaPlayer()
+        audioPlayer=player
+        try {
+            player.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            player.setDataSource("https://raw.githubusercontent.com/soachishti/Asma-ul-Husna/master/audio/$number.mp3")
+            player.setOnPreparedListener {
+                audioPreparing=false
+                it.start()
+                button.text="Ⅱ"
+            }
+            player.setOnCompletionListener {
+                releaseAudio()
+                button.text="▶"
+            }
+            player.setOnErrorListener { _,_,_ ->
+                releaseAudio()
+                button.text="▶"
+                Toast.makeText(this,"This pronunciation couldn't be played. Please try again.",Toast.LENGTH_LONG).show()
+                true
+            }
+            audioPreparing=true
+            player.prepareAsync()
+        } catch (_:Exception) {
+            releaseAudio()
+            button.text="▶"
+            Toast.makeText(this,"This pronunciation couldn't be loaded. Please check your connection.",Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun toggleFullRecitation() {
