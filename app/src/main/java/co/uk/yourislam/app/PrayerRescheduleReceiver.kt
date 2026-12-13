@@ -8,12 +8,11 @@ class PrayerRescheduleReceiver:BroadcastReceiver() {
     override fun onReceive(context:Context,intent:Intent) {
         val p=context.getSharedPreferences("yourislam_prayer_alerts",Context.MODE_PRIVATE)
         if(!p.getBoolean("enabled",false))return
-        when(intent.action) {
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            ACTION_REFRESH -> PrayerAlarmScheduler.refreshTodayFromSavedLocation(context)
-        }
+        val pending=goAsync()
+        Thread {
+            try { PrayerAlarmScheduler.refreshTodayFromSavedLocation(context.applicationContext) }
+            finally { pending.finish() }
+        }.start()
     }
     companion object { const val ACTION_REFRESH="co.uk.yourislam.ACTION_REFRESH_PRAYER_ALARMS" }
 }
