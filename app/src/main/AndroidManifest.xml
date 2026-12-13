@@ -13,6 +13,8 @@
         android:usesCleartextTraffic="false">
         <activity android:name=".NearbyMapActivity" android:exported="false" />
         <activity android:name=".QiblaActivity" android:exported="false" />
+        <activity android:name=".MoreActivity" android:exported="false" />
+        <activity android:name=".AsmaAlHusnaActivity" android:exported="false" />
         <activity android:name=".SplashActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
