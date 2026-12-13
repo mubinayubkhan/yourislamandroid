@@ -1,11 +1,9 @@
 package co.uk.yourislam.app
 
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
-import android.net.Uri
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.text.Editable
@@ -311,21 +309,58 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
 
     private fun showReciterPicker() {
         val c=p()
-        val choices=arrayOf("Community recitation · CC0 audio","Atif Aslam · Coke Studio (YouTube)")
-        val selected=if(recitationMode=="atif") 1 else 0
-        val dialog=AlertDialog.Builder(this)
-            .setTitle("Choose full recitation")
-            .setSingleChoiceItems(choices,selected) { d,which ->
-                recitationMode=if(which==1) "atif" else "community"
+        val panel=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(20),dp(18),dp(20),dp(12))
+            setBackgroundColor(c.surface)
+        }
+        panel.addView(label("Choose full recitation",20f,c.ink,true,Typeface.SERIF).apply {
+            setPadding(0,0,0,dp(14))
+        })
+
+        fun option(title:String, subtitle:String, mode:String, enabled:Boolean=true) {
+            val selected=recitationMode==mode
+            val row=LinearLayout(this).apply {
+                orientation=LinearLayout.HORIZONTAL
+                gravity=Gravity.CENTER_VERTICAL
+                setPadding(dp(12),dp(12),dp(12),dp(12))
+                background=rounded(if(selected) c.soft else c.surface,if(selected) c.gold else c.line,14)
+                isClickable=true; isFocusable=true
+            }
+            val words=LinearLayout(this).apply {
+                orientation=LinearLayout.VERTICAL
+                layoutParams=LinearLayout.LayoutParams(0,-2,1f)
+            }
+            words.addView(label(title,14f,if(enabled)c.ink else c.muted,true))
+            words.addView(label(subtitle,11f,c.muted).apply { setPadding(0,dp(4),0,0) })
+            row.addView(words)
+            row.addView(label(if(selected) "●" else "○",19f,if(selected)c.gold else c.muted,true).apply {
+                gravity=Gravity.CENTER
+                layoutParams=LinearLayout.LayoutParams(dp(30),dp(34))
+            })
+            row.setOnClickListener {
+                if(!enabled) {
+                    Toast.makeText(this,"Atif Aslam audio can be added once we have permission to host the recording.",Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                recitationMode=mode
                 getSharedPreferences("yourislam_asma",MODE_PRIVATE).edit().putString("recitation_mode",recitationMode).apply()
                 if(audioPlayer!=null && activeNameNumber==null) releaseAudio()
                 updateRecitationControls()
-                d.dismiss()
+                dialogRef?.dismiss()
             }
-            .setNegativeButton("Cancel",null)
+            panel.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
+        }
+
+        var dialogRef:AlertDialog?=null
+        option("Community recitation","Complete recording · plays inside the app","community")
+        option("Atif Aslam · Coke Studio","Coming soon · authorised audio required","atif",false)
+        val dialog=AlertDialog.Builder(this).setView(panel)
+            .setNegativeButton("Close",null)
             .create()
+        dialogRef=dialog
         dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(rounded(c.surface,c.line,18))
+            dialog.window?.setBackgroundDrawable(rounded(c.surface,c.line,20))
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(c.gold)
         }
         dialog.show()
@@ -333,11 +368,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
 
     private fun playSelectedRecitation() {
         if(recitationMode=="atif") {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/watch?v=PQ3AqiC9CEM")))
-            } catch (_:Exception) {
-                Toast.makeText(this,"Couldn't open YouTube. Please try again.",Toast.LENGTH_LONG).show()
-            }
+            Toast.makeText(this,"Atif Aslam audio will be available here once authorised hosting is arranged.",Toast.LENGTH_LONG).show()
         } else {
             toggleFullRecitation()
         }
