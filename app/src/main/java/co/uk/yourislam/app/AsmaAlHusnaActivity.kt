@@ -318,6 +318,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
             setPadding(0,0,0,dp(14))
         })
 
+        var dialogRef:AlertDialog?=null
         fun option(title:String, subtitle:String, mode:String, enabled:Boolean=true) {
             val selected=recitationMode==mode
             val row=LinearLayout(this).apply {
@@ -352,7 +353,6 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
             panel.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
         }
 
-        var dialogRef:AlertDialog?=null
         option("Community recitation","Complete recording · plays inside the app","community")
         option("Atif Aslam · Coke Studio","Coming soon · authorised audio required","atif",false)
         val dialog=AlertDialog.Builder(this).setView(panel)
