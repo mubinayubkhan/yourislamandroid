@@ -39,7 +39,7 @@ class MoreActivity : AppCompatActivity() {
         root.addView(header)
         val scroll=ScrollView(this)
         val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(20),dp(18),dp(24)) }
-        body.addView(label("Explore YourIslam",26f,ink,true,Typeface.SERIF))
+        body.addView(label("Explore YourIslam",26f,ink,true).apply { typeface=Typeface.SERIF })
         body.addView(label("More tools and Islamic learning resources",13f,muted).apply { setPadding(0,dp(4),0,dp(18)) })
         fun tile(icon:String,title:String,subtitle:String,action:()->Unit) {
             val card=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(16),dp(17),dp(16),dp(17)); background=round(deep,gold); isClickable=true; isFocusable=true; setOnClickListener { action() } }
