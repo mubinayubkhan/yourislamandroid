@@ -97,11 +97,18 @@ class IslamicHolidaysActivity : AppCompatActivity() {
     n.contains("mawlid") || n.contains("milad un nabi") ||
     n.contains("eid al adha") || n.contains("eid ul adha")
   }
+  val seen=mutableSetOf<String>()
   for(i in 0 until data.length()){
    val a=data.optJSONObject(i)?:continue
    val h=a.optJSONObject("hijri")?:continue
    val names=h.optJSONArray("holidays")?:continue
-   if((0 until names.length()).any{isWanted(names.optString(it))})events.add(a)
+   val matched=(0 until names.length()).map{names.optString(it).trim()}.filter{isWanted(it)}.distinct()
+   if(matched.isEmpty())continue
+   val month=h.optJSONObject("month")?.optInt("number")?:0
+   val day=h.optString("day","")
+   val gregDate=a.optJSONObject("gregorian")?.optString("date","")?:""
+   val key="$month|$day|$gregDate|"+matched.map{it.lowercase()}.sorted().joinToString("|")
+   if(seen.add(key))events.add(a)
   }
   events.sortWith(compareBy<JSONObject>{it.optJSONObject("hijri")?.optJSONObject("month")?.optInt("number")?:0}.thenBy{it.optJSONObject("hijri")?.optString("day")?.toIntOrNull()?:0})
   list.removeAllViews()
@@ -112,7 +119,7 @@ class IslamicHolidaysActivity : AppCompatActivity() {
   events.forEach{a->
    val h=a.optJSONObject("hijri")?:JSONObject();val g=a.optJSONObject("gregorian")?:JSONObject();val m=h.optJSONObject("month")?:JSONObject()
    val names=h.optJSONArray("holidays")?:JSONArray()
-   val occasion=(0 until names.length()).map{names.optString(it)}.filter{isWanted(it)}.joinToString(" · ")
+   val occasion=(0 until names.length()).map{names.optString(it).trim()}.filter{isWanted(it)}.distinct().joinToString(" · ")
    val rawDate=g.optString("date","");val parts=rawDate.split("-")
    val monthText=if(parts.size==3)listOf("","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec").getOrNull(parts[1].toIntOrNull()?:0)?:parts[1] else ""
    val weekday=g.optJSONObject("weekday")?.optString("en","")?:""
