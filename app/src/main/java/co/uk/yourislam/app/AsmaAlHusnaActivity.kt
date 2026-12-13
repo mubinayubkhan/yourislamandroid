@@ -1,10 +1,12 @@
 package co.uk.yourislam.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -298,8 +300,8 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         if(!::content.isInitialized || audioButton==null) return
         val c=p()
         if(recitationMode=="atif") {
-            reciterSelector?.text="Atif Aslam · Coke Studio 2020  ▾"
-            audioButton?.text="▶  Watch complete recitation on YouTube"
+            reciterSelector?.text="Atif Aslam · Coke Studio  ▾"
+            audioButton?.text="▶  Play Atif Aslam recitation on YouTube"
             audioButton?.setTextColor(c.gold)
         } else {
             reciterSelector?.text="Community recitation · CC0 audio  ▾"
@@ -354,7 +356,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         }
 
         option("Community recitation","Complete recording · plays inside the app","community")
-        option("Atif Aslam · Coke Studio","Coming soon · authorised audio required","atif",false)
+        option("Atif Aslam · Coke Studio","Original complete performance · YouTube","atif",true)
         val dialog=AlertDialog.Builder(this).setView(panel)
             .setNegativeButton("Close",null)
             .create()
@@ -368,7 +370,11 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
 
     private fun playSelectedRecitation() {
         if(recitationMode=="atif") {
-            Toast.makeText(this,"Atif Aslam audio will be available here once authorised hosting is arranged.",Toast.LENGTH_LONG).show()
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://youtu.be/lgm3puP3tMA?is=l3mQZv2mnTgh9ENI")))
+            } catch (_:Exception) {
+                Toast.makeText(this,"Couldn't open the Coke Studio video. Please try again.",Toast.LENGTH_LONG).show()
+            }
         } else {
             toggleFullRecitation()
         }
