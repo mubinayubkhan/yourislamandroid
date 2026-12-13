@@ -16,17 +16,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.text.SimpleDateFormat
-import java.util.Locale
 import java.util.concurrent.Executors
 
 class IslamicHolidaysActivity:AppCompatActivity(){
  private val worker=Executors.newSingleThreadExecutor()
  private lateinit var list:LinearLayout
  private lateinit var status:TextView
- private lateinit var yearText:TextView
- private var year=0
  private var theme="midnight"
+ private val months=listOf("","Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Awwal","Jumada al-Thani","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah")
  private data class C(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
  private fun c()=when(theme){
   "emerald"->C(Color.rgb(247,244,235),Color.rgb(11,45,37),Color.rgb(197,161,91),Color.rgb(38,51,46),Color.rgb(104,117,111),Color.WHITE,Color.rgb(228,232,226),Color.rgb(232,240,235))
@@ -45,59 +42,52 @@ class IslamicHolidaysActivity:AppCompatActivity(){
   val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(x.bg)}
   ViewCompat.setOnApplyWindowInsetsListener(root){v,i->val b=i.getInsets(WindowInsetsCompat.Type.systemBars());v.setPadding(0,b.top,0,b.bottom);i}
   val header=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(10),dp(16),dp(10));setBackgroundColor(x.deep)}
-  header.addView(t("‹",34f,Color.WHITE,true).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(44),dp(46));setOnClickListener{finish()}})
+  header.addView(t("‹",34f,Color.WHITE,true).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(44),dp(46));contentDescription="Back";setOnClickListener{finish()}})
   val title=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
   title.addView(t("YourIslam",21f,Color.WHITE,true).apply{gravity=Gravity.CENTER})
   title.addView(t("ISLAMIC CALENDAR",9f,x.gold,true).apply{gravity=Gravity.CENTER;letterSpacing=.18f})
   header.addView(title);header.addView(t(" ",20f,x.gold).apply{layoutParams=LinearLayout.LayoutParams(dp(44),dp(46))});root.addView(header)
   val scroll=ScrollView(this);val body=LinearLayout(this).apply{orientation=1;setPadding(dp(16),dp(16),dp(16),dp(24))};scroll.addView(body)
   val hero=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setPadding(dp(18),dp(20),dp(18),dp(18));background=shape(x.deep,x.gold,22)}
-  hero.addView(t("HOLY DAYS & OCCASIONS",10f,x.gold,true).apply{gravity=Gravity.CENTER})
-  hero.addView(t("Islamic Holidays",25f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(0,dp(5),0,dp(3))})
-  hero.addView(t("A year of important dates in the Hijri calendar",12f,Color.rgb(220,228,220)).apply{gravity=Gravity.CENTER})
-  body.addView(hero,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(16)})
-  val selector=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(12),dp(10),dp(12),dp(10));background=shape(x.surface,x.line)}
-  selector.addView(t("‹",30f,x.gold,true).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(46),dp(46));setOnClickListener{if(year>1)loadYear(year-1)}})
-  yearText=t("Hijri year",17f,x.ink,true).apply{gravity=Gravity.CENTER};selector.addView(yearText,LinearLayout.LayoutParams(0,-2,1f))
-  selector.addView(t("›",30f,x.gold,true).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(46),dp(46));setOnClickListener{if(year>0)loadYear(year+1)}})
-  body.addView(selector,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})
-  status=t("Loading Islamic calendar…",13f,x.muted).apply{gravity=Gravity.CENTER;setPadding(dp(8),dp(18),dp(8),dp(18))};body.addView(status)
+  hero.addView(t("HIJRI CALENDAR",10f,x.gold,true).apply{gravity=Gravity.CENTER})
+  hero.addView(t("Special Islamic Days",24f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(0,dp(5),0,dp(3))})
+  hero.addView(t("Important days throughout the Islamic year",12f,Color.rgb(220,228,220)).apply{gravity=Gravity.CENTER})
+  body.addView(hero,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(14)})
+  status=t("Loading special days…",13f,x.muted).apply{gravity=Gravity.CENTER;setPadding(dp(8),dp(14),dp(8),dp(14))};body.addView(status)
   list=LinearLayout(this).apply{orientation=1};body.addView(list)
-  body.addView(t("Dates are calculated estimates and may differ from local moon-sighting announcements. Confirm important dates with your local mosque.",11f,x.muted).apply{gravity=Gravity.CENTER;setPadding(dp(3),dp(16),dp(3),0)})
-  root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);loadCurrentYear()
+  body.addView(t("These are recurring dates in the Hijri calendar. Their Gregorian dates change each year, and observance may vary by local moon sighting.",11f,x.muted).apply{gravity=Gravity.CENTER;setPadding(dp(3),dp(16),dp(3),0)})
+  root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);loadDays()
  }
- private fun loadCurrentYear(){status.text="Finding the current Hijri year…";worker.execute{
-  var q:HttpURLConnection?=null
-  try{q=URL("https://api.aladhan.com/v1/currentIslamicYear?calendarMethod=HJCoSA").openConnection() as HttpURLConnection;q.connectTimeout=15000;q.readTimeout=15000
-   val j=JSONObject(q.inputStream.bufferedReader().use{it.readText()});if(j.optInt("code")!=200)throw Exception("API")
-   val y=j.optInt("data");if(y<1)throw Exception("Year");runOnUiThread{loadYear(y)}
-  }catch(e:Exception){runOnUiThread{status.text="Couldn't retrieve the current Hijri year. Tap to retry.";status.setOnClickListener{loadCurrentYear()}}}finally{q?.disconnect()}
- }}
- private fun loadYear(y:Int){year=y;yearText.text=year.toString()+" AH";status.text="Loading holidays for "+year+" AH…";status.setOnClickListener(null);list.removeAllViews()
-  val prefs=getSharedPreferences("yourislam_holidays",MODE_PRIVATE);val key="holidays_"+year;val old=prefs.getString(key,null)
-  if(!old.isNullOrBlank())try{render(JSONArray(old),true)}catch(_:Exception){}
+ private fun loadDays(){
+  val prefs=getSharedPreferences("yourislam_holidays",MODE_PRIVATE);val cached=prefs.getString("special_days",null)
+  if(!cached.isNullOrBlank())try{render(JSONArray(cached),true)}catch(_:Exception){}
   worker.execute{var q:HttpURLConnection?=null
-   try{q=URL("https://api.aladhan.com/v1/islamicHolidaysByHijriYear/"+y+"?calendarMethod=HJCoSA").openConnection() as HttpURLConnection;q.connectTimeout=15000;q.readTimeout=20000
+   try{q=URL("https://api.aladhan.com/v1/specialDays").openConnection() as HttpURLConnection;q.connectTimeout=15000;q.readTimeout=20000;q.setRequestProperty("Accept","application/json")
+    if(q.responseCode !in 200..299)throw Exception("HTTP "+q.responseCode)
     val j=JSONObject(q.inputStream.bufferedReader().use{it.readText()});if(j.optInt("code")!=200)throw Exception("API")
-    val data=j.optJSONArray("data")?:JSONArray();prefs.edit().putString(key,data.toString()).apply();runOnUiThread{if(year==y)render(data,false)}
-   }catch(e:Exception){runOnUiThread{if(year==y){if(old.isNullOrBlank()){status.text="Couldn't load holidays. Check your connection and tap here to retry.";status.setOnClickListener{loadYear(y)}}else status.text="Offline mode · Showing saved dates for "+year+" AH"}}}finally{q?.disconnect()}
+    val data=j.optJSONArray("data")?:JSONArray();prefs.edit().putString("special_days",data.toString()).apply()
+    runOnUiThread{render(data,false)}
+   }catch(e:Exception){runOnUiThread{if(cached.isNullOrBlank()){status.text="Couldn't load special days. Check your connection and tap here to retry.";status.setOnClickListener{loadDays()}}else status.text="Offline mode · Showing saved special days"}}
+   finally{q?.disconnect()}
   }
  }
- private fun render(data:JSONArray,cached:Boolean){val x=c();val rows=mutableListOf<JSONObject>()
-  for(i in 0 until data.length()){val a=data.optJSONObject(i)?:continue;val h=a.optJSONObject("hijri")?:continue;if((h.optJSONArray("holidays")?:JSONArray()).length()>0)rows.add(a)}
-  val parser=SimpleDateFormat("dd-MM-yyyy",Locale.US);rows.sortBy{a->try{parser.parse(a.optJSONObject("gregorian")?.optString("date").orEmpty())?.time?:Long.MAX_VALUE}catch(_:Exception){Long.MAX_VALUE}}
-  list.removeAllViews();if(rows.isEmpty()){status.text="No holidays were returned for "+year+" AH.";return}
-  status.text=rows.size.toString()+" listed occasions · "+if(cached)"Saved copy" else "AlAdhan calendar"
-  rows.forEach{a->val h=a.optJSONObject("hijri")?:JSONObject();val g=a.optJSONObject("gregorian")?:JSONObject();val names=h.optJSONArray("holidays")?:JSONArray()
-   val holiday=(0 until names.length()).map{names.optString(it)}.filter{it.isNotBlank()}.joinToString("\n")
-   val month=h.optJSONObject("month")?.optString("en").orEmpty();val day=h.optString("day","");val date=if(day.isNotBlank()&&month.isNotBlank())day+" "+month else h.optString("date","")
-   val card=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(13),dp(13),dp(13),dp(13));background=shape(x.surface,x.line)}
-   val badge=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setPadding(dp(8),dp(8),dp(8),dp(8));background=shape(x.soft,x.gold,12);layoutParams=LinearLayout.LayoutParams(dp(94),-2).apply{marginEnd=dp(12)}}
-   badge.addView(t(day,20f,x.gold,true).apply{gravity=Gravity.CENTER});badge.addView(t(month,10f,x.muted,true).apply{gravity=Gravity.CENTER})
-   val words=LinearLayout(this).apply{orientation=1;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
-   words.addView(t(holiday,15f,x.ink,true));words.addView(t(date+" "+h.optString("year")+" AH",11f,x.gold,true).apply{setPadding(0,dp(4),0,0)})
-   words.addView(t("Gregorian · "+g.optString("date",""),11f,x.muted).apply{setPadding(0,dp(3),0,0)})
-   card.addView(badge);card.addView(words);list.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})
+ private fun render(data:JSONArray,cached:Boolean){
+  val x=c();val days=mutableListOf<JSONObject>()
+  for(i in 0 until data.length()){val a=data.optJSONObject(i)?:continue;if(a.optInt("month") in 1..12&&a.optInt("day") in 1..30&&a.optString("name").isNotBlank())days.add(a)}
+  days.sortWith(compareBy<JSONObject>{it.optInt("month")}.thenBy{it.optInt("day")}.thenBy{it.optString("name")})
+  list.removeAllViews()
+  if(days.isEmpty()){status.text="No special days were returned.";return}
+  status.text=days.size.toString()+" special days · "+if(cached)"Saved copy" else "AlAdhan"
+  var activeMonth=0
+  days.forEach{a->
+   val month=a.optInt("month");val day=a.optInt("day")
+   if(month!=activeMonth){activeMonth=month
+    list.addView(t(months[month].uppercase(),11f,x.gold,true).apply{setPadding(dp(4),dp(14),dp(4),dp(7));letterSpacing=.1f})
+   }
+   val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12));background=shape(x.surface,x.line,14)}
+   row.addView(t(day.toString(),19f,x.gold,true).apply{gravity=Gravity.CENTER;layoutParams=LinearLayout.LayoutParams(dp(42),-2)})
+   row.addView(t(a.optString("name"),15f,x.ink,true).apply{setPadding(dp(10),0,0,0)})
+   list.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})
   }
  }
  override fun onDestroy(){worker.shutdownNow();super.onDestroy()}
