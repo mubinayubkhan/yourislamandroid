@@ -190,14 +190,22 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         body.addView(label(transliteration,21f,c.ink,true,Typeface.SERIF).apply { gravity=Gravity.CENTER })
         body.addView(label(meaning,16f,c.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(8),0,dp(10)) })
         body.addView(label("English meaning provided by AlAdhan. Transliteration is a pronunciation aid.",11f,c.muted).apply { gravity=Gravity.CENTER })
-        AlertDialog.Builder(this).setView(body)
+        body.setBackgroundColor(c.surface)
+        val dialog=AlertDialog.Builder(this).setView(body)
             .setPositiveButton(if(saved) "Remove favourite" else "Save favourite") { _,_ ->
                 val updated=favouriteSet()
                 if(saved) updated.remove(number.toString()) else updated.add(number.toString())
                 getSharedPreferences("yourislam_asma",MODE_PRIVATE).edit().putStringSet("favourites",updated).apply()
                 renderList()
             }
-            .setNegativeButton("Close",null).show()
+            .setNegativeButton("Close",null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(rounded(c.surface,c.line,20))
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(c.gold)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(c.gold)
+        }
+        dialog.show()
     }
 
     override fun onDestroy() { super.onDestroy(); executor.shutdownNow() }
