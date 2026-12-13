@@ -216,7 +216,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         navView.addView(navItem("⌂","Home",true) {})
         navView.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
         navView.addView(navItem("◉","Qibla",false) { startActivity(Intent(this,QiblaActivity::class.java)) })
-        navView.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
+        navView.addView(navItem("⋯","More",false) { startActivity(Intent(this,MoreActivity::class.java)) })
         pageContent.addView(navView,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
 
         // Match the floating Appearance control used on the Local Masjid page.
