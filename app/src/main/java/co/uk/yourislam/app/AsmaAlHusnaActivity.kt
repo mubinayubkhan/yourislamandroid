@@ -92,7 +92,7 @@ class AsmaAlHusnaActivity : AppCompatActivity() {
         content.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
 
         search=EditText(this).apply {
-            hint="Search names or meanings"; textSize=15f; singleLine=true
+            hint="Search names or meanings"; textSize=15f; setSingleLine(true)
             setTextColor(c.ink); setHintTextColor(c.muted); setPadding(dp(14),dp(10),dp(14),dp(10))
             background=rounded(c.surface,c.line,16)
         }
