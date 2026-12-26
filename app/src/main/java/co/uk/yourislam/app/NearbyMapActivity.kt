@@ -736,7 +736,7 @@ function showMasjidSheet(item){
  var women=typeof item.womenFacilities==='boolean'?(item.womenFacilities?'Yes':'No'):safeText(item.womenFacilities,'Not provided');
  var usage=item.directoryUsage||'';
  var jumuah=safeText(item.jumuah,usage.indexOf('No Jumu')===0?'No':(usage.indexOf('Jumu’ah only')===0||usage.indexOf("Jumu'ah only")===0?'Yes · Jumu’ah only':'Not specified'));
- var daily=safeText(item.dailyPrayers,usage.indexOf('Irregular')===0?'Irregular':(usage.indexOf('Jumu')>=0?'No · Jumu’ah only':'Not specified'));
+ var daily=safeText(item.dailyPrayers,usage.indexOf('Irregular')===0?'Irregular':((usage.indexOf('Jumu’ah only')===0||usage.indexOf("Jumu'ah only")===0)?'No · Jumu’ah only':'Not specified'));
  var theme=safeText(item.directoryTheme,'Not provided');
  var management=safeText(item.directoryManagement,'Not provided');
  var placeType=safeText(item.directoryPlaceType,'');
