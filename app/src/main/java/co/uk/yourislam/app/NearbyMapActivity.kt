@@ -730,7 +730,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 <style>
 html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .leaflet-control-attribution{font-size:10px}
-#location-search{position:absolute;z-index:1003;top:14px;left:14px;right:132px;font-family:Arial,sans-serif}
+#location-search{position:absolute;z-index:1003;top:14px;left:64px;right:132px;font-family:Arial,sans-serif}
 #location-search-bar{height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#FFFEFA;border:1px solid #C5A15B;border-radius:13px;box-shadow:0 2px 8px #0004;box-sizing:border-box}
 #location-search-icon{font-size:17px;color:#176B55;flex:0 0 auto}
 #location-search-input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#123D32;font-size:14px}
