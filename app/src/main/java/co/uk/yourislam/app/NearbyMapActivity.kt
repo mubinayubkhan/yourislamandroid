@@ -31,6 +31,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.provider.Settings
@@ -48,6 +49,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private val discoveryExecutor = Executors.newSingleThreadExecutor()
     private var hasLoadedNearbyMasjids = false
     private var latestMasjidPayload = "[]"
+    private var directoryReportPending = false
 
     private val csvPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importDirectoryCsv(uri)
