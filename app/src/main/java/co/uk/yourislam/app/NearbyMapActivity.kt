@@ -50,6 +50,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private var hasLoadedNearbyMasjids = false
     private var latestMasjidPayload = "[]"
     private var directoryReportPending = false
+    private var pendingDirectoryRows: JSONArray? = null
 
     private val csvPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importDirectoryCsv(uri)
@@ -200,10 +201,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     statusView.text = "Imported ${result.entries.size} directory records" +
                         if (result.rejectedRows > 0) " · ${result.rejectedRows} rows skipped" else ""
                     directoryReportPending = true
+                    pendingDirectoryRows = array
                     latestLocation?.let { loadNearbyMasjids(it.latitude, it.longitude) }
                     if (latestLocation == null) {
                         directoryReportPending = false
-                        showDirectoryImportReport(result.entries, result.rejectedRows, null)
+                        pendingDirectoryRows = null
+                        showDirectoryImportReport(array, result.rejectedRows, null)
                     }
                 }
             } catch (error: Exception) {
