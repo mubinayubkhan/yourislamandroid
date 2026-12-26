@@ -242,7 +242,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             val saved = row?.let { history.optJSONObject(it.optString("id")) }
             val match = when {
                 row == null -> "CSV record not found"
-                saved != null -> "MATCHED to " + saved.optString("osmName") + " (" + saved.optInt("distanceMetres") + " m)",
+                saved != null -> "MATCHED to " + saved.optString("osmName") + " (" + saved.optInt("distanceMetres") + " m")
                 else -> "Not matched in any OSM search yet"
             }
             val details = if (row == null) "" else {
