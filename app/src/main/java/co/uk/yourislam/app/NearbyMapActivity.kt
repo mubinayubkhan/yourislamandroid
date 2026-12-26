@@ -483,7 +483,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             val record = directory.optJSONObject(i) ?: continue
             val lat = record.optDouble("lat", Double.NaN)
             val lon = record.optDouble("lon", Double.NaN)
-            if (!lat.isFinite() || !lon.isFinite() || !includeLocation(lat, lon)) continue
+            if (!lat.isFinite() || !lon.isFinite()) continue
+            // Enrichment searches the complete imported directory, independent of the
+            // user's location. The visible-map predicate is only for adding unmatched pins.
+            val recordIsInsideVisibleArea = includeLocation(lat, lon)
             val accuracy = record.optString("locationAccuracy")
             // Do not auto-attach an explicitly approximate pin to a different OSM feature.
             // Match by proximity first, but also use a normalised exact name match.
@@ -537,7 +540,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 enriched.put("directoryMatched", true)
                 enriched.put("source", "OpenStreetMap + MuslimsInBritain directory")
                 usedDirectory.add(i)
-            } else {
+            } else if (recordIsInsideVisibleArea) {
                 val copy = JSONObject(record.toString())
                 copy.put("id", "mib/" + record.optString("id"))
                 copy.put("directoryMatched", false)
