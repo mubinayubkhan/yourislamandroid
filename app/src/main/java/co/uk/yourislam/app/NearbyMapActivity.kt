@@ -488,6 +488,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 enriched.put("directoryUsage", record.optString("directoryUsage"))
                 enriched.put("directoryTheme", record.optString("directoryTheme"))
                 enriched.put("directoryManagement", record.optString("directoryManagement"))
+                enriched.put("directoryPlaceType", record.optString("directoryPlaceType"))
                 enriched.put("locationAccuracy", record.optString("locationAccuracy"))
                 enriched.put("directoryInfoUncertain", record.optBoolean("directoryInfoUncertain"))
                 if (record.optString("phone").isNotBlank() && enriched.optString("phone").isBlank())
@@ -502,6 +503,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 copy.put("id", "mib/" + record.optString("id"))
                 copy.put("directoryMatched", false)
                 copy.put("directoryOnly", true)
+                latestLocation?.let { user ->
+                    val target = Location("directory").apply { latitude = lat; longitude = lon }
+                    copy.put("distance", user.distanceTo(target).toInt())
+                }
                 merged[copy.optString("id")] = copy
             }
         }
@@ -710,10 +715,16 @@ function showMasjidSheet(item){
  var distance=item.distance===undefined?'':(item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away');
  var address=safeText(item.address,'Address not provided');
  var phone=safeText(item.phone,'Not provided');
- var capacity=safeText(item.capacity,'Not provided');
- var women=safeText(item.womenFacilities,'Not provided');
- var jumuah=safeText(item.jumuah,'Not provided');
- var daily=safeText(item.dailyPrayers,'Not provided');
+ var capacity=item.capacity!==undefined&&item.capacity!==null?String(item.capacity)+' people':'Not provided';
+ var women=typeof item.womenFacilities==='boolean'?(item.womenFacilities?'Yes':'No'):safeText(item.womenFacilities,'Not provided');
+ var usage=item.directoryUsage||'';
+ var jumuah=safeText(item.jumuah,usage.indexOf('No Jumu')===0?'No':(usage.indexOf('Jumu’ah only')===0||usage.indexOf("Jumu'ah only")===0?'Yes · Jumu’ah only':'Not specified'));
+ var daily=safeText(item.dailyPrayers,usage.indexOf('Irregular')===0?'Irregular':(usage.indexOf('Jumu')>=0?'No · Jumu’ah only':'Not specified'));
+ var theme=safeText(item.directoryTheme,'Not provided');
+ var management=safeText(item.directoryManagement,'Not provided');
+ var placeType=safeText(item.directoryPlaceType,'');
+ var locationAccuracy=safeText(item.locationAccuracy,'');
+
  content.innerHTML='';
  var head=document.createElement('div');head.className='sheet-head';
  var icon=document.createElement('div');icon.className='sheet-mosque-icon';icon.textContent='🕌';head.appendChild(icon);
@@ -725,7 +736,11 @@ function showMasjidSheet(item){
  var badges=document.createElement('div');badges.className='sheet-badges';
  [['Jumu’ah prayer',jumuah],['Five daily prayers',daily]].forEach(function(entry){var badge=document.createElement('div');badge.className='sheet-badge';badge.textContent=entry[0];var small=document.createElement('small');small.textContent=entry[1];badge.appendChild(small);badges.appendChild(badge);});
  content.appendChild(badges);
- [['Women’s facilities',women],['Capacity',capacity],['Phone',phone]].forEach(function(entry){var row=document.createElement('div');row.className='sheet-info';var label=document.createElement('strong');label.textContent=entry[0];var value=document.createElement('span');value.textContent=entry[1];row.appendChild(label);row.appendChild(value);content.appendChild(row);});
+ [['Women’s facilities',women],['Capacity',capacity],['Phone',phone],['Theme',theme],['Management',management]].forEach(function(entry){if(entry[1]==='Not provided'&&entry[0]!=='Women’s facilities'&&entry[0]!=='Capacity'&&entry[0]!=='Phone')return;var row=document.createElement('div');row.className='sheet-info';var label=document.createElement('strong');label.textContent=entry[0];var value=document.createElement('span');value.textContent=entry[1];row.appendChild(label);row.appendChild(value);content.appendChild(row);});
+ if(placeType){var row=document.createElement('div');row.className='sheet-info';var label=document.createElement('strong');label.textContent='Location type';var value=document.createElement('span');value.textContent=placeType;row.appendChild(label);row.appendChild(value);content.appendChild(row);}
+ if(locationAccuracy){var row=document.createElement('div');row.className='sheet-info';var label=document.createElement('strong');label.textContent='Location accuracy';var value=document.createElement('span');value.textContent=locationAccuracy;row.appendChild(label);row.appendChild(value);content.appendChild(row);}
+ if(item.directoryInfoUncertain){var note=document.createElement('div');note.className='sheet-source';note.textContent='Directory note: some information in this listing may be inaccurate.';content.appendChild(note);}
+
  var actions=document.createElement('div');actions.className='sheet-actions';
  var call=document.createElement('button');call.className='sheet-action';call.textContent='☎ Call';call.disabled=!item.phone;call.onclick=function(){if(window.MapHost)window.MapHost.callPhone(item.phone);};
  var website=document.createElement('button');website.className='sheet-action';website.textContent='◎ Website';website.disabled=!item.website;website.onclick=function(){if(window.MapHost)window.MapHost.openWebsite(item.website);};
