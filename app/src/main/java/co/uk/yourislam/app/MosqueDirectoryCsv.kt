@@ -26,6 +26,7 @@ internal object MosqueDirectoryCsv {
         val usage: String?,
         val theme: String?,
         val management: String?,
+        val placeType: String?,
         val locationAccuracy: String,
         val informationMayBeInaccurate: Boolean
     ) {
@@ -41,6 +42,7 @@ internal object MosqueDirectoryCsv {
             put("directoryUsage", usage ?: "")
             put("directoryTheme", theme ?: "")
             put("directoryManagement", management ?: "")
+            put("directoryPlaceType", placeType ?: "")
             put("locationAccuracy", locationAccuracy)
             put("directoryInfoUncertain", informationMayBeInaccurate)
             put("source", "MuslimsInBritain directory")
@@ -106,11 +108,12 @@ internal object MosqueDirectoryCsv {
 
         val open = text.indexOf('[')
         val close = if (open >= 0) text.indexOf(']', open + 1) else -1
-        if (open < 0 || close < 0) return null
-        val rawMetadata = text.substring(open + 1, close)
+        val rawMetadata = if (open >= 0 && close >= 0) text.substring(open + 1, close) else ""
         val uncertain = rawMetadata.startsWith("?")
         val metadata = if (uncertain) rawMetadata.drop(1) else rawMetadata
-        val detail = (text.substring(0, open) + text.substring(close + 1)).trim()
+        val detail = if (open >= 0 && close >= 0)
+            (text.substring(0, open) + text.substring(close + 1)).trim()
+        else text.trim()
 
         val capacity = Regex("^\\d+").find(metadata)?.value?.toIntOrNull()
         var remainder = if (capacity != null) metadata.drop(capacity.toString().length) else metadata
@@ -125,9 +128,12 @@ internal object MosqueDirectoryCsv {
             remainder.startsWith("Irreg", true) -> { remainder = remainder.drop(5); "Irregular (not all five daily prayers)" }
             remainder.startsWith("NJ", true) -> { remainder = remainder.drop(2); "No Jumu'ah at this location" }
             remainder.startsWith("J", true) -> { remainder = remainder.drop(1); "Jumu'ah only" }
-            remainder.startsWith("multi", true) -> { remainder = remainder.drop(5); "Multi-faith / shared prayer space" }
             else -> null
         }
+        val placeType = if (remainder.startsWith("multi", true)) {
+            remainder = remainder.drop(5)
+            "Multi-faith / shared prayer space"
+        } else null
 
         val themeCodes = listOf(
             "Arab" to "Arab mainstream", "Deob" to "Deobandi", "Maud" to "Maudoodi",
@@ -159,6 +165,6 @@ internal object MosqueDirectoryCsv {
         val address = addressParts.filter { it.isNotBlank() }.joinToString(", ")
         val stableId = String.format(Locale.US, "%.6f,%.6f", latitude, longitude)
         return Entry(stableId, latitude, longitude, name, address, phone, capacity, women,
-            usage, theme, management, locationAccuracy, uncertain)
+            usage, theme, management, placeType, locationAccuracy, uncertain)
     }
 }
