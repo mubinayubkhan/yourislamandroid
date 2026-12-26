@@ -12,6 +12,7 @@ android {
         versionCode = 110
         versionName = "3.1.53"
     }
+    buildFeatures { buildConfig = true }
     buildTypes {
         release {
             isMinifyEnabled = false
