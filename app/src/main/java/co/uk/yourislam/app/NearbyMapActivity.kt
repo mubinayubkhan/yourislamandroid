@@ -730,6 +730,19 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
 <style>
 html,body,#map{height:100%;width:100%;margin:0;padding:0;background:#F7F4EB}
 .leaflet-control-attribution{font-size:10px}
+#location-search{position:absolute;z-index:1003;top:14px;left:14px;right:132px;font-family:Arial,sans-serif}
+#location-search-bar{height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#FFFEFA;border:1px solid #C5A15B;border-radius:13px;box-shadow:0 2px 8px #0004;box-sizing:border-box}
+#location-search-icon{font-size:17px;color:#176B55;flex:0 0 auto}
+#location-search-input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#123D32;font-size:14px}
+#location-search-input::placeholder{color:#78847D}
+#location-search-clear{display:none;border:0;background:transparent;color:#53645C;font-size:23px;line-height:1;padding:3px 0 5px 7px}
+#location-suggestions{display:none;margin-top:6px;background:#FFFEFA;border:1px solid #D7C28F;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px #0004;max-height:240px;overflow-y:auto}
+.location-suggestion{display:block;width:100%;padding:12px;text-align:left;border:0;border-bottom:1px solid #E7E5DC;background:#FFFEFA;color:#123D32;font-size:13px;line-height:1.35}
+.location-suggestion:last-child{border-bottom:0}
+.location-suggestion:active{background:#E8F0EB}
+.location-search-message{padding:12px;color:#68756F;font-size:13px}
+body.list-mode #location-search{display:none}
+@media(max-width:360px){#location-search{right:122px}#location-search-bar{padding:0 8px}#location-search-input{font-size:13px}}
 #view-switch{position:absolute;z-index:1001;top:14px;right:14px;display:flex;overflow:hidden;border:1px solid #C5A15B;border-radius:22px;background:#123D32;box-shadow:0 2px 8px #0004}
 body.list-mode #view-switch{top:0;left:0;right:0;width:100%;height:58px;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;padding:8px 14px;background:#F7F4EB;border:0;border-radius:0;box-shadow:none;overflow:visible}
 body.list-mode #view-switch .view-tab{background:#123D32;border:1px solid #C5A15B}
@@ -779,7 +792,7 @@ body.list-mode #view-switch .view-tab.active{background:#C5A15B;color:#0B2D25}
 .sheet-action:disabled{opacity:.42}
 .sheet-source{border:1px solid #315b4e;background:#064333;border-radius:15px;padding:12px;font-size:12px;color:#e5e8df;margin-top:5px}
 @media(max-width:380px){.sheet-title{font-size:21px}.sheet-mosque-icon{width:68px;height:68px;flex-basis:68px}.sheet-action{font-size:12px}}
-</style></head><body><div id="map"></div><div id="masjid-sheet" role="dialog" aria-modal="false"><button id="sheet-close" class="sheet-close" type="button" aria-label="Close">×</button><div id="sheet-content"></div></div><div id="view-switch"><button id="map-tab" class="view-tab active" type="button">Map</button><button id="list-tab" class="view-tab" type="button">List</button></div><div id="masjid-list"></div><button id="search-area" type="button">Search this area</button>
+</style></head><body><div id="map"></div><div id="masjid-sheet" role="dialog" aria-modal="false"><button id="sheet-close" class="sheet-close" type="button" aria-label="Close">×</button><div id="sheet-content"></div></div><div id="location-search"><div id="location-search-bar"><span id="location-search-icon">⌕</span><input id="location-search-input" type="search" autocomplete="off" autocapitalize="words" placeholder="Search city or postcode" aria-label="Search for a city, town or postcode"><button id="location-search-clear" type="button" aria-label="Clear search">×</button></div><div id="location-suggestions" role="listbox"></div></div><div id="view-switch"><button id="map-tab" class="view-tab active" type="button">Map</button><button id="list-tab" class="view-tab" type="button">List</button></div><div id="masjid-list"></div><button id="search-area" type="button">Search this area</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map').setView([51.4545,-2.5879],13);
@@ -787,6 +800,56 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
  minZoom:0, maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 var marker=null,accuracyCircle=null,masjidLayer=L.layerGroup().addTo(map);
+var locationInput=document.getElementById('location-search-input');
+var locationClear=document.getElementById('location-search-clear');
+var locationSuggestions=document.getElementById('location-suggestions');
+var locationDebounce=null,locationRequest=0;
+function hideLocationSuggestions(){locationSuggestions.style.display='none';locationSuggestions.innerHTML='';}
+function showLocationMessage(message){locationSuggestions.innerHTML='';var row=document.createElement('div');row.className='location-search-message';row.textContent=message;locationSuggestions.appendChild(row);locationSuggestions.style.display='block';}
+function chooseLocation(place){
+ var lat=parseFloat(place.lat),lon=parseFloat(place.lon);
+ if(!isFinite(lat)||!isFinite(lon))return;
+ locationInput.value=(place.name||place.display_name||'').split(',')[0];
+ locationClear.style.display='block';hideLocationSuggestions();
+ map.flyTo([lat,lon],Math.max(map.getZoom(),13),{animate:true,duration:1.1});
+}
+function searchLocations(query){
+ var requestId=++locationRequest;
+ showLocationMessage('Searching locations…');
+ fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q='+encodeURIComponent(query),{headers:{'Accept':'application/json','Accept-Language':'en-GB'}})
+ .then(function(response){if(!response.ok)throw new Error('Search unavailable');return response.json();})
+ .then(function(results){
+  if(requestId!==locationRequest)return;
+  locationSuggestions.innerHTML='';
+  if(!results.length){showLocationMessage('No matching places found. Try another name or postcode.');return;}
+  results.forEach(function(place){
+   var button=document.createElement('button');button.type='button';button.className='location-suggestion';button.setAttribute('role','option');
+   button.textContent=place.display_name||place.name||'Unnamed location';
+   button.addEventListener('click',function(){chooseLocation(place);});
+   locationSuggestions.appendChild(button);
+  });
+  locationSuggestions.style.display='block';
+ })
+ .catch(function(){if(requestId===locationRequest)showLocationMessage('Could not search right now. Please try again.');});
+}
+locationInput.addEventListener('input',function(){
+ var query=locationInput.value.trim();locationClear.style.display=query?'block':'none';
+ clearTimeout(locationDebounce);locationRequest++;
+ if(query.length<2){hideLocationSuggestions();return;}
+ locationDebounce=setTimeout(function(){searchLocations(query);},450);
+});
+locationInput.addEventListener('keydown',function(event){
+ if(event.key==='Escape'){hideLocationSuggestions();locationInput.blur();}
+ if(event.key==='Enter'){
+  event.preventDefault();
+  var first=locationSuggestions.querySelector('.location-suggestion');
+  if(first)first.click();else if(locationInput.value.trim().length>=2)searchLocations(locationInput.value.trim());
+ }
+});
+locationClear.addEventListener('click',function(){
+ locationInput.value='';locationClear.style.display='none';locationRequest++;clearTimeout(locationDebounce);hideLocationSuggestions();locationInput.focus();
+});
+document.addEventListener('click',function(event){if(!document.getElementById('location-search').contains(event.target))hideLocationSuggestions();});
 var searchButton=document.getElementById('search-area');
 var listPanel=document.getElementById('masjid-list');
 var mapTab=document.getElementById('map-tab'),listTab=document.getElementById('list-tab');
