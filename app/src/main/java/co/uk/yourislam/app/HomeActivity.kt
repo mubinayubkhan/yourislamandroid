@@ -216,7 +216,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
         navView.addView(navItem("⌂","Home",true) {})
         navView.addView(navItem("⌖","Masjid Finder",false) { startActivity(Intent(this,NearbyMapActivity::class.java)) })
         navView.addView(navItem("◉","Qibla",false) { startActivity(Intent(this,QiblaActivity::class.java)) })
-        navView.addView(navItem("▤","Local Masjid",false) { startActivity(Intent(this,MainActivity::class.java)) })
+        navView.addView(navItem("⋯","More",false) { startActivity(Intent(this,MoreActivity::class.java)) })
         pageContent.addView(navView,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(8) })
 
         // Match the floating Appearance control used on the Local Masjid page.
@@ -353,7 +353,8 @@ class HomeActivity : AppCompatActivity(), LocationListener {
                 asrSchool=if(asrSchool==1)0 else 1; saveSettings(); updateMethodLabel()
                 latestLocation?.let { fetchPrayerTimes(it,true) }
             }
-            .setPositiveButton("Done",null).show()
+            .setPositiveButton("Prayer Alerts") { _,_ -> startActivity(Intent(this,PrayerNotificationSettingsActivity::class.java)) }
+            .setNegativeButton("Done",null).show()
     }
 
     private fun saveSettings() {
@@ -460,6 +461,7 @@ class HomeActivity : AppCompatActivity(), LocationListener {
                 val next=calculateNextPrayer(parsed)
                 runOnUiThread {
                     prayerTimes=parsed; nextPrayerLabel=next.first; nextPrayerAt=next.second
+                    PrayerAlarmScheduler.scheduleToday(this,parsed,location.latitude,location.longitude,method,school)
                     renderPrayerCards(); nextPrayerName.text=nextPrayerLabel
                     prayerTimeText.text = "Prayer time · " + (nextPrayerAt?.let { SimpleDateFormat("h:mm a", Locale.UK).format(Date(it)) } ?: "—")
                     locationText.text=locationLabel
