@@ -339,9 +339,18 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     if (mapReady) sendMasjidsToMap(payload)
                 }
             } catch (error: Exception) {
+                val directoryOnly = mergeDirectoryRecords(JSONArray()) { lat, lon ->
+                    val target = Location("directory").apply { this.latitude = lat; this.longitude = lon }
+                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 5000f
+                }
+                val fallbackPayload = directoryOnly.toString()
+                latestMasjidPayload = fallbackPayload
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    statusView.text = "Couldn't load nearby Masjids. Please tap Search this area to retry."
+                    statusView.text = if (directoryOnly.length() > 0)
+                        "Showing ${directoryOnly.length()} imported directory locations · live map search unavailable"
+                    else "Couldn't load nearby Masjids. Please tap Search this area to retry."
+                    if (mapReady && directoryOnly.length() > 0) sendMasjidsToMap(fallbackPayload)
                     mapView.evaluateJavascript("window.showSearchAreaButton && window.showSearchAreaButton();", null)
                     // Do not automatically retry on every GPS update; the user can retry manually.
                 }
@@ -397,9 +406,17 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     if (mapReady) sendMasjidsToMap(payload)
                 }
             } catch (error: Exception) {
+                val directoryOnly = mergeDirectoryRecords(JSONArray()) { lat, lon ->
+                    lat in south..north && lon in west..east
+                }
+                val fallbackPayload = directoryOnly.toString()
+                latestMasjidPayload = fallbackPayload
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    statusView.text = "Search failed. Please try again in a moment."
+                    statusView.text = if (directoryOnly.length() > 0)
+                        "Showing ${directoryOnly.length()} imported directory locations · live map search unavailable"
+                    else "Search failed. Please try again in a moment."
+                    if (mapReady && directoryOnly.length() > 0) sendMasjidsToMap(fallbackPayload)
                     mapView.evaluateJavascript("window.showSearchAreaButton && window.showSearchAreaButton();", null)
                 }
             }
@@ -462,7 +479,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             // Do not auto-attach an explicitly approximate pin to a different OSM feature.
             val matchLimit = when {
                 accuracy.startsWith("Precise") -> 100f
-                accuracy == "Not specified" -> 60f
+                accuracy == "Not specified" -> 200f
                 else -> 0f
             }
             var nearest: JSONObject? = null
