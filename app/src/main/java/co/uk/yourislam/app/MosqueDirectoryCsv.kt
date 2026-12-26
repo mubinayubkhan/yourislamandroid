@@ -54,7 +54,7 @@ internal object MosqueDirectoryCsv {
     fun read(input: InputStream): ImportResult {
         val entries = mutableListOf<Entry>()
         var rejected = 0
-        BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
+        BufferedReader(InputStreamReader(input, java.nio.charset.Charset.forName("windows-1252"))).use { reader ->
             reader.forEachLine { line ->
                 if (line.isBlank()) return@forEachLine
                 val columns = parseCsvLine(line)
