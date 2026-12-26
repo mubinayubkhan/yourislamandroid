@@ -243,7 +243,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             "$target — $match$details"
         }
         val message = buildString {
-            appendLine("CSV records imported: \${rows.length()}")
+            appendLine("CSV records imported: ${rows.length()}")
             appendLine("Rows skipped: $rejectedRows")
             appendLine()
             appendLine("CSV fields present:")
@@ -251,7 +251,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             appendLine("Capacity: $withCapacity")
             appendLine("Women's facilities: $withWomen")
             appendLine()
-            appendLine("OSM records enriched: \${matched ?: "not checked"}")
+            appendLine("OSM records enriched: ${matched ?: "not checked"}")
             appendLine()
             appendLine("Bristol match checks:")
             lines.forEach { appendLine(it) }
