@@ -579,7 +579,18 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     (if (candidate.optBoolean("directoryMatched")) 2 else 0)
                 val existingScore = listOf("phone", "website", "capacity", "address").count { existing.optString(it).isNotBlank() } +
                     (if (existing.optBoolean("directoryMatched")) 2 else 0)
-                if (candidateScore > existingScore) unique[duplicateIndex] = candidate
+                candidate.keys().forEach { key ->
+                    val current = existing.opt(key)
+                    val missing = current == null || current == JSONObject.NULL ||
+                        (current is String && current.isBlank())
+                    if (missing && candidate.opt(key) != null && candidate.opt(key) != JSONObject.NULL) {
+                        existing.put(key, candidate.opt(key))
+                    }
+                }
+                if (candidateScore > existingScore && existing.optString("id").startsWith("mib/")) {
+                    existing.put("id", candidate.optString("id"))
+                    existing.put("source", candidate.optString("source", existing.optString("source")))
+                }
             }
         }
         val result = JSONArray()
