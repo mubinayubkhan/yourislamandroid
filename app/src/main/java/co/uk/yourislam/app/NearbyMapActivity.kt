@@ -596,6 +596,8 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 if (record.optString("address").isNotBlank() && enriched.optString("address").isBlank())
                     enriched.put("address", record.optString("address"))
                 enriched.put("directoryMatched", true)
+                enriched.put("directoryMatchedName", record.optString("name"))
+                enriched.put("directoryMatchedId", record.optString("id"))
                 enriched.put("source", "OpenStreetMap + MuslimsInBritain directory")
                 usedDirectory.add(i)
             } else if (recordIsInsideVisibleArea) {
