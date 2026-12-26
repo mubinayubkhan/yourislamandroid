@@ -199,7 +199,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     if (isFinishing || isDestroyed) return@post
                     statusView.text = "Imported ${result.entries.size} directory records" +
                         if (result.rejectedRows > 0) " · ${result.rejectedRows} rows skipped" else ""
+                    directoryReportPending = true
                     latestLocation?.let { loadNearbyMasjids(it.latitude, it.longitude) }
+                    if (latestLocation == null) {
+                        directoryReportPending = false
+                        showDirectoryImportReport(result.entries, result.rejectedRows, null)
+                    }
                 }
             } catch (error: Exception) {
                 mainHandler.post {
