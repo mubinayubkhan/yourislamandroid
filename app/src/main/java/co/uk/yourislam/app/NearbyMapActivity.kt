@@ -217,22 +217,33 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         }
     }
 
+    private fun recordDirectoryMatch(record: JSONObject, osm: JSONObject, distanceMetres: Int) {
+        val id = record.optString("id")
+        if (id.isBlank()) return
+        val history = try { JSONObject(savedStore().getString("directory_match_history", "{}")) } catch (_: Exception) { JSONObject() }
+        history.put(id, JSONObject().apply {
+            put("directoryName", record.optString("name"))
+            put("osmName", osm.optString("name"))
+            put("osmId", osm.optString("id"))
+            put("distanceMetres", distanceMetres)
+            put("matchedAt", System.currentTimeMillis())
+        })
+        savedStore().edit().putString("directory_match_history", history.toString()).apply()
+    }
     private fun showDirectoryImportReport(rows: JSONArray, rejectedRows: Int, osmResults: JSONArray?) {
         val withPhone = (0 until rows.length()).count { rows.optJSONObject(it)?.optString("phone").orEmpty().isNotBlank() }
         val withCapacity = (0 until rows.length()).count { rows.optJSONObject(it)?.has("capacity") == true }
         val withWomen = (0 until rows.length()).count { rows.optJSONObject(it)?.has("womenFacilities") == true }
-        val matched = osmResults?.let { a -> (0 until a.length()).count { a.optJSONObject(it)?.optBoolean("directoryMatched") == true } }
+        val history = try { JSONObject(savedStore().getString("directory_match_history", "{}")) } catch (_: Exception) { JSONObject() }
         val targets = listOf("Bristol Jamia Mosque", "Easton Jamia Masjid", "Bristol Central Mosque", "Al-Baseera Bristol Centre")
         val lines = targets.map { target ->
             val row = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
                 .firstOrNull { normaliseMosqueName(it.optString("name")) == normaliseMosqueName(target) }
-            val match = if (osmResults == null) "not checked" else if (row == null) "CSV record not found" else {
-                val found = (0 until osmResults.length()).any { idx ->
-                    val item = osmResults.optJSONObject(idx) ?: return@any false
-                    item.optBoolean("directoryMatched") &&
-                        normaliseMosqueName(item.optString("directoryMatchedName", item.optString("name"))) == normaliseMosqueName(target)
-                }
-                if (found) "MATCHED" else "NOT MATCHED"
+            val saved = row?.let { history.optJSONObject(it.optString("id")) }
+            val match = when {
+                row == null -> "CSV record not found"
+                saved != null -> "MATCHED to " + saved.optString("osmName") + " (" + saved.optInt("distanceMetres") + " m)",
+                else -> "Not matched in any OSM search yet"
             }
             val details = if (row == null) "" else {
                 val cap = if (row.has("capacity")) row.optString("capacity") else "missing"
@@ -251,15 +262,16 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             appendLine("Capacity: $withCapacity")
             appendLine("Women's facilities: $withWomen")
             appendLine()
-            appendLine("OSM records enriched: ${matched ?: "not checked"}")
+            appendLine("Unique directory records matched so far: ${history.length()}")
             appendLine()
-            appendLine("Bristol match checks:")
+            appendLine("Bristol match history:")
             lines.forEach { appendLine(it) }
+            appendLine()
+            appendLine("'Not matched yet' means the mosque has not appeared in an OSM search area searched on this device.")
         }
         AlertDialog.Builder(this).setTitle("Mosque directory report").setMessage(message)
             .setPositiveButton("OK", null).show()
     }
-
     private fun savedArray(key: String): JSONArray = try { JSONArray(savedStore().getString(key, "[]")) } catch (_: Exception) { JSONArray() }
     private fun saveArray(key: String, value: JSONArray) { savedStore().edit().putString(key, value.toString()).apply() }
     private fun upsertSaved(key: String, item: JSONObject, limit: Int) {
@@ -462,6 +474,8 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                         "Found " + enriched.length() + " Masjid" + (if (enriched.length() == 1) "" else "s") + " in this area"
                     }
                     if (mapReady) sendMasjidsToMap(payload)
+                    val directoryRows = readDirectoryData()
+                    if (directoryRows.length() > 0) showDirectoryImportReport(directoryRows, 0, enriched)
                 }
             } catch (error: Exception) {
                 val directoryOnly = mergeDirectoryRecords(JSONArray()) { lat, lon ->
@@ -596,6 +610,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 if (record.optString("address").isNotBlank() && enriched.optString("address").isBlank())
                     enriched.put("address", record.optString("address"))
                 enriched.put("directoryMatched", true)
+                recordDirectoryMatch(record, enriched, nearestDistance.toInt())
                 enriched.put("directoryMatchedName", record.optString("name"))
                 enriched.put("directoryMatchedId", record.optString("id"))
                 enriched.put("source", "OpenStreetMap + MuslimsInBritain directory")
