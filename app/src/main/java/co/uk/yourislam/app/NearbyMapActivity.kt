@@ -169,8 +169,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             setPadding(dp(6), 0, dp(6), 0)
             setOnClickListener { csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) }
         }
-        controls.addView(importButton, LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginEnd = dp(6) })
-        controls.addView(recenter, LinearLayout.LayoutParams(0, -2, 1.1f).apply { marginEnd = dp(6) })
+        // CSV import is a development/testing utility only. Keep it in debug builds,
+        // but do not expose the unlicensed directory importer in release builds.
+        if (BuildConfig.DEBUG) {
+            controls.addView(importButton, LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginEnd = dp(6) })
+        }
+        controls.addView(recenter, LinearLayout.LayoutParams(0, -2, if (BuildConfig.DEBUG) 1.1f else 1.6f).apply { marginEnd = dp(6) })
         controls.addView(settingsButton, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(statusView)
         root.addView(mapView, LinearLayout.LayoutParams(-1, 0, 1f))
