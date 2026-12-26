@@ -518,8 +518,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             }
             val enriched = nearest
             if (enriched != null) {
-                if (record.has("capacity")) enriched.put("capacity", record.optInt("capacity"))
-                if (record.has("womenFacilities")) enriched.put("womenFacilities", record.optBoolean("womenFacilities"))
+                // Preserve populated OSM values; directory data only fills missing fields.
+                if (enriched.optString("capacity").isBlank() && record.has("capacity"))
+                    enriched.put("capacity", record.optInt("capacity"))
+                if ((!enriched.has("womenFacilities") || enriched.isNull("womenFacilities") ||
+                        enriched.optString("womenFacilities").isBlank()) && record.has("womenFacilities"))
+                    enriched.put("womenFacilities", record.optBoolean("womenFacilities"))
                 enriched.put("directoryUsage", record.optString("directoryUsage"))
                 enriched.put("directoryTheme", record.optString("directoryTheme"))
                 enriched.put("directoryManagement", record.optString("directoryManagement"))
