@@ -300,7 +300,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun loadNearbyMasjids(latitude: Double, longitude: Double) {
-        statusView.text = "Finding Masjids within 5 km…"
+        statusView.text = "Finding nearby Masjids…"
         discoveryExecutor.execute {
             try {
                 val query = "[out:json][timeout:25];(nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"place_of_worship\"][\"religion\"~\"muslim|islam\",i];nwr(around:5000,$latitude,$longitude)[\"amenity\"=\"mosque\"];nwr(around:5000,$latitude,$longitude)[\"building\"=\"mosque\"];);out center tags;"
@@ -323,9 +323,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     connection.disconnect()
                 }
                 val parsed = parseMasjids(body, Location("user").apply { this.latitude = latitude; this.longitude = longitude })
-                val enriched = mergeDirectoryRecords(parsed) { lat, lon ->
-                    val target = Location("directory").apply { this.latitude = lat; this.longitude = lon }
-                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 15000f
+                val enriched = mergeDirectoryRecords(parsed) { _, _ ->
+                    // Initial nearby load enriches OSM results only. Directory-only pins
+                    // are added after an explicit visible-map-area search.
+                    false
                 }
                 val payload = enriched.toString()
                 latestMasjidPayload = payload
@@ -339,10 +340,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     if (mapReady) sendMasjidsToMap(payload)
                 }
             } catch (error: Exception) {
-                val directoryOnly = mergeDirectoryRecords(JSONArray()) { lat, lon ->
-                    val target = Location("directory").apply { this.latitude = lat; this.longitude = lon }
-                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 15000f
-                }
+                val directoryOnly = mergeDirectoryRecords(JSONArray()) { _, _ -> false }
                 val fallbackPayload = directoryOnly.toString()
                 latestMasjidPayload = fallbackPayload
                 mainHandler.post {
