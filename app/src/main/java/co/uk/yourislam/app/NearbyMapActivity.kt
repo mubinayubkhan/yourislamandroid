@@ -48,6 +48,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private val discoveryExecutor = Executors.newSingleThreadExecutor()
     private var hasLoadedNearbyMasjids = false
     private var latestMasjidPayload = "[]"
+    private var searchVisibleAreaAfterMapReady = false
 
     private val csvPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importDirectoryCsv(uri)
@@ -197,8 +198,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     if (isFinishing || isDestroyed) return@post
                     statusView.text = "Imported ${result.entries.size} directory records" +
                         if (result.rejectedRows > 0) " · ${result.rejectedRows} rows skipped" else ""
-                    latestLocation?.let { loadNearbyMasjids(it.latitude, it.longitude) }
-                        ?: run { statusView.text = "CSV imported. Waiting for your location to load nearby Masjids." }
+                    statusView.text = "CSV imported · searching the visible map area…"
+                    searchVisibleAreaAfterMapReady = true
+                    if (mapReady) {
+                        searchVisibleAreaAfterMapReady = false
+                        mapView.evaluateJavascript("window.searchCurrentMapArea && window.searchCurrentMapArea();", null)
+                    }
                 }
             } catch (error: Exception) {
                 mainHandler.post {
@@ -678,6 +683,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 mapReady = true
                 latestLocation?.let { showLocation(it) }
                 if (latestMasjidPayload != "[]") sendMasjidsToMap(latestMasjidPayload)
+                if (searchVisibleAreaAfterMapReady) {
+                    searchVisibleAreaAfterMapReady = false
+                    mapView.evaluateJavascript("window.searchCurrentMapArea && window.searchCurrentMapArea();", null)
+                }
             }
         }
     }
@@ -838,6 +847,14 @@ function toggleFavourite(item){if(window.MapHost){var result=window.MapHost.togg
 function refreshSavedData(){try{savedData=JSON.parse(window.MapHost.getSavedData());}catch(e){savedData={favourites:[],recent:[]};}}
 
 window.showSearchAreaButton=function(){if(currentMode==='map')searchButton.style.display='block';};
+window.searchCurrentMapArea=function(){
+ if(currentMode!=='map')setViewMode('map');
+ var bounds=map.getBounds(),center=map.getCenter();
+ searchButton.style.display='none';
+ if(window.MapHost&&window.MapHost.searchArea){
+  window.MapHost.searchArea(bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast(),center.lat,center.lng);
+ }
+};
 searchButton.style.display='block';
 var mapChangedByUser=false;
 map.on('dragstart zoomstart',function(){mapChangedByUser=true;});
