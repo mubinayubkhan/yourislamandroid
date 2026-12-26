@@ -732,7 +732,7 @@ function showMasjidSheet(item){
  var distance=item.distance===undefined?'':(item.distance<1000?item.distance+' m away':(item.distance/1000).toFixed(1)+' km away');
  var address=safeText(item.address,'Address not provided');
  var phone=safeText(item.phone,'Not provided');
- var capacity=item.capacity!==undefined&&item.capacity!==null?String(item.capacity)+' people':'Not provided';
+ var capacity=item.capacity!==undefined&&item.capacity!==null&&String(item.capacity).trim()!==''?String(item.capacity).trim()+' people':'Not provided';
  var women=typeof item.womenFacilities==='boolean'?(item.womenFacilities?'Yes':'No'):safeText(item.womenFacilities,'Not provided');
  var usage=item.directoryUsage||'';
  var jumuah=safeText(item.jumuah,usage.indexOf('No Jumu')===0?'No':(usage.indexOf('Jumu’ah only')===0||usage.indexOf("Jumu'ah only")===0?'Yes · Jumu’ah only':'Not specified'));
