@@ -325,7 +325,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 val parsed = parseMasjids(body, Location("user").apply { this.latitude = latitude; this.longitude = longitude })
                 val enriched = mergeDirectoryRecords(parsed) { lat, lon ->
                     val target = Location("directory").apply { this.latitude = lat; this.longitude = lon }
-                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 5000f
+                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 15000f
                 }
                 val payload = enriched.toString()
                 latestMasjidPayload = payload
@@ -341,7 +341,7 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             } catch (error: Exception) {
                 val directoryOnly = mergeDirectoryRecords(JSONArray()) { lat, lon ->
                     val target = Location("directory").apply { this.latitude = lat; this.longitude = lon }
-                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 5000f
+                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 15000f
                 }
                 val fallbackPayload = directoryOnly.toString()
                 latestMasjidPayload = fallbackPayload
