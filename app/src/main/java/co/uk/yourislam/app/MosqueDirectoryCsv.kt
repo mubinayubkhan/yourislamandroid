@@ -149,7 +149,7 @@ internal object MosqueDirectoryCsv {
         val parts = detail.split(Regex("\\.\\s+")).map { it.trim() }.filter { it.isNotBlank() }
         if (parts.isEmpty()) return null
         val name = parts.first().trim()
-        val phonePattern = Regex("(?:\\+?44\\s?\(?0?\d{2,5}\)?[\\s.-]?[\\d\\s.-]{5,}|0\\d{2,5}[\\s.-]?[\\d\\s.-]{5,})")
+        val phonePattern = Regex("""(?:\+?44\s?\(?0?\d{2,5}\)?[\s.-]?[\d\s.-]{5,}|0\d{2,5}[\s.-]?[\d\s.-]{5,})""")
         val phone = phonePattern.find(detail)?.value?.trim()
         val addressParts = parts.drop(1).toMutableList()
         if (addressParts.isNotEmpty() && phone != null) {
