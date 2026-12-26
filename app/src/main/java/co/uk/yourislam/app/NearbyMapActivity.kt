@@ -29,6 +29,7 @@ import androidx.core.view.WindowInsetsCompat
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -184,6 +185,27 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         openFileInput("mosque_directory.json").bufferedReader().use { JSONArray(it.readText()) }
     } catch (_: Exception) { JSONArray() }
 
+    private fun showDirectoryImportToast(message: String) {
+        val toastText = TextView(this).apply {
+            text = "✓  $message"
+            textSize = 14f
+            setTextColor(Color.rgb(247, 232, 184))
+            gravity = Gravity.CENTER
+            setPadding(dp(22), dp(14), dp(22), dp(14))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(238, 10, 55, 43))
+                setStroke(dp(1), Color.rgb(197, 161, 91))
+                cornerRadius = dp(24).toFloat()
+            }
+            elevation = dp(8).toFloat()
+        }
+        Toast(this).apply {
+            duration = Toast.LENGTH_SHORT
+            view = toastText
+            setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, dp(88))
+        }.show()
+    }
+
     private fun importDirectoryCsv(uri: android.net.Uri) {
         statusView.text = "Importing mosque directory…"
         discoveryExecutor.execute {
@@ -199,6 +221,12 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     statusView.text = "Imported ${result.entries.size} directory records" +
                         if (result.rejectedRows > 0) " · ${result.rejectedRows} rows skipped" else ""
                     statusView.text = "CSV imported · searching the visible map area…"
+                    val importedCount = result.entries.size
+                    val skippedCount = result.rejectedRows
+                    showDirectoryImportToast(
+                        if (skippedCount > 0) "CSV imported · $importedCount records · $skippedCount skipped"
+                        else "CSV import successful · $importedCount records"
+                    )
                     searchVisibleAreaAfterMapReady = true
                     if (mapReady) {
                         searchVisibleAreaAfterMapReady = false
