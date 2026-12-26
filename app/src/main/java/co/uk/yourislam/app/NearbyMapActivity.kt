@@ -49,6 +49,10 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     private var hasLoadedNearbyMasjids = false
     private var latestMasjidPayload = "[]"
 
+    private val csvPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importDirectoryCsv(uri)
+    }
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
@@ -153,8 +157,19 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                 try { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) { }
             }
         }
-        controls.addView(recenter, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(10) })
-        controls.addView(settingsButton)
+        val importButton = Button(this).apply {
+            text = "Import CSV"
+            isAllCaps = false
+            textSize = 13f
+            setTextColor(Color.rgb(247, 244, 235))
+            background = roundedBackground(Color.rgb(18, 61, 50), Color.rgb(197, 161, 91), 1)
+            minHeight = dp(48)
+            setPadding(dp(6), 0, dp(6), 0)
+            setOnClickListener { csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) }
+        }
+        controls.addView(importButton, LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginEnd = dp(6) })
+        controls.addView(recenter, LinearLayout.LayoutParams(0, -2, 1.1f).apply { marginEnd = dp(6) })
+        controls.addView(settingsButton, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(statusView)
         root.addView(mapView, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(controls)
@@ -163,6 +178,34 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun savedStore() = getSharedPreferences("nearby_masjids", Context.MODE_PRIVATE)
+
+    private fun readDirectoryData(): JSONArray = try {
+        openFileInput("mosque_directory.json").bufferedReader().use { JSONArray(it.readText()) }
+    } catch (_: Exception) { JSONArray() }
+
+    private fun importDirectoryCsv(uri: android.net.Uri) {
+        statusView.text = "Importing mosque directory…"
+        discoveryExecutor.execute {
+            try {
+                val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Unable to open selected file")
+                val result = MosqueDirectoryCsv.read(input)
+                if (result.entries.isEmpty()) throw IllegalStateException("No valid mosque records found")
+                val array = JSONArray()
+                result.entries.forEach { array.put(it.toJson()) }
+                openFileOutput("mosque_directory.json", Context.MODE_PRIVATE).bufferedWriter().use { it.write(array.toString()) }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    statusView.text = "Imported ${result.entries.size} directory records" +
+                        if (result.rejectedRows > 0) " · ${result.rejectedRows} rows skipped" else ""
+                    latestLocation?.let { loadNearbyMasjids(it.latitude, it.longitude) }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) statusView.text = "CSV import failed: ${error.message ?: "Please check the file"}"
+                }
+            }
+        }
+    }
     private fun savedArray(key: String): JSONArray = try { JSONArray(savedStore().getString(key, "[]")) } catch (_: Exception) { JSONArray() }
     private fun saveArray(key: String, value: JSONArray) { savedStore().edit().putString(key, value.toString()).apply() }
     private fun upsertSaved(key: String, item: JSONObject, limit: Int) {
@@ -280,14 +323,18 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     connection.disconnect()
                 }
                 val parsed = parseMasjids(body, Location("user").apply { this.latitude = latitude; this.longitude = longitude })
-                val payload = parsed.toString()
+                val enriched = mergeDirectoryRecords(parsed) { lat, lon ->
+                    val target = Location("directory").apply { this.latitude = lat; this.longitude = lon }
+                    target.distanceTo(Location("user").apply { this.latitude = latitude; this.longitude = longitude }) <= 5000f
+                }
+                val payload = enriched.toString()
                 latestMasjidPayload = payload
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    statusView.text = if (parsed.length() == 0) {
-                        "No mapped Masjids found in this area. Pan or zoom, then search again."
+                    statusView.text = if (enriched.length() == 0) {
+                        "No Masjids found in this area. Pan or zoom, then search again."
                     } else {
-                        "Found " + parsed.length() + " nearby Masjid" + (if (parsed.length() == 1) "" else "s")
+                        "Found " + enriched.length() + " nearby Masjid" + (if (enriched.length() == 1) "" else "s")
                     }
                     if (mapReady) sendMasjidsToMap(payload)
                 }
@@ -335,14 +382,17 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
                     connection.disconnect()
                 }
                 val parsed = parseMasjids(body, userLocationForDistance)
-                val payload = parsed.toString()
+                val enriched = mergeDirectoryRecords(parsed) { lat, lon ->
+                    lat in south..north && lon in west..east
+                }
+                val payload = enriched.toString()
                 latestMasjidPayload = payload
                 mainHandler.post {
                     if (isFinishing || isDestroyed) return@post
-                    statusView.text = if (parsed.length() == 0) {
-                        "No mapped Masjids found in this area. Try a nearby area."
+                    statusView.text = if (enriched.length() == 0) {
+                        "No Masjids found in this area. Try a nearby area."
                     } else {
-                        "Found " + parsed.length() + " Masjid" + (if (parsed.length() == 1) "" else "s") + " in this area"
+                        "Found " + enriched.length() + " Masjid" + (if (enriched.length() == 1) "" else "s") + " in this area"
                     }
                     if (mapReady) sendMasjidsToMap(payload)
                 }
@@ -392,6 +442,72 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             }
         }
         return JSONArray(unique.values.sortedWith(compareBy<JSONObject> { if (it.has("distance")) 0 else 1 }.thenBy { it.optInt("distance") }))
+    }
+
+    private fun mergeDirectoryRecords(osm: JSONArray, includeLocation: (Double, Double) -> Boolean): JSONArray {
+        val directory = readDirectoryData()
+        if (directory.length() == 0) return osm
+        val merged = LinkedHashMap<String, JSONObject>()
+        for (i in 0 until osm.length()) {
+            val item = osm.optJSONObject(i) ?: continue
+            merged[item.optString("id")] = JSONObject(item.toString())
+        }
+        val usedDirectory = HashSet<Int>()
+        for (i in 0 until directory.length()) {
+            val record = directory.optJSONObject(i) ?: continue
+            val lat = record.optDouble("lat", Double.NaN)
+            val lon = record.optDouble("lon", Double.NaN)
+            if (!lat.isFinite() || !lon.isFinite() || !includeLocation(lat, lon)) continue
+            val accuracy = record.optString("locationAccuracy")
+            // Do not auto-attach an explicitly approximate pin to a different OSM feature.
+            val matchLimit = when {
+                accuracy.startsWith("Precise") -> 100f
+                accuracy == "Not specified" -> 60f
+                else -> 0f
+            }
+            var nearest: JSONObject? = null
+            var nearestDistance = Float.MAX_VALUE
+            if (matchLimit > 0f) {
+                val point = Location("directory").apply { latitude = lat; longitude = lon }
+                merged.values.forEach { candidate ->
+                    val target = Location("osm").apply {
+                        latitude = candidate.optDouble("lat")
+                        longitude = candidate.optDouble("lon")
+                    }
+                    val distance = point.distanceTo(target)
+                    if (distance < nearestDistance && distance <= matchLimit) {
+                        nearestDistance = distance
+                        nearest = candidate
+                    }
+                }
+            }
+            val enriched = nearest
+            if (enriched != null) {
+                if (record.has("capacity")) enriched.put("capacity", record.optInt("capacity"))
+                if (record.has("womenFacilities")) enriched.put("womenFacilities", record.optBoolean("womenFacilities"))
+                enriched.put("directoryUsage", record.optString("directoryUsage"))
+                enriched.put("directoryTheme", record.optString("directoryTheme"))
+                enriched.put("directoryManagement", record.optString("directoryManagement"))
+                enriched.put("locationAccuracy", record.optString("locationAccuracy"))
+                enriched.put("directoryInfoUncertain", record.optBoolean("directoryInfoUncertain"))
+                if (record.optString("phone").isNotBlank() && enriched.optString("phone").isBlank())
+                    enriched.put("phone", record.optString("phone"))
+                if (record.optString("address").isNotBlank() && enriched.optString("address").isBlank())
+                    enriched.put("address", record.optString("address"))
+                enriched.put("directoryMatched", true)
+                enriched.put("source", "OpenStreetMap + MuslimsInBritain directory")
+                usedDirectory.add(i)
+            } else {
+                val copy = JSONObject(record.toString())
+                copy.put("id", "mib/" + record.optString("id"))
+                copy.put("directoryMatched", false)
+                copy.put("directoryOnly", true)
+                merged[copy.optString("id")] = copy
+            }
+        }
+        val result = JSONArray()
+        merged.values.forEach { result.put(it) }
+        return result
     }
 
     private fun sendMasjidsToMap(payload: String) {
