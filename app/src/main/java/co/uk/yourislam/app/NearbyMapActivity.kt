@@ -461,6 +461,15 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
         return JSONArray(unique.values.sortedWith(compareBy<JSONObject> { if (it.has("distance")) 0 else 1 }.thenBy { it.optInt("distance") }))
     }
 
+    private fun normaliseMosqueName(value: String): String {
+        return value.lowercase(java.util.Locale.UK)
+            .replace("&", " and ")
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .replace(Regex("\\b(masjid|mosque|muslim|islamic|centre|center)\\b"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
     private fun mergeDirectoryRecords(osm: JSONArray, includeLocation: (Double, Double) -> Boolean): JSONArray {
         val directory = readDirectoryData()
         if (directory.length() == 0) return osm
@@ -477,25 +486,34 @@ class NearbyMapActivity : AppCompatActivity(), LocationListener {
             if (!lat.isFinite() || !lon.isFinite() || !includeLocation(lat, lon)) continue
             val accuracy = record.optString("locationAccuracy")
             // Do not auto-attach an explicitly approximate pin to a different OSM feature.
+            // Match by proximity first, but also use a normalised exact name match.
+            // OSM and directory coordinates can legitimately differ by several hundred metres.
             val matchLimit = when {
-                accuracy.startsWith("Precise") -> 100f
-                accuracy == "Not specified" -> 200f
+                accuracy.startsWith("Precise") -> 500f
+                accuracy == "Not specified" -> 250f
                 else -> 0f
             }
+            val directoryName = normaliseMosqueName(record.optString("name"))
             var nearest: JSONObject? = null
             var nearestDistance = Float.MAX_VALUE
-            if (matchLimit > 0f) {
-                val point = Location("directory").apply { latitude = lat; longitude = lon }
-                merged.values.forEach { candidate ->
-                    val target = Location("osm").apply {
-                        latitude = candidate.optDouble("lat")
-                        longitude = candidate.optDouble("lon")
-                    }
-                    val distance = point.distanceTo(target)
-                    if (distance < nearestDistance && distance <= matchLimit) {
-                        nearestDistance = distance
-                        nearest = candidate
-                    }
+            var nearestNameMatch = false
+            val point = Location("directory").apply { latitude = lat; longitude = lon }
+            merged.values.forEach { candidate ->
+                val target = Location("osm").apply {
+                    latitude = candidate.optDouble("lat")
+                    longitude = candidate.optDouble("lon")
+                }
+                val distance = point.distanceTo(target)
+                val nameMatch = directoryName.isNotBlank() &&
+                    directoryName == normaliseMosqueName(candidate.optString("name")) &&
+                    distance <= 2000f
+                val proximityMatch = matchLimit > 0f && distance <= matchLimit
+                if ((nameMatch || proximityMatch) &&
+                    (nearest == null || (nameMatch && !nearestNameMatch) ||
+                        (nameMatch == nearestNameMatch && distance < nearestDistance))) {
+                    nearestDistance = distance
+                    nearest = candidate
+                    nearestNameMatch = nameMatch
                 }
             }
             val enriched = nearest
