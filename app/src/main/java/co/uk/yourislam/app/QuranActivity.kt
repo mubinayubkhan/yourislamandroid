@@ -470,11 +470,21 @@ class QuranActivity : AppCompatActivity() {
         panel.addView(words)
         audioControl=label("▶",22f,p.gold,true).apply {
             gravity=Gravity.CENTER; setPadding(dp(14),dp(8),dp(8),dp(8))
-            setOnClickListener { audioPlayer?.let { player ->
-                if(player.isPlaying) player.pause() else if(player.currentPosition>=player.duration && player.duration>0) player.seekTo(0)
-                if(!player.isPlaying) player.start()
-                text=if(player.isPlaying) "Ⅱ" else "▶"
-            } }
+            setOnClickListener {
+                val player=audioPlayer
+                if(player==null) {
+                    playSurah(selectedSurah)
+                } else {
+                    try {
+                        if(player.isPlaying) player.pause()
+                        else {
+                            if(player.currentPosition>=player.duration && player.duration>0) player.seekTo(0)
+                            player.start()
+                        }
+                        text=if(player.isPlaying) "Ⅱ" else "▶"
+                    } catch (_:Exception) { playSurah(selectedSurah) }
+                }
+            }
         }
         panel.addView(audioControl)
         panel.addView(label("♬",18f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(8),dp(4),dp(8)); contentDescription="Change reciter"; setOnClickListener { showReciterPicker() } })
@@ -531,6 +541,13 @@ class QuranActivity : AppCompatActivity() {
         val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
         val savedAyah=if(prefs.getInt("last_surah",0)==number) prefs.getInt("last_ayah",1) else 1
         selectedSurah=number
+        // Stop audio from the previous Surah so the player cannot resume a stale Ayah.
+        releaseAudio()
+        currentAudioAyah=null
+        currentAudioSurah=null
+        currentAudioIsSurah=false
+        audioStatus?.text="Ready · $selectedReciterName"
+        audioControl?.text="▶"
         prefs.edit().putInt("last_surah",number).putInt("last_ayah",savedAyah).putString("last_mode","modern").apply()
         readerMode="modern"
         rememberRecentSurah(number)
