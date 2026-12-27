@@ -703,6 +703,12 @@ class QuranActivity : AppCompatActivity() {
         if(activeScreen!="modern") return
         val p=palette()
         body.removeView(status)
+        body.addView(label("▶  Play entire Surah",13f,p.gold,true).apply {
+            gravity=Gravity.CENTER
+            setPadding(dp(12),dp(13),dp(12),dp(13))
+            background=panel(p.deep,p.gold,14)
+            setOnClickListener { playSurah(selectedSurah) }
+        },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
         for(i in 0 until arabic.length()) {
             val ayah=arabic.optJSONObject(i) ?: continue
             val ayahNumber=ayah.optInt("numberInSurah")
@@ -719,7 +725,6 @@ class QuranActivity : AppCompatActivity() {
             card.addView(label(if(isBookmarked(selectedSurah,ayahNumber)) "★ Bookmarked" else "☆ Bookmark",12f,p.gold,true).apply { gravity=Gravity.END; setPadding(0,dp(10),dp(3),dp(2)); setOnClickListener { toggleBookmark(ayah,translations[ayah.optInt("number")].orEmpty()) } })
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
         }
-        body.addView(label("▶  Play entire Surah",13f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.deep,p.gold,14); setOnClickListener { playSurah(selectedSurah) } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
         body.addView(label("Quran text: AlQuran Cloud  ·  Translation: Sahih International",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(14),0,dp(8)) })
         val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
         val resumeAyah=prefs.getInt("last_ayah",1).coerceAtLeast(1)
