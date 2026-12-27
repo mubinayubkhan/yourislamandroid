@@ -505,12 +505,6 @@ class QuranActivity : AppCompatActivity() {
         try { audioPlayer?.release() } catch (_:Exception) {}
         audioPlayer=null
     }
-    override fun onDestroy() {
-        releaseAudio()
-        worker.shutdownNow()
-        super.onDestroy()
-    }
-
     private fun showIndex() {
         activeScreen="index"
         requestToken++
@@ -781,6 +775,7 @@ class QuranActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        releaseAudio()
         worker.shutdownNow()
         super.onDestroy()
     }
