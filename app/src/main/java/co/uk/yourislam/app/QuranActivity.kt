@@ -577,7 +577,6 @@ class QuranActivity : AppCompatActivity() {
         body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(24)) }
         readerScroll.addView(body)
         root.addView(readerScroll,LinearLayout.LayoutParams(-1,0,1f))
-        addAudioMiniPlayer()
         ViewCompat.setOnApplyWindowInsetsListener(root) { v,insets ->
             val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(0,bars.top,0,bars.bottom)
@@ -624,6 +623,7 @@ class QuranActivity : AppCompatActivity() {
         val p=palette()
         addReaderModeButtons()
         addTranslationToggle { showModernReader(); loadSurahText(selectedSurah) }
+        addAudioMiniPlayer()
         status=label("Loading Arabic text and Sahih International translation…",13f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(24),0,dp(24)) }
         body.addView(status)
     }
