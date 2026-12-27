@@ -456,7 +456,7 @@ class QuranActivity : AppCompatActivity() {
         if(translationVisible && translations.isNotEmpty()) {
             val anchor=findTagged(root,"mushaf_page_label")
             val parent=anchor?.parent as? android.view.ViewGroup
-            val translation=label(translations.joinToString("\\n\\n"),13f,p.muted).apply {
+            val translation=label(translations.joinToString("\n\n"),13f,p.muted).apply {
                 tag="mushaf_translation"; setLineSpacing(dp(3).toFloat(),1f); setPadding(dp(5),dp(10),dp(5),dp(12))
             }
             if(parent!=null) parent.addView(translation,parent.indexOfChild(anchor)+1)
