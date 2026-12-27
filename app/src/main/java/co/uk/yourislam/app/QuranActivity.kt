@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -210,6 +211,13 @@ class QuranActivity : AppCompatActivity() {
         if(shown==0) surahList.addView(label("No Surahs match your search.",13f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(20),0,dp(20)) })
     }
 
+
+    private fun showIndex() {
+        activeScreen="index"
+        requestToken++
+        buildPage()
+        if(surahs.length()>0) renderSurahs()
+    }
 
     private fun openSurah(number:Int) {
         selectedSurah=number
