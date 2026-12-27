@@ -1,5 +1,6 @@
 package co.uk.yourislam.app
 
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -44,6 +45,8 @@ class QuranActivity : AppCompatActivity() {
     private var readerMode = "modern"
     private var activeScreen = "index"
     private var requestToken = 0
+    private var currentArabicAyahs = JSONArray()
+    private var currentTranslations: Map<Int,String> = emptyMap()
 
     private data class Palette(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private fun palette() = when(themeKey) {
@@ -110,6 +113,7 @@ class QuranActivity : AppCompatActivity() {
         })
         hero.addView(label("Explore all 114 Surahs of the Noble Quran",12f,Color.rgb(220,228,220)).apply { gravity=Gravity.CENTER })
         body.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
+        body.addView(label("♡   My Quran · Bookmarks and recent reading",13f,p.ink,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.surface,p.gold,14); setOnClickListener { showMyQuran() } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
 
         val continueCard=LinearLayout(this).apply {
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
@@ -249,6 +253,123 @@ class QuranActivity : AppCompatActivity() {
     }
 
 
+    private fun getBookmarks():JSONArray {
+        val raw=getSharedPreferences("yourislam_quran",MODE_PRIVATE).getString("bookmarks","[]") ?: "[]"
+        return try { JSONArray(raw) } catch (_:Exception) { JSONArray() }
+    }
+
+    private fun saveBookmarks(list:JSONArray) {
+        getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("bookmarks",list.toString()).apply()
+    }
+
+    private fun isBookmarked(surah:Int,ayah:Int):Boolean {
+        val list=getBookmarks()
+        for(i in 0 until list.length()) {
+            val item=list.optJSONObject(i) ?: continue
+            if(item.optInt("surah")==surah && item.optInt("ayah")==ayah) return true
+        }
+        return false
+    }
+
+    private fun toggleBookmark(ayah:JSONObject,translation:String) {
+        val number=ayah.optInt("numberInSurah")
+        val old=getBookmarks()
+        val revised=JSONArray()
+        var found=false
+        for(i in 0 until old.length()) {
+            val item=old.optJSONObject(i) ?: continue
+            if(item.optInt("surah")==selectedSurah && item.optInt("ayah")==number) found=true else revised.put(item)
+        }
+        if(found) {
+            saveBookmarks(revised)
+            renderModernAyahs(currentArabicAyahs,currentTranslations)
+            Toast.makeText(this,"Bookmark removed",Toast.LENGTH_SHORT).show()
+        } else {
+            val note=EditText(this).apply { hint="Optional note"; minLines=1; maxLines=3 }
+            AlertDialog.Builder(this).setTitle("Bookmark Ayah $number").setView(note)
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Save") { _,_ ->
+                    revised.put(JSONObject().apply {
+                        put("surah",selectedSurah); put("ayah",number); put("arabic",ayah.optString("text"))
+                        put("translation",translation); put("note",note.text.toString().trim())
+                    })
+                    saveBookmarks(revised)
+                    renderModernAyahs(currentArabicAyahs,currentTranslations)
+                    Toast.makeText(this,"Ayah bookmarked",Toast.LENGTH_SHORT).show()
+                }.show()
+        }
+    }
+
+    private fun rememberRecentSurah(number:Int) {
+        val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        val old=try { JSONArray(prefs.getString("recent_surahs","[]") ?: "[]") } catch (_:Exception) { JSONArray() }
+        val recent=JSONArray().apply {
+            put(number)
+            for(i in 0 until old.length()) { val item=old.optInt(i); if(item!=number && length()<7) put(item) }
+        }
+        prefs.edit().putString("recent_surahs",recent.toString()).apply()
+    }
+
+    private fun showMyQuran() {
+        activeScreen="myquran"
+        requestToken++
+        root.removeAllViews()
+        readerHeader("My Quran","Bookmarks · Recently read")
+        val scroll=ScrollView(this)
+        body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(16),dp(16),dp(24)) }
+        scroll.addView(body)
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val p=palette()
+        body.addView(label("Recently read",21f,p.ink,true,Typeface.SERIF).apply { setPadding(0,0,0,dp(10)) })
+        val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        val recent=try { JSONArray(prefs.getString("recent_surahs","[]") ?: "[]") } catch (_:Exception) { JSONArray() }
+        if(recent.length()==0) body.addView(label("Recently opened Surahs will appear here.",13f,p.muted))
+        for(i in 0 until recent.length()) {
+            val number=recent.optInt(i)
+            val name=(0 until surahs.length()).mapNotNull { surahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==number }?.optString("englishName") ?: "Surah $number"
+            body.addView(label("$name   ›",15f,p.ink,true).apply {
+                setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.surface,p.line,13)
+                setOnClickListener { openSurah(number) }
+            },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(7) })
+        }
+        body.addView(label("Bookmarked Ayahs",21f,p.ink,true,Typeface.SERIF).apply { setPadding(0,dp(20),0,dp(10)) })
+        val saved=getBookmarks()
+        if(saved.length()==0) body.addView(label("No bookmarks yet. Open a Surah and tap ☆ Bookmark on an Ayah.",13f,p.muted))
+        for(i in saved.length()-1 downTo 0) {
+            val item=saved.optJSONObject(i) ?: continue
+            val surahNo=item.optInt("surah")
+            val ayahNo=item.optInt("ayah")
+            val name=(0 until surahs.length()).mapNotNull { surahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==surahNo }?.optString("englishName") ?: "Surah $surahNo"
+            val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(13),dp(12),dp(13),dp(12)); background=panel(p.surface,p.line,14) }
+            card.addView(label("$name · Ayah $ayahNo",13f,p.gold,true))
+            card.addView(label(item.optString("arabic"),22f,p.ink,false,Typeface.SERIF).apply { gravity=Gravity.END; textDirection=View.TEXT_DIRECTION_RTL; setPadding(0,dp(8),0,dp(8)) })
+            if(item.optString("translation").isNotBlank()) card.addView(label(item.optString("translation"),13f,p.muted))
+            if(item.optString("note").isNotBlank()) card.addView(label("Note: "+item.optString("note"),12f,p.gold).apply { setPadding(0,dp(7),0,0) })
+            val actions=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.END }
+            actions.addView(label("Remove",12f,p.gold,true).apply {
+                setPadding(dp(10),dp(10),dp(4),dp(4))
+                setOnClickListener {
+                    val current=getBookmarks(); val remaining=JSONArray()
+                    for(j in 0 until current.length()) {
+                        val b=current.optJSONObject(j) ?: continue
+                        if(!(b.optInt("surah")==surahNo && b.optInt("ayah")==ayahNo)) remaining.put(b)
+                    }
+                    saveBookmarks(remaining); showMyQuran()
+                }
+            })
+            actions.addView(label("Open ›",12f,p.gold,true).apply {
+                setPadding(dp(10),dp(10),dp(4),dp(4))
+                setOnClickListener {
+                    selectedSurah=surahNo
+                    prefs.edit().putInt("last_surah",surahNo).putInt("last_ayah",ayahNo).putString("last_mode","modern").apply()
+                    showModernReader(); loadSurahText(surahNo)
+                }
+            })
+            card.addView(actions)
+            body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+        }
+    }
+
     private fun showIndex() {
         activeScreen="index"
         requestToken++
@@ -262,6 +383,7 @@ class QuranActivity : AppCompatActivity() {
         selectedSurah=number
         prefs.edit().putInt("last_surah",number).putInt("last_ayah",savedAyah).putString("last_mode","modern").apply()
         readerMode="modern"
+        rememberRecentSurah(number)
         translationVisible=true
         showModernReader()
         loadSurahText(number)
@@ -364,7 +486,7 @@ class QuranActivity : AppCompatActivity() {
                     val a=english.getJSONObject(i)
                     translations[a.optInt("number")]=cleanTranslation(a.optString("text"))
                 }
-                runOnUiThread { if(token==requestToken && activeScreen=="modern") renderModernAyahs(arabic,translations) }
+                runOnUiThread { if(token==requestToken && activeScreen=="modern") { currentArabicAyahs=arabic; currentTranslations=translations; renderModernAyahs(arabic,translations) } }
             } catch (_:Exception) {
                 runOnUiThread { if(token==requestToken && activeScreen=="modern") status.text="Couldn't load this Surah. Check your connection and try again." }
             } finally { connection?.disconnect() }
@@ -387,6 +509,7 @@ class QuranActivity : AppCompatActivity() {
             if(translationVisible) card.addView(label(translations[ayah.optInt("number")].orEmpty(),15f,p.muted).apply {
                 setLineSpacing(dp(3).toFloat(),1f)
             })
+            card.addView(label(if(isBookmarked(selectedSurah,ayahNumber)) "★ Bookmarked" else "☆ Bookmark",12f,p.gold,true).apply { gravity=Gravity.END; setPadding(0,dp(10),dp(3),dp(2)); setOnClickListener { toggleBookmark(ayah,translations[ayah.optInt("number")].orEmpty()) } })
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
         }
         body.addView(label("Quran text: AlQuran Cloud  ·  Translation: Sahih International",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(14),0,dp(8)) })
