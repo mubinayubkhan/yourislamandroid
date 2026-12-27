@@ -10,6 +10,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -253,6 +254,46 @@ class QuranActivity : AppCompatActivity() {
     }
 
 
+    private fun themedDialog(title:String,message:String,positive:String,negative:String,content:View?=null,onPositive:()->Unit):AlertDialog {
+        val p=palette()
+        val box=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(22),dp(20),dp(22),dp(18))
+            background=GradientDrawable().apply {
+                setColor(p.deep); cornerRadius=dp(22).toFloat()
+                setStroke(dp(1),p.gold)
+            }
+        }
+        box.addView(label(title,20f,p.gold,true,Typeface.SERIF).apply { gravity=Gravity.CENTER; setPadding(0,0,0,dp(10)) })
+        box.addView(label(message,14f,Color.rgb(230,235,229)).apply { gravity=Gravity.CENTER; setPadding(0,0,0,dp(14)) })
+        if(content!=null) {
+            val holder=FrameLayout(this).apply {
+                setPadding(dp(12),dp(4),dp(12),dp(4))
+                background=panel(Color.rgb(25,59,50),Color.rgb(84,114,103),13)
+                addView(content,FrameLayout.LayoutParams(-1,-2))
+            }
+            box.addView(holder,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(16) })
+        }
+        val buttons=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER; }
+        fun action(text:String,fill:Int,textColor:Int,callback:()->Unit) {
+            buttons.addView(label(text,13f,textColor,true).apply {
+                gravity=Gravity.CENTER; setPadding(dp(8),dp(13),dp(8),dp(13))
+                background=panel(fill,if(fill==p.deep) p.gold else fill,12)
+                setOnClickListener { callback() }
+            },LinearLayout.LayoutParams(0,-2,1f).apply { marginStart=dp(4); marginEnd=dp(4) })
+        }
+        val dialog=AlertDialog.Builder(this).create()
+        action(negative,Color.rgb(25,59,50),Color.WHITE) { dialog.dismiss() }
+        action(positive,p.gold,p.deep) { dialog.dismiss(); onPositive() }
+        box.addView(buttons)
+        dialog.setView(box)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*0.88f).toInt(),-2)
+        return dialog
+    }
+
     private fun getBookmarks():JSONArray {
         val raw=getSharedPreferences("yourislam_quran",MODE_PRIVATE).getString("bookmarks","[]") ?: "[]"
         return try { JSONArray(raw) } catch (_:Exception) { JSONArray() }
@@ -285,18 +326,20 @@ class QuranActivity : AppCompatActivity() {
             renderModernAyahs(currentArabicAyahs,currentTranslations)
             Toast.makeText(this,"Bookmark removed",Toast.LENGTH_SHORT).show()
         } else {
-            val note=EditText(this).apply { hint="Optional note"; minLines=1; maxLines=3 }
-            AlertDialog.Builder(this).setTitle("Bookmark Ayah $number").setView(note)
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton("Save") { _,_ ->
-                    revised.put(JSONObject().apply {
-                        put("surah",selectedSurah); put("ayah",number); put("arabic",ayah.optString("text"))
-                        put("translation",translation); put("note",note.text.toString().trim())
-                    })
-                    saveBookmarks(revised)
-                    renderModernAyahs(currentArabicAyahs,currentTranslations)
-                    Toast.makeText(this,"Ayah bookmarked",Toast.LENGTH_SHORT).show()
-                }.show()
+            val note=EditText(this).apply {
+                hint="Your note…"; minLines=1; maxLines=3; textSize=14f
+                setTextColor(Color.WHITE); setHintTextColor(Color.rgb(174,195,184))
+                setPadding(dp(8),dp(8),dp(8),dp(8)); background=null
+            }
+            themedDialog("Save Ayah $number","Add a personal note to this bookmark (optional).","Save bookmark","Cancel",note) {
+                revised.put(JSONObject().apply {
+                    put("surah",selectedSurah); put("ayah",number); put("arabic",ayah.optString("text"))
+                    put("translation",translation); put("note",note.text.toString().trim())
+                })
+                saveBookmarks(revised)
+                renderModernAyahs(currentArabicAyahs,currentTranslations)
+                Toast.makeText(this,"Ayah bookmarked",Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -349,12 +392,14 @@ class QuranActivity : AppCompatActivity() {
             actions.addView(label("Remove",12f,p.gold,true).apply {
                 setPadding(dp(10),dp(10),dp(4),dp(4))
                 setOnClickListener {
-                    val current=getBookmarks(); val remaining=JSONArray()
-                    for(j in 0 until current.length()) {
-                        val b=current.optJSONObject(j) ?: continue
-                        if(!(b.optInt("surah")==surahNo && b.optInt("ayah")==ayahNo)) remaining.put(b)
+                    themedDialog("Remove bookmark?","Are you sure you want to remove this bookmarked Ayah?","Yes, remove","No, keep it") {
+                        val current=getBookmarks(); val remaining=JSONArray()
+                        for(j in 0 until current.length()) {
+                            val b=current.optJSONObject(j) ?: continue
+                            if(!(b.optInt("surah")==surahNo && b.optInt("ayah")==ayahNo)) remaining.put(b)
+                        }
+                        saveBookmarks(remaining); showMyQuran()
                     }
-                    saveBookmarks(remaining); showMyQuran()
                 }
             })
             actions.addView(label("Open ›",12f,p.gold,true).apply {
@@ -500,7 +545,7 @@ class QuranActivity : AppCompatActivity() {
         for(i in 0 until arabic.length()) {
             val ayah=arabic.optJSONObject(i) ?: continue
             val ayahNumber=ayah.optInt("numberInSurah")
-            val card=LinearLayout(this).apply { tag="ayah_card_$ayahNumber"; orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=panel(p.surface,p.line,15) }
+            val card=LinearLayout(this).apply { tag="ayah_card_$ayahNumber"; orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=if(isBookmarked(selectedSurah,ayahNumber)) panel(if(themeKey=="midnight") Color.rgb(58,53,38) else Color.rgb(250,244,224),p.gold,15) else panel(p.surface,p.line,15) }
             card.addView(label("AYAH  " + ayah.optInt("numberInSurah"),10f,p.gold,true))
             card.addView(label(ayah.optString("text"),25f,p.ink,false,Typeface.SERIF).apply {
                 gravity=Gravity.END; textDirection=android.view.View.TEXT_DIRECTION_RTL; textAlignment=View.TEXT_ALIGNMENT_VIEW_END
