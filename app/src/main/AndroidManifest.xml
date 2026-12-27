@@ -30,6 +30,7 @@
         <activity android:name=".NearbyMapActivity" android:exported="false" />
         <activity android:name=".QiblaActivity" android:exported="false" />
         <activity android:name=".MoreActivity" android:exported="false" />
+        <activity android:name=".QuranActivity" android:exported="false" />
         <activity android:name=".AsmaAlHusnaActivity" android:exported="false" />
         <activity android:name=".IslamicHolidaysActivity" android:exported="false" />
         <activity android:name=".SplashActivity" android:exported="true">
