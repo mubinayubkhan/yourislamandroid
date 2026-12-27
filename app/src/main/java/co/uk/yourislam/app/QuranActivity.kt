@@ -173,7 +173,7 @@ class QuranActivity : AppCompatActivity() {
         surahList=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         body.addView(surahList)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        addAudioMiniPlayer()
+
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
     }
@@ -560,6 +560,7 @@ class QuranActivity : AppCompatActivity() {
         body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(24)) }
         readerScroll.addView(body)
         root.addView(readerScroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         addAudioMiniPlayer()
         ViewCompat.setOnApplyWindowInsetsListener(root) { v,insets ->
             val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars())
