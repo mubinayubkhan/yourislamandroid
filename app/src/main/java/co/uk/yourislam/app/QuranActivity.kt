@@ -669,6 +669,12 @@ class QuranActivity : AppCompatActivity() {
         }
         body=pinnedControls
         addReaderModeButtons()
+        pinnedControls.addView(label("▶  Play entire Surah",13f,p.gold,true).apply {
+            gravity=Gravity.CENTER
+            setPadding(dp(12),dp(11),dp(12),dp(11))
+            background=panel(p.deep,p.gold,14)
+            setOnClickListener { playSurah(selectedSurah) }
+        },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
         addTranslationToggle { showModernReader(); loadSurahText(selectedSurah) }
         addAudioMiniPlayer()
         body=ayahContent
