@@ -9,8 +9,8 @@ android {
         applicationId = "co.uk.yourislam.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 111
-        versionName = "3.1.54"
+        versionCode = 112
+        versionName = "3.2.0"
     }
     buildFeatures { buildConfig = true }
     buildTypes {
