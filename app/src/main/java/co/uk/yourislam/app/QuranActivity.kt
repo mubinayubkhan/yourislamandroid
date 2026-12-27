@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 
 class QuranActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
+    private lateinit var root: LinearLayout
     private lateinit var body: LinearLayout
     private lateinit var search: EditText
     private lateinit var status: TextView
@@ -33,6 +34,12 @@ class QuranActivity : AppCompatActivity() {
     private var surahs = JSONArray()
     private var query = ""
     private var themeKey = "midnight"
+    private var selectedSurah = 1
+    private var currentPage = 1
+    private var translationVisible = true
+    private var readerMode = "modern"
+    private var activeScreen = "index"
+    private var requestToken = 0
 
     private data class Palette(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private fun palette() = when(themeKey) {
@@ -63,7 +70,7 @@ class QuranActivity : AppCompatActivity() {
 
     private fun buildPage() {
         val p=palette()
-        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(p.bg) }
+        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(p.bg) }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v,insets ->
             val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(0,bars.top,0,bars.bottom); insets
@@ -184,9 +191,7 @@ class QuranActivity : AppCompatActivity() {
                 orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
                 setPadding(dp(11),dp(11),dp(11),dp(11)); background=panel(p.surface,p.line,15)
                 isClickable=true; isFocusable=true
-                setOnClickListener {
-                    Toast.makeText(this@QuranActivity,"The Quran reader is coming in the next foundation update.",Toast.LENGTH_SHORT).show()
-                }
+                setOnClickListener { openSurah(number) }
             }
             val badge=label(number.toString(),13f,p.gold,true).apply {
                 gravity=Gravity.CENTER; background=panel(p.deep,p.gold,12)
@@ -203,6 +208,229 @@ class QuranActivity : AppCompatActivity() {
             surahList.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
         }
         if(shown==0) surahList.addView(label("No Surahs match your search.",13f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(20),0,dp(20)) })
+    }
+
+
+    private fun openSurah(number:Int) {
+        selectedSurah=number
+        readerMode="modern"
+        translationVisible=true
+        showModernReader()
+        loadSurahText(number)
+    }
+
+    private fun readerHeader(title:String,subtitle:String) {
+        val p=palette()
+        val header=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(14),dp(9),dp(14),dp(9)); setBackgroundColor(p.deep) }
+        header.addView(label("‹",34f,Color.WHITE,true).apply { gravity=Gravity.CENTER; layoutParams=LinearLayout.LayoutParams(dp(42),dp(46)); setOnClickListener { showIndex() } })
+        val titleBox=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
+        titleBox.addView(label(title,19f,Color.WHITE,true,Typeface.SERIF).apply { gravity=Gravity.CENTER })
+        titleBox.addView(label(subtitle,12f,p.gold,true).apply { gravity=Gravity.CENTER })
+        header.addView(titleBox)
+        header.addView(label(" ",18f,p.gold).apply { layoutParams=LinearLayout.LayoutParams(dp(42),dp(46)) })
+        root.addView(header)
+    }
+
+    private fun readerBase(title:String,subtitle:String) {
+        activeScreen=if(readerMode=="modern") "modern" else "mushaf"
+        requestToken++
+        root.removeAllViews()
+        readerHeader(title,subtitle)
+        val scroll=ScrollView(this).apply { clipToPadding=false }
+        body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(24)) }
+        scroll.addView(body)
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        setContentView(root)
+    }
+
+    private fun addReaderModeButtons() {
+        val p=palette()
+        val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+        fun option(caption:String,mode:String) {
+            val selected=readerMode==mode
+            row.addView(label(caption,12f,if(selected) Color.WHITE else p.ink,true).apply {
+                gravity=Gravity.CENTER; setPadding(dp(10),dp(10),dp(10),dp(10))
+                background=panel(if(selected)p.deep else p.surface,if(selected)p.gold else p.line,13)
+                setOnClickListener {
+                    if(readerMode!=mode) {
+                        readerMode=mode
+                        if(mode=="modern") { showModernReader(); loadSurahText(selectedSurah) }
+                        else { currentPage=1; showMushafReader(); loadMushafPage(currentPage) }
+                    }
+                }
+            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(5) })
+        }
+        option("Modern reader","modern")
+        option("Mushaf pages","mushaf")
+        body.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
+    }
+
+    private fun addTranslationToggle(onChange:()->Unit) {
+        val p=palette()
+        body.addView(label(if(translationVisible) "English translation  ·  ON" else "English translation  ·  OFF",12f,p.ink,true).apply {
+            gravity=Gravity.CENTER; setPadding(dp(12),dp(10),dp(12),dp(10))
+            background=panel(p.surface,p.line,13); setOnClickListener { translationVisible=!translationVisible; onChange() }
+        },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
+    }
+
+    private fun showModernReader() {
+        val meta=(0 until surahs.length()).mapNotNull { surahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==selectedSurah }
+        readerMode="modern"
+        readerBase(meta?.optString("englishName") ?: "Surah $selectedSurah",meta?.optString("name") ?: "")
+        val p=palette()
+        addReaderModeButtons()
+        addTranslationToggle { showModernReader(); loadSurahText(selectedSurah) }
+        status=label("Loading Arabic text and Sahih International translation…",13f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(24),0,dp(24)) }
+        body.addView(status)
+    }
+
+    private fun cleanTranslation(value:String):String = value
+        .replace(Regex("<[^>]*>"),"")
+        .replace("&nbsp;"," ").replace("&amp;","&").replace("&quot;","\"")
+        .replace("&#39;","'").trim()
+
+    private fun loadSurahText(number:Int) {
+        val token=++requestToken
+        worker.execute {
+            var connection:HttpURLConnection?=null
+            try {
+                val url="https://api.alquran.cloud/v1/surah/$number/editions/quran-uthmani,en.sahih"
+                connection=(URL(url).openConnection() as HttpURLConnection).apply { connectTimeout=20000; readTimeout=25000; setRequestProperty("Accept","application/json") }
+                if(connection.responseCode !in 200..299) throw IllegalStateException("HTTP "+connection.responseCode)
+                val json=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                if(json.optInt("code")!=200) throw IllegalStateException("API response unsuccessful")
+                val editions=json.getJSONArray("data")
+                val arabic=editions.getJSONObject(0).getJSONArray("ayahs")
+                val english=editions.getJSONObject(1).getJSONArray("ayahs")
+                val translations=mutableMapOf<Int,String>()
+                for(i in 0 until english.length()) {
+                    val a=english.getJSONObject(i)
+                    translations[a.optInt("number")]=cleanTranslation(a.optString("text"))
+                }
+                runOnUiThread { if(token==requestToken && activeScreen=="modern") renderModernAyahs(arabic,translations) }
+            } catch (_:Exception) {
+                runOnUiThread { if(token==requestToken && activeScreen=="modern") status.text="Couldn't load this Surah. Check your connection and try again." }
+            } finally { connection?.disconnect() }
+        }
+    }
+
+    private fun renderModernAyahs(arabic:JSONArray,translations:Map<Int,String>) {
+        if(activeScreen!="modern") return
+        val p=palette()
+        body.removeView(status)
+        for(i in 0 until arabic.length()) {
+            val ayah=arabic.optJSONObject(i) ?: continue
+            val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=panel(p.surface,p.line,15) }
+            card.addView(label("AYAH  " + ayah.optInt("numberInSurah"),10f,p.gold,true))
+            card.addView(label(ayah.optString("text"),25f,p.ink,false,Typeface.SERIF).apply {
+                gravity=Gravity.END; textDirection=android.view.View.TEXT_DIRECTION_RTL; textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+                setLineSpacing(dp(8).toFloat(),1f); setPadding(0,dp(10),0,dp(8))
+            })
+            if(translationVisible) card.addView(label(translations[ayah.optInt("number")].orEmpty(),15f,p.muted).apply {
+                setLineSpacing(dp(3).toFloat(),1f)
+            })
+            body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
+        }
+        body.addView(label("Quran text: AlQuran Cloud  ·  Translation: Sahih International",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(14),0,dp(8)) })
+    }
+
+    private fun showMushafReader() {
+        readerMode="mushaf"
+        readerBase("Mushaf reader","Madinah Mushaf · 604 pages")
+        val p=palette()
+        addReaderModeButtons()
+        addTranslationToggle { showMushafReader(); loadMushafPage(currentPage) }
+        val paper=if(themeKey=="midnight") Color.rgb(35,43,37) else Color.rgb(255,252,242)
+        val ink=if(themeKey=="midnight") Color.rgb(246,239,216) else Color.rgb(47,54,43)
+        val page=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL
+            setPadding(dp(15),dp(18),dp(15),dp(18))
+            background=GradientDrawable().apply { setColor(paper); cornerRadius=dp(8).toFloat(); setStroke(dp(2),p.gold) }
+            minimumHeight=dp(430)
+        }
+        page.addView(label("الْقُرْآنُ الْكَرِيم",18f,p.deep,true,Typeface.SERIF).apply { gravity=Gravity.CENTER; setTextColor(if(themeKey=="midnight")p.gold else p.deep) })
+        page.addView(label("Loading page $currentPage…",24f,ink,false,Typeface.SERIF).apply {
+            tag="mushaf_arabic"; gravity=Gravity.CENTER; textAlignment=TextView.TEXT_ALIGNMENT_CENTER
+            textDirection=android.view.View.TEXT_DIRECTION_RTL; setLineSpacing(dp(10).toFloat(),1.08f); setPadding(0,dp(15),0,dp(15))
+        },LinearLayout.LayoutParams(-1,0,1f))
+        body.addView(page,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
+        body.addView(label("Page $currentPage of 604",12f,p.gold,true).apply { tag="mushaf_page_label"; gravity=Gravity.CENTER; setPadding(0,dp(5),0,dp(10)) })
+        val nav=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+        fun pageButton(caption:String,delta:Int) {
+            nav.addView(label(caption,13f,Color.WHITE,true).apply {
+                gravity=Gravity.CENTER; setPadding(dp(12),dp(11),dp(12),dp(11)); background=panel(p.deep,p.gold,13)
+                setOnClickListener {
+                    val next=(currentPage+delta).coerceIn(1,604)
+                    if(next!=currentPage) { currentPage=next; showMushafReader(); loadMushafPage(next) }
+                }
+            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(6) })
+        }
+        pageButton("‹ Previous",-1); pageButton("Next ›",1)
+        body.addView(nav)
+        body.addView(label("Arabic text arranged by the traditional Madinah page boundaries.",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(12),0,0) })
+    }
+
+    private fun loadMushafPage(pageNumber:Int) {
+        val token=++requestToken
+        worker.execute {
+            try {
+                fun fetch(edition:String):JSONObject {
+                    val c=URL("https://api.alquran.cloud/v1/page/$pageNumber/$edition").openConnection() as HttpURLConnection
+                    c.connectTimeout=20000; c.readTimeout=25000
+                    val response=c.inputStream.bufferedReader().use { it.readText() }; c.disconnect()
+                    val json=JSONObject(response)
+                    if(json.optInt("code")!=200) throw IllegalStateException("API error")
+                    return json.getJSONObject("data")
+                }
+                val arabic=fetch("quran-uthmani")
+                val english=if(translationVisible) fetch("en.sahih") else null
+                getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("mushaf_page_$pageNumber",arabic.toString()).apply()
+                runOnUiThread { if(token==requestToken && activeScreen=="mushaf") renderMushafPage(arabic,english,pageNumber) }
+            } catch (_:Exception) {
+                runOnUiThread { if(token==requestToken && activeScreen=="mushaf") {
+                    val view=findTagged(root,"mushaf_arabic") as? TextView
+                    view?.text="Couldn't load this page. Please check your connection and retry."
+                } }
+            }
+        }
+    }
+
+    private fun renderMushafPage(arabicData:JSONObject,englishData:JSONObject?,pageNumber:Int) {
+        val p=palette()
+        val ayahs=arabicData.optJSONArray("ayahs") ?: JSONArray()
+        val translated=mutableMapOf<Int,String>()
+        val english=englishData?.optJSONArray("ayahs")
+        if(english!=null) for(i in 0 until english.length()) {
+            val a=english.optJSONObject(i) ?: continue
+            translated[a.optInt("number")]=cleanTranslation(a.optString("text"))
+        }
+        val arabicText=mutableListOf<String>()
+        val translations=mutableListOf<String>()
+        var surahName="The Holy Quran"
+        for(i in 0 until ayahs.length()) {
+            val a=ayahs.optJSONObject(i) ?: continue
+            surahName=a.optJSONObject("surah")?.optString("englishName") ?: surahName
+            arabicText.add(a.optString("text") + " ۞")
+            if(translationVisible) translated[a.optInt("number")]?.let { translations.add(it) }
+        }
+        (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText.joinToString("   ")
+        (findTagged(root,"mushaf_page_label") as? TextView)?.text="$surahName · Page $pageNumber of 604"
+        val old=findTagged(root,"mushaf_translation")
+        if(old!=null) (old.parent as? android.view.ViewGroup)?.removeView(old)
+        if(translationVisible && translations.isNotEmpty()) {
+            val anchor=findTagged(root,"mushaf_page_label")
+            val parent=anchor?.parent as? android.view.ViewGroup
+            val translation=label(translations.joinToString("\\n\\n"),13f,p.muted).apply {
+                tag="mushaf_translation"; setLineSpacing(dp(3).toFloat(),1f); setPadding(dp(5),dp(10),dp(5),dp(12))
+            }
+            if(parent!=null) parent.addView(translation,parent.indexOfChild(anchor)+1)
+        }
+    }
+
+    private fun findTagged(view:View,tagValue:String):View? {
+        if(view.tag==tagValue) return view
+        if(view is android.view.ViewGroup) for(i in 0 until view.childCount) findTagged(view.getChildAt(i),tagValue)?.let { return it }
+        return null
     }
 
     override fun onDestroy() {
