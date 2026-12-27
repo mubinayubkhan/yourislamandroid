@@ -13,6 +13,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.media.MediaPlayer
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -48,6 +49,11 @@ class QuranActivity : AppCompatActivity() {
     private var requestToken = 0
     private var currentArabicAyahs = JSONArray()
     private var currentTranslations: Map<Int,String> = emptyMap()
+    private var audioPlayer: MediaPlayer? = null
+    private var selectedReciter = "ar.alafasy"
+    private var selectedReciterName = "Mishary Rashid Alafasy"
+    private var audioStatus: TextView? = null
+    private var audioControl: TextView? = null
 
     private data class Palette(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private fun palette() = when(themeKey) {
@@ -65,6 +71,8 @@ class QuranActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        selectedReciter=getSharedPreferences("yourislam_quran",MODE_PRIVATE).getString("audio_reciter","ar.alafasy") ?: "ar.alafasy"
+        selectedReciterName=reciterName(selectedReciter)
         themeKey=getSharedPreferences("yourislam_home",MODE_PRIVATE).getString("appearance","midnight") ?: "midnight"
         if(themeKey !in listOf("emerald","midnight","classic","desert")) themeKey="midnight"
         val p=palette()
@@ -115,6 +123,7 @@ class QuranActivity : AppCompatActivity() {
         hero.addView(label("Explore all 114 Surahs of the Noble Quran",12f,Color.rgb(220,228,220)).apply { gravity=Gravity.CENTER })
         body.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
         body.addView(label("♡   My Quran · Bookmarks and recent reading",13f,p.ink,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.surface,p.gold,14); setOnClickListener { showMyQuran() } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
+        body.addView(label("♫   Reciter: $selectedReciterName  ·  Change",12f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(11),dp(12),dp(11)); background=panel(p.deep,p.gold,14); setOnClickListener { showReciterPicker() } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
 
         val continueCard=LinearLayout(this).apply {
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
@@ -164,6 +173,7 @@ class QuranActivity : AppCompatActivity() {
         surahList=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         body.addView(surahList)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
     }
@@ -427,6 +437,80 @@ class QuranActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun reciterName(id:String)=when(id) {
+        "ar.husary" -> "Mahmoud Khalil Al-Husary"
+        "ar.minshawi" -> "Mohamed Siddiq Al-Minshawi"
+        "ar.abdulbasit" -> "Abdul Basit Abdul Samad"
+        "ar.abdurrahmaansudais" -> "Abdul Rahman Al-Sudais"
+        "ar.saoodshuraym" -> "Saud Al-Shuraim"
+        else -> "Mishary Rashid Alafasy"
+    }
+    private fun showReciterPicker() {
+        val names=arrayOf("Mishary Rashid Alafasy","Mahmoud Khalil Al-Husary","Mohamed Siddiq Al-Minshawi","Abdul Basit Abdul Samad","Abdul Rahman Al-Sudais","Saud Al-Shuraim")
+        val ids=arrayOf("ar.alafasy","ar.husary","ar.minshawi","ar.abdulbasit","ar.abdurrahmaansudais","ar.saoodshuraym")
+        AlertDialog.Builder(this).setTitle("Choose Quran reciter")
+            .setSingleChoiceItems(names,ids.indexOf(selectedReciter).coerceAtLeast(0)) { dialog,which ->
+                selectedReciter=ids[which]; selectedReciterName=names[which]
+                getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("audio_reciter",selectedReciter).apply()
+                audioStatus?.text="Reciter: $selectedReciterName"; dialog.dismiss()
+            }.setNegativeButton("Cancel",null).show()
+    }
+    private fun addAudioMiniPlayer() {
+        val p=palette()
+        val panel=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
+            setPadding(dp(14),dp(8),dp(14),dp(8))
+            background=GradientDrawable().apply { setColor(p.deep); cornerRadius=dp(18).toFloat(); setStroke(dp(1),p.gold) }
+        }
+        val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
+        words.addView(label("QURAN AUDIO",9f,p.gold,true))
+        audioStatus=label("Choose an Ayah or play a whole Surah",11f,Color.WHITE)
+        words.addView(audioStatus)
+        panel.addView(words)
+        audioControl=label("▶",22f,p.gold,true).apply {
+            gravity=Gravity.CENTER; setPadding(dp(14),dp(8),dp(8),dp(8))
+            setOnClickListener { audioPlayer?.let { player ->
+                if(player.isPlaying) player.pause() else if(player.currentPosition>=player.duration && player.duration>0) player.seekTo(0)
+                if(!player.isPlaying) player.start()
+                text=if(player.isPlaying) "Ⅱ" else "▶"
+            } }
+        }
+        panel.addView(audioControl)
+        root.addView(panel,LinearLayout.LayoutParams(-1,-2).apply { setMargins(dp(12),dp(6),dp(12),dp(8)) })
+    }
+    private fun playAyah(globalAyah:Int,surah:Int,ayahInSurah:Int) {
+        if(globalAyah !in 1..6236) return
+        playQuranAudio("https://cdn.islamic.network/quran/audio/128/$selectedReciter/$globalAyah.mp3","$selectedReciterName · Surah $surah, Ayah $ayahInSurah")
+    }
+    private fun playSurah(surah:Int) {
+        if(surah !in 1..114) return
+        playQuranAudio("https://cdn.islamic.network/quran/audio-surah/128/$selectedReciter/$surah.mp3","$selectedReciterName · Surah $surah")
+    }
+    private fun playQuranAudio(url:String,title:String) {
+        try {
+            audioPlayer?.release()
+            audioPlayer=MediaPlayer().apply {
+                setOnPreparedListener { player -> audioStatus?.text="Playing · $title"; audioControl?.text="Ⅱ"; player.start() }
+                setOnCompletionListener { audioStatus?.text="Playback finished"; audioControl?.text="▶" }
+                setOnErrorListener { _,_,_ -> audioStatus?.text="Audio unavailable. Check your connection."; audioControl?.text="▶"; true }
+                audioStatus?.text="Loading · $title"
+                setDataSource(url); prepareAsync()
+            }
+        } catch (_:Exception) {
+            audioStatus?.text="Unable to start audio playback."; audioControl?.text="▶"
+        }
+    }
+    private fun releaseAudio() {
+        try { audioPlayer?.release() } catch (_:Exception) {}
+        audioPlayer=null
+    }
+    override fun onDestroy() {
+        releaseAudio()
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
     private fun showIndex() {
         activeScreen="index"
         requestToken++
@@ -566,9 +650,11 @@ class QuranActivity : AppCompatActivity() {
             if(translationVisible) card.addView(label(translations[ayah.optInt("number")].orEmpty(),15f,p.muted).apply {
                 setLineSpacing(dp(3).toFloat(),1f)
             })
+            card.addView(label("▶  Play Ayah",12f,p.gold,true).apply { gravity=Gravity.START; setPadding(0,dp(10),0,dp(3)); setOnClickListener { playAyah(ayah.optInt("number"),selectedSurah,ayahNumber) } })
             card.addView(label(if(isBookmarked(selectedSurah,ayahNumber)) "★ Bookmarked" else "☆ Bookmark",12f,p.gold,true).apply { gravity=Gravity.END; setPadding(0,dp(10),dp(3),dp(2)); setOnClickListener { toggleBookmark(ayah,translations[ayah.optInt("number")].orEmpty()) } })
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
         }
+        body.addView(label("▶  Play entire Surah",13f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.deep,p.gold,14); setOnClickListener { playSurah(selectedSurah) } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
         body.addView(label("Quran text: AlQuran Cloud  ·  Translation: Sahih International",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(14),0,dp(8)) })
         val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
         val resumeAyah=prefs.getInt("last_ayah",1).coerceAtLeast(1)
