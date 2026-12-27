@@ -496,6 +496,7 @@ class QuranActivity : AppCompatActivity() {
     private var surahAudioRequestToken=0
     private var continuousSurahPlayback=false
     private var currentSurahAyahIndex=0
+    private var highlightedPlayingAyah=0
     private fun audioBitrate():Int = if(selectedReciter=="ar.abdulbasit" || selectedReciter=="ar.sudais") 192 else 128
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
@@ -535,6 +536,7 @@ class QuranActivity : AppCompatActivity() {
         }
         currentSurahAyahIndex=index
         val ayah=currentArabicAyahs.optJSONObject(index) ?: return
+        highlightPlayingAyah(ayah.optInt("numberInSurah",index+1))
         val globalNumber=ayah.optInt("number")
         val ayahNumber=ayah.optInt("numberInSurah",index+1)
         currentAudioSurah=selectedSurah
@@ -659,9 +661,18 @@ class QuranActivity : AppCompatActivity() {
         readerMode="modern"
         readerBase(meta?.optString("englishName") ?: "Surah $selectedSurah",meta?.optString("name") ?: "")
         val p=palette()
+        val ayahContent=body
+        val pinnedControls=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(16),dp(8),dp(16),dp(8))
+            setBackgroundColor(p.deep)
+        }
+        body=pinnedControls
         addReaderModeButtons()
         addTranslationToggle { showModernReader(); loadSurahText(selectedSurah) }
         addAudioMiniPlayer()
+        body=ayahContent
+        root.addView(pinnedControls,1,LinearLayout.LayoutParams(-1,-2))
         status=label("Loading Arabic text and Sahih International translation…",13f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(24),0,dp(24)) }
         body.addView(status)
     }
@@ -699,20 +710,39 @@ class QuranActivity : AppCompatActivity() {
         }
     }
 
+    private fun ayahCardBackground(ayahNumber:Int,p:Palette):android.graphics.drawable.Drawable {
+        return when {
+            highlightedPlayingAyah==ayahNumber -> panel(if(themeKey=="midnight") Color.rgb(76,65,35) else Color.rgb(255,242,196),p.gold,15)
+            isBookmarked(selectedSurah,ayahNumber) -> panel(if(themeKey=="midnight") Color.rgb(58,53,38) else Color.rgb(250,244,224),p.gold,15)
+            else -> panel(p.surface,p.line,15)
+        }
+    }
+
+    private fun highlightPlayingAyah(ayahNumber:Int) {
+        val previous=highlightedPlayingAyah
+        highlightedPlayingAyah=ayahNumber
+        if(previous>0) findTagged(body,"ayah_card_$previous")?.background=ayahCardBackground(previous,palette())
+        val current=findTagged(body,"ayah_card_$ayahNumber")
+        if(current!=null) {
+            current.background=ayahCardBackground(ayahNumber,palette())
+            readerScroll.post {
+                val top=current.top
+                val bottom=current.bottom
+                val visibleTop=readerScroll.scrollY
+                val visibleBottom=visibleTop+readerScroll.height
+                if(top<visibleTop || bottom>visibleBottom) readerScroll.smoothScrollTo(0,(top-dp(18)).coerceAtLeast(0))
+            }
+        }
+    }
+
     private fun renderModernAyahs(arabic:JSONArray,translations:Map<Int,String>) {
         if(activeScreen!="modern") return
         val p=palette()
         body.removeView(status)
-        body.addView(label("▶  Play entire Surah",13f,p.gold,true).apply {
-            gravity=Gravity.CENTER
-            setPadding(dp(12),dp(13),dp(12),dp(13))
-            background=panel(p.deep,p.gold,14)
-            setOnClickListener { playSurah(selectedSurah) }
-        },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
         for(i in 0 until arabic.length()) {
             val ayah=arabic.optJSONObject(i) ?: continue
             val ayahNumber=ayah.optInt("numberInSurah")
-            val card=LinearLayout(this).apply { tag="ayah_card_$ayahNumber"; orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=if(isBookmarked(selectedSurah,ayahNumber)) panel(if(themeKey=="midnight") Color.rgb(58,53,38) else Color.rgb(250,244,224),p.gold,15) else panel(p.surface,p.line,15) }
+            val card=LinearLayout(this).apply { tag="ayah_card_$ayahNumber"; orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=ayahCardBackground(ayahNumber,p) }
             card.addView(label("AYAH  " + ayah.optInt("numberInSurah"),10f,p.gold,true))
             card.addView(label(ayah.optString("text"),25f,p.ink,false,Typeface.SERIF).apply {
                 gravity=Gravity.END; textDirection=android.view.View.TEXT_DIRECTION_RTL; textAlignment=View.TEXT_ALIGNMENT_VIEW_END
