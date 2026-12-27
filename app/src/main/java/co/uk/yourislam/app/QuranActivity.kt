@@ -561,7 +561,6 @@ class QuranActivity : AppCompatActivity() {
         readerScroll.addView(body)
         root.addView(readerScroll,LinearLayout.LayoutParams(-1,0,1f))
         addAudioMiniPlayer()
-        addAudioMiniPlayer()
         ViewCompat.setOnApplyWindowInsetsListener(root) { v,insets ->
             val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(0,bars.top,0,bars.bottom)
