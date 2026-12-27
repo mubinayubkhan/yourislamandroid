@@ -32,6 +32,7 @@ class QuranActivity : AppCompatActivity() {
     private lateinit var search: EditText
     private lateinit var status: TextView
     private lateinit var surahList: LinearLayout
+    private lateinit var readerScroll: ScrollView
     private var surahs = JSONArray()
     private var query = ""
     private var themeKey = "midnight"
@@ -237,8 +238,10 @@ class QuranActivity : AppCompatActivity() {
     }
 
     private fun openSurah(number:Int) {
+        val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        val savedAyah=if(prefs.getInt("last_surah",0)==number) prefs.getInt("last_ayah",1) else 1
         selectedSurah=number
-        getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putInt("last_surah",number).putInt("last_ayah",1).putString("last_mode","modern").apply()
+        prefs.edit().putInt("last_surah",number).putInt("last_ayah",savedAyah).putString("last_mode","modern").apply()
         readerMode="modern"
         translationVisible=true
         showModernReader()
@@ -262,11 +265,17 @@ class QuranActivity : AppCompatActivity() {
         requestToken++
         root.removeAllViews()
         readerHeader(title,subtitle)
-        val scroll=ScrollView(this).apply { clipToPadding=false }
+        readerScroll=ScrollView(this).apply { clipToPadding=false; isFillViewport=true }
         body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(24)) }
-        scroll.addView(body)
-        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        readerScroll.addView(body)
+        root.addView(readerScroll,LinearLayout.LayoutParams(-1,0,1f))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v,insets ->
+            val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(0,bars.top,0,bars.bottom)
+            insets
+        }
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
     }
 
     private fun addReaderModeButtons() {
@@ -349,7 +358,8 @@ class QuranActivity : AppCompatActivity() {
         body.removeView(status)
         for(i in 0 until arabic.length()) {
             val ayah=arabic.optJSONObject(i) ?: continue
-            val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=panel(p.surface,p.line,15) }
+            val ayahNumber=ayah.optInt("numberInSurah")
+            val card=LinearLayout(this).apply { tag="ayah_card_$ayahNumber"; orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=panel(p.surface,p.line,15) }
             card.addView(label("AYAH  " + ayah.optInt("numberInSurah"),10f,p.gold,true))
             card.addView(label(ayah.optString("text"),25f,p.ink,false,Typeface.SERIF).apply {
                 gravity=Gravity.END; textDirection=android.view.View.TEXT_DIRECTION_RTL; textAlignment=View.TEXT_ALIGNMENT_VIEW_END
@@ -361,6 +371,21 @@ class QuranActivity : AppCompatActivity() {
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
         }
         body.addView(label("Quran text: AlQuran Cloud  ·  Translation: Sahih International",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(14),0,dp(8)) })
+        val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        val resumeAyah=prefs.getInt("last_ayah",1).coerceAtLeast(1)
+        readerScroll.setOnScrollChangeListener { _,_,scrollY,_,_ ->
+            var visibleAyah=1
+            for(i in 0 until body.childCount) {
+                val child=body.getChildAt(i)
+                val number=(child.tag as? String)?.removePrefix("ayah_card_")?.toIntOrNull() ?: continue
+                if(child.bottom>scrollY) { visibleAyah=number; break }
+            }
+            prefs.edit().putInt("last_surah",selectedSurah).putInt("last_ayah",visibleAyah).putString("last_mode","modern").apply()
+        }
+        readerScroll.post {
+            val target=findTagged(body,"ayah_card_$resumeAyah")
+            if(target!=null) readerScroll.scrollTo(0,target.top)
+        }
     }
 
     private fun showMushafReader() {
