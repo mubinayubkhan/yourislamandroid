@@ -576,6 +576,8 @@ class QuranActivity : AppCompatActivity() {
         val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
         val savedAyah=if(prefs.getInt("last_surah",0)==number) prefs.getInt("last_ayah",1) else 1
         selectedSurah=number
+        currentArabicAyahs=JSONArray()
+        currentTranslations=emptyMap()
         // Stop audio from the previous Surah so the player cannot resume a stale Ayah.
         releaseAudio()
         currentAudioAyah=null
@@ -690,7 +692,7 @@ class QuranActivity : AppCompatActivity() {
                     val a=english.getJSONObject(i)
                     translations[a.optInt("number")]=cleanTranslation(a.optString("text"))
                 }
-                runOnUiThread { if(token==requestToken && activeScreen=="modern") { currentArabicAyahs=arabic; currentTranslations=translations; renderModernAyahs(arabic,translations) } }
+                runOnUiThread { if(token==requestToken && activeScreen=="modern") { currentArabicAyahs=arabic; currentTranslations=translations; renderModernAyahs(arabic,translations); if(continuousSurahPlayback && currentAudioSurah==number) playSurahAyahAtIndex(0) } }
             } catch (_:Exception) {
                 runOnUiThread { if(token==requestToken && activeScreen=="modern") status.text="Couldn't load this Surah. Check your connection and try again." }
             } finally { connection?.disconnect() }
