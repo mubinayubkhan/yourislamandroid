@@ -33,6 +33,8 @@ class QuranActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var surahList: LinearLayout
     private lateinit var readerScroll: ScrollView
+    private lateinit var continueTitle: TextView
+    private lateinit var continueSubtitle: TextView
     private var surahs = JSONArray()
     private var query = ""
     private var themeKey = "midnight"
@@ -115,17 +117,18 @@ class QuranActivity : AppCompatActivity() {
         }
         val continueWords=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
         continueWords.addView(label("YOUR READING JOURNEY",10f,p.gold,true).apply { letterSpacing=.1f })
-        val readingPrefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
-        val savedSurah=readingPrefs.getInt("last_surah",0)
-        val savedAyah=readingPrefs.getInt("last_ayah",1)
-        val savedPage=readingPrefs.getInt("last_page",1)
-        val savedMode=readingPrefs.getString("last_mode","modern") ?: "modern"
-        val savedName=(0 until surahs.length()).mapNotNull { surahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==savedSurah }?.optString("englishName")
-        continueWords.addView(label(if(savedSurah>0) "Continue reading" else "Start your reading journey",17f,p.ink,true).apply { setPadding(0,dp(4),0,dp(2)) })
-        continueWords.addView(label(if(savedSurah>0) "$savedName · Ayah $savedAyah" + if(savedMode=="mushaf") " · Page $savedPage" else "" else "Choose a Surah to begin",12f,p.muted))
+        continueTitle=label("Start your reading journey",17f,p.ink,true).apply { setPadding(0,dp(4),0,dp(2)) }
+        continueSubtitle=label("Choose a Surah to begin",12f,p.muted)
+        continueWords.addView(continueTitle)
+        continueWords.addView(continueSubtitle)
+        refreshContinueCard()
         continueCard.isClickable=true
         continueCard.isFocusable=true
         continueCard.setOnClickListener {
+            val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+            val savedSurah=prefs.getInt("last_surah",0)
+            val savedPage=prefs.getInt("last_page",1)
+            val savedMode=prefs.getString("last_mode","modern") ?: "modern"
             if(savedSurah>0) {
                 selectedSurah=savedSurah
                 readerMode=savedMode
@@ -160,11 +163,26 @@ class QuranActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(root)
     }
 
+    private fun refreshContinueCard() {
+        if(!::continueTitle.isInitialized || !::continueSubtitle.isInitialized) return
+        val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        val surahNumber=prefs.getInt("last_surah",0)
+        val ayahNumber=prefs.getInt("last_ayah",1)
+        val pageNumber=prefs.getInt("last_page",1)
+        val mode=prefs.getString("last_mode","modern") ?: "modern"
+        val surahName=(0 until surahs.length()).mapNotNull { surahs.optJSONObject(it) }
+            .firstOrNull { it.optInt("number")==surahNumber }?.optString("englishName")
+        continueTitle.text=if(surahNumber>0) "Continue reading" else "Start your reading journey"
+        continueSubtitle.text=if(surahNumber>0) {
+            val name=surahName?.takeIf { it.isNotBlank() } ?: "Surah $surahNumber"
+            "$name · Ayah $ayahNumber" + if(mode=="mushaf") " · Page $pageNumber" else ""
+        } else "Choose a Surah to begin"
+    }
     private fun loadSurahs() {
         val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
         val cached=prefs.getString("surah_index",null)
         if(!cached.isNullOrBlank()) try {
-            surahs=JSONArray(cached); renderSurahs()
+            surahs=JSONArray(cached); renderSurahs(); refreshContinueCard()
             status.text="114 Surahs · Saved on this device"
         } catch (_:Exception) {}
         worker.execute {
@@ -180,7 +198,7 @@ class QuranActivity : AppCompatActivity() {
                 val data=response.getJSONArray("data")
                 if(data.length()!=114) throw IllegalStateException("Unexpected Surah count")
                 prefs.edit().putString("surah_index",data.toString()).apply()
-                runOnUiThread { surahs=data; status.text="114 Surahs · Updated"; renderSurahs() }
+                runOnUiThread { surahs=data; status.text="114 Surahs · Updated"; renderSurahs(); refreshContinueCard() }
             } catch (_:Exception) {
                 runOnUiThread {
                     if(surahs.length()==0) {
