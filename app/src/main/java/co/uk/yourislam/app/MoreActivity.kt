@@ -50,6 +50,7 @@ class MoreActivity : AppCompatActivity() {
             card.addView(words); card.addView(label("›",28f,gold,true))
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
         }
+        tile("۞","The Holy Quran","Read the Quran · 114 Surahs") { startActivity(Intent(this,QuranActivity::class.java)) }
         tile("☪","Islamic Calendar","Hijri dates, holidays and events") { startActivity(Intent(this,IslamicHolidaysActivity::class.java)) }
         tile("✧","99 Names of Allah","Asma Al-Husna · meanings and favourites") { startActivity(Intent(this,AsmaAlHusnaActivity::class.java)) }
         tile("▤","Local Masjid","Your selected masjid and prayer timetable") { startActivity(Intent(this,MainActivity::class.java)) }
