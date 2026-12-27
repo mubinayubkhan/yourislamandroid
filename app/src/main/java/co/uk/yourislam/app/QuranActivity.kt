@@ -114,8 +114,25 @@ class QuranActivity : AppCompatActivity() {
         }
         val continueWords=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
         continueWords.addView(label("YOUR READING JOURNEY",10f,p.gold,true).apply { letterSpacing=.1f })
-        continueWords.addView(label("Continue reading",17f,p.ink,true).apply { setPadding(0,dp(4),0,dp(2)) })
-        continueWords.addView(label("Your last-read position will appear here",12f,p.muted))
+        val readingPrefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        val savedSurah=readingPrefs.getInt("last_surah",0)
+        val savedAyah=readingPrefs.getInt("last_ayah",1)
+        val savedPage=readingPrefs.getInt("last_page",1)
+        val savedMode=readingPrefs.getString("last_mode","modern") ?: "modern"
+        val savedName=(0 until surahs.length()).mapNotNull { surahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==savedSurah }?.optString("englishName")
+        continueWords.addView(label(if(savedSurah>0) "Continue reading" else "Start your reading journey",17f,p.ink,true).apply { setPadding(0,dp(4),0,dp(2)) })
+        continueWords.addView(label(if(savedSurah>0) "$savedName · Ayah $savedAyah" + if(savedMode=="mushaf") " · Page $savedPage" else "" else "Choose a Surah to begin",12f,p.muted))
+        continueCard.isClickable=true
+        continueCard.isFocusable=true
+        continueCard.setOnClickListener {
+            if(savedSurah>0) {
+                selectedSurah=savedSurah
+                readerMode=savedMode
+                currentPage=savedPage.coerceIn(1,604)
+                if(savedMode=="mushaf") { showMushafReader(); loadMushafPage(currentPage) }
+                else { showModernReader(); loadSurahText(savedSurah) }
+            } else if(surahs.length()>0) openSurah(1)
+        }
         continueCard.addView(continueWords)
         continueCard.addView(label("›",28f,p.gold,true))
         body.addView(continueCard,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(18) })
@@ -221,6 +238,7 @@ class QuranActivity : AppCompatActivity() {
 
     private fun openSurah(number:Int) {
         selectedSurah=number
+        getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putInt("last_surah",number).putInt("last_ayah",1).putString("last_mode","modern").apply()
         readerMode="modern"
         translationVisible=true
         showModernReader()
@@ -295,7 +313,10 @@ class QuranActivity : AppCompatActivity() {
     private fun cleanTranslation(value:String):String = value
         .replace(Regex("<[^>]*>"),"")
         .replace("&nbsp;"," ").replace("&amp;","&").replace("&quot;","\"")
-        .replace("&#39;","'").trim()
+        .replace("&#39;","'")
+        .replace("\\n"," ").replace("\\r"," ")
+        .replace("\n"," ").replace("\r"," ")
+        .replace(Regex("\\s+")," ").trim()
 
     private fun loadSurahText(number:Int) {
         val token=++requestToken
@@ -344,6 +365,7 @@ class QuranActivity : AppCompatActivity() {
 
     private fun showMushafReader() {
         readerMode="mushaf"
+        getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("last_mode","mushaf").putInt("last_page",currentPage).apply()
         readerBase("Mushaf reader","Madinah Mushaf · 604 pages")
         val p=palette()
         addReaderModeButtons()
@@ -392,7 +414,13 @@ class QuranActivity : AppCompatActivity() {
                 }
                 val arabic=fetch("quran-uthmani")
                 val english=if(translationVisible) fetch("en.sahih") else null
-                getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("mushaf_page_$pageNumber",arabic.toString()).apply()
+                val firstAyah=arabic.optJSONArray("ayahs")?.optJSONObject(0)
+                val firstSurah=firstAyah?.optJSONObject("surah")?.optInt("number") ?: 1
+                val firstVerse=firstAyah?.optInt("numberInSurah") ?: 1
+                getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit()
+                    .putString("mushaf_page_$pageNumber",arabic.toString())
+                    .putInt("last_page",pageNumber).putInt("last_surah",firstSurah)
+                    .putInt("last_ayah",firstVerse).putString("last_mode","mushaf").apply()
                 runOnUiThread { if(token==requestToken && activeScreen=="mushaf") renderMushafPage(arabic,english,pageNumber) }
             } catch (_:Exception) {
                 runOnUiThread { if(token==requestToken && activeScreen=="mushaf") {
