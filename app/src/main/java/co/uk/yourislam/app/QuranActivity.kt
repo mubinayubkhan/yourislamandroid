@@ -442,18 +442,18 @@ class QuranActivity : AppCompatActivity() {
         "ar.husary" -> "Mahmoud Khalil Al-Husary"
         "ar.minshawi" -> "Mohamed Siddiq Al-Minshawi"
         "ar.abdulbasit" -> "Abdul Basit Abdul Samad"
-        "ar.abdurrahmaansudais" -> "Abdul Rahman Al-Sudais"
-        "ar.saoodshuraym" -> "Saud Al-Shuraim"
+        "ar.sudais" -> "Abdul Rahman Al-Sudais"
+        "ar.shuraim" -> "Saud Al-Shuraim"
         else -> "Mishary Rashid Alafasy"
     }
     private fun showReciterPicker() {
         val names=arrayOf("Mishary Rashid Alafasy","Mahmoud Khalil Al-Husary","Mohamed Siddiq Al-Minshawi","Abdul Basit Abdul Samad","Abdul Rahman Al-Sudais","Saud Al-Shuraim")
-        val ids=arrayOf("ar.alafasy","ar.husary","ar.minshawi","ar.abdulbasit","ar.abdurrahmaansudais","ar.saoodshuraym")
+        val ids=arrayOf("ar.alafasy","ar.husary","ar.minshawi","ar.abdulbasit","ar.sudais","ar.shuraim")
         AlertDialog.Builder(this).setTitle("Choose Quran reciter")
             .setSingleChoiceItems(names,ids.indexOf(selectedReciter).coerceAtLeast(0)) { dialog,which ->
                 selectedReciter=ids[which]; selectedReciterName=names[which]
                 getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("audio_reciter",selectedReciter).apply()
-                audioStatus?.text="Reciter: $selectedReciterName"; dialog.dismiss()
+                audioStatus?.text="Reciter: $selectedReciterName"; dialog.dismiss(); replayCurrentAudioWithSelectedReciter()
             }.setNegativeButton("Cancel",null).show()
     }
     private fun addAudioMiniPlayer() {
@@ -477,15 +477,30 @@ class QuranActivity : AppCompatActivity() {
             } }
         }
         panel.addView(audioControl)
+        panel.addView(label("♬",18f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(8),dp(4),dp(8)); contentDescription="Change reciter"; setOnClickListener { showReciterPicker() } })
         root.addView(panel,LinearLayout.LayoutParams(-1,-2).apply { setMargins(dp(12),dp(6),dp(12),dp(8)) })
+    }
+    private var currentAudioAyah:Int? = null
+    private var currentAudioSurah:Int? = null
+    private var currentAudioIsSurah:Boolean = false
+    private fun audioBitrate():Int = if(selectedReciter=="ar.abdulbasit" || selectedReciter=="ar.sudais") 192 else 128
+    private fun replayCurrentAudioWithSelectedReciter() {
+        val surah=currentAudioSurah ?: return
+        if(currentAudioIsSurah) playSurah(surah) else {
+            val global=currentAudioAyah ?: return
+            val ayahNo=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==global }?.optInt("numberInSurah") ?: 1
+            playAyah(global,surah,ayahNo)
+        }
     }
     private fun playAyah(globalAyah:Int,surah:Int,ayahInSurah:Int) {
         if(globalAyah !in 1..6236) return
-        playQuranAudio("https://cdn.islamic.network/quran/audio/128/$selectedReciter/$globalAyah.mp3","$selectedReciterName · Surah $surah, Ayah $ayahInSurah")
+        currentAudioAyah=globalAyah; currentAudioSurah=surah; currentAudioIsSurah=false
+        playQuranAudio("https://cdn.islamic.network/quran/audio/${audioBitrate()}/$selectedReciter/$globalAyah.mp3","$selectedReciterName · Surah $surah, Ayah $ayahInSurah")
     }
     private fun playSurah(surah:Int) {
         if(surah !in 1..114) return
-        playQuranAudio("https://cdn.islamic.network/quran/audio-surah/128/$selectedReciter/$surah.mp3","$selectedReciterName · Surah $surah")
+        currentAudioSurah=surah; currentAudioAyah=null; currentAudioIsSurah=true
+        playQuranAudio("https://cdn.islamic.network/quran/audio-surah/${audioBitrate()}/$selectedReciter/$surah.mp3","$selectedReciterName · Surah $surah")
     }
     private fun playQuranAudio(url:String,title:String) {
         try {
