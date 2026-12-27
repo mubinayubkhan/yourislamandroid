@@ -157,6 +157,7 @@ class QuranActivity : AppCompatActivity() {
         body.addView(surahList)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
     }
 
     private fun loadSurahs() {
