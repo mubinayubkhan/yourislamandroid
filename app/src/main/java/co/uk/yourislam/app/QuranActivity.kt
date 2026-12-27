@@ -494,6 +494,8 @@ class QuranActivity : AppCompatActivity() {
     private var currentAudioSurah:Int? = null
     private var currentAudioIsSurah:Boolean = false
     private var surahAudioRequestToken=0
+    private var continuousSurahPlayback=false
+    private var currentSurahAyahIndex=0
     private fun audioBitrate():Int = if(selectedReciter=="ar.abdulbasit" || selectedReciter=="ar.sudais") 192 else 128
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
@@ -505,64 +507,52 @@ class QuranActivity : AppCompatActivity() {
     }
     private fun playAyah(globalAyah:Int,surah:Int,ayahInSurah:Int) {
         if(globalAyah !in 1..6236) return
+        continuousSurahPlayback=false
         currentAudioAyah=globalAyah; currentAudioSurah=surah; currentAudioIsSurah=false
         playQuranAudio("https://cdn.islamic.network/quran/audio/${audioBitrate()}/$selectedReciter/$globalAyah.mp3","$selectedReciterName · Surah $surah, Ayah $ayahInSurah")
     }
     private fun playSurah(surah:Int) {
         if(surah !in 1..114) return
+        selectedSurah=surah
         currentAudioSurah=surah; currentAudioAyah=null; currentAudioIsSurah=true
-        val token=++surahAudioRequestToken
-        audioStatus?.text="Checking full-Surah recording · $selectedReciterName"
-        audioControl?.text="…"
-        worker.execute {
-            fun available(edition:String,bitrate:Int):Boolean {
-                var connection:HttpURLConnection?=null
-                return try {
-                    connection=(URL("https://cdn.islamic.network/quran/audio-surah/$bitrate/$edition/$surah.mp3").openConnection() as HttpURLConnection).apply {
-                        requestMethod="GET"
-                        connectTimeout=10000
-                        readTimeout=10000
-                        setRequestProperty("Range","bytes=0-0")
-                        setRequestProperty("User-Agent","YourIslam-Android")
-                    }
-                    val code=connection.responseCode
-                    code==200 || code==206
-                } catch (_:Exception) { false }
-                finally { connection?.disconnect() }
-            }
-            val bitrates=intArrayOf(128,192,64,48,40,32)
-            var resolvedEdition:String?=null
-            var resolvedBitrate=128
-            for(bitrate in bitrates) {
-                if(available(selectedReciter,bitrate)) { resolvedEdition=selectedReciter; resolvedBitrate=bitrate; break }
-            }
-            val usedFallback=resolvedEdition==null && selectedReciter!="ar.alafasy"
-            if(resolvedEdition==null) {
-                for(bitrate in bitrates) {
-                    if(available("ar.alafasy",bitrate)) { resolvedEdition="ar.alafasy"; resolvedBitrate=bitrate; break }
-                }
-            }
-            runOnUiThread {
-                if(token!=surahAudioRequestToken || selectedSurah!=surah) return@runOnUiThread
-                val edition=resolvedEdition
-                if(edition==null) {
-                    audioStatus?.text="No full-Surah recording found. Please try again later."
-                    audioControl?.text="▶"
-                } else {
-                    val displayName=if(edition=="ar.alafasy") "Mishary Rashid Alafasy" else selectedReciterName
-                    val note=if(usedFallback) " · using Alafasy full-Surah recording" else ""
-                    audioStatus?.text="Loading · $displayName$note"
-                    playQuranAudio("https://cdn.islamic.network/quran/audio-surah/$resolvedBitrate/$edition/$surah.mp3","$displayName · Surah $surah")
-                }
-            }
+        continuousSurahPlayback=true
+        currentSurahAyahIndex=0
+        if(currentArabicAyahs.length()==0) {
+            audioStatus?.text="Loading Surah text before playback…"
+            loadSurahText(surah)
+            return
         }
+        playSurahAyahAtIndex(0)
+    }
+
+    private fun playSurahAyahAtIndex(index:Int) {
+        if(!continuousSurahPlayback) return
+        if(index>=currentArabicAyahs.length()) {
+            continuousSurahPlayback=false
+            audioStatus?.text="Surah recitation completed"
+            audioControl?.text="▶"
+            return
+        }
+        currentSurahAyahIndex=index
+        val ayah=currentArabicAyahs.optJSONObject(index) ?: return
+        val globalNumber=ayah.optInt("number")
+        val ayahNumber=ayah.optInt("numberInSurah",index+1)
+        currentAudioSurah=selectedSurah
+        currentAudioAyah=globalNumber
+        currentAudioIsSurah=true
+        val url="https://cdn.islamic.network/quran/audio/${audioBitrate()}/$selectedReciter/$globalNumber.mp3"
+        playQuranAudio(url,"$selectedReciterName · Surah $selectedSurah · Ayah $ayahNumber")
+    }
+
+    private fun playNextSurahAyah() {
+        if(continuousSurahPlayback) playSurahAyahAtIndex(currentSurahAyahIndex+1)
     }
     private fun playQuranAudio(url:String,title:String) {
         try {
             audioPlayer?.release()
             audioPlayer=MediaPlayer().apply {
                 setOnPreparedListener { player -> audioStatus?.text="Playing · $title"; audioControl?.text="Ⅱ"; player.start() }
-                setOnCompletionListener { audioStatus?.text="Playback finished"; audioControl?.text="▶" }
+                setOnCompletionListener { if(continuousSurahPlayback) playNextSurahAyah() else { audioStatus?.text="Playback finished"; audioControl?.text="▶" } }
                 setOnErrorListener { _,what,extra -> audioStatus?.text="Could not play this recording (audio error $what/$extra). Try another reciter."; audioControl?.text="▶"; android.util.Log.w("QuranAudio","Playback error what=$what extra=$extra url=$url"); true }
                 audioStatus?.text="Loading · $title"
                 setDataSource(url); prepareAsync()
@@ -591,6 +581,7 @@ class QuranActivity : AppCompatActivity() {
         currentAudioAyah=null
         currentAudioSurah=null
         currentAudioIsSurah=false
+        continuousSurahPlayback=false
         audioStatus?.text="Ready · $selectedReciterName"
         audioControl?.text="▶"
         prefs.edit().putInt("last_surah",number).putInt("last_ayah",savedAyah).putString("last_mode","modern").apply()
