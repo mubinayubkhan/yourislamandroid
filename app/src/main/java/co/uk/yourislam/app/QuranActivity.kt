@@ -312,6 +312,18 @@ class QuranActivity : AppCompatActivity() {
         return false
     }
 
+    private fun refreshAyahBookmarkAppearance(ayahNumber:Int) {
+        if(activeScreen!="modern") return
+        val p=palette()
+        val card=findTagged(body,"ayah_card_$ayahNumber") as? LinearLayout ?: return
+        val bookmarked=isBookmarked(selectedSurah,ayahNumber)
+        card.background=if(bookmarked) {
+            panel(if(themeKey=="midnight") Color.rgb(58,53,38) else Color.rgb(250,244,224),p.gold,15)
+        } else panel(p.surface,p.line,15)
+        val action=card.getChildAt(card.childCount-1) as? TextView ?: return
+        action.text=if(bookmarked) "★ Bookmarked" else "☆ Bookmark"
+    }
+
     private fun toggleBookmark(ayah:JSONObject,translation:String) {
         val number=ayah.optInt("numberInSurah")
         val old=getBookmarks()
@@ -323,7 +335,7 @@ class QuranActivity : AppCompatActivity() {
         }
         if(found) {
             saveBookmarks(revised)
-            renderModernAyahs(currentArabicAyahs,currentTranslations)
+            refreshAyahBookmarkAppearance(number)
             Toast.makeText(this,"Bookmark removed",Toast.LENGTH_SHORT).show()
         } else {
             val note=EditText(this).apply {
@@ -337,7 +349,7 @@ class QuranActivity : AppCompatActivity() {
                     put("translation",translation); put("note",note.text.toString().trim())
                 })
                 saveBookmarks(revised)
-                renderModernAyahs(currentArabicAyahs,currentTranslations)
+                refreshAyahBookmarkAppearance(number)
                 Toast.makeText(this,"Ayah bookmarked",Toast.LENGTH_SHORT).show()
             }
         }
