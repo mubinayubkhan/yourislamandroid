@@ -269,6 +269,45 @@ class QuranActivity : AppCompatActivity() {
     }
 
 
+
+    private fun playMedinanSurah() {
+        selectedSurah=18
+        currentAudioSurah=18
+        currentAudioAyah=null
+        currentAudioIsSurah=true
+        continuousSurahPlayback=true
+        currentSurahAyahIndex=0
+        audioStatus?.text="Preparing the original Surah audio sequence…"
+        loadReciterAudio(18) { audioReady ->
+            if(!audioReady || !continuousSurahPlayback || selectedSurah!=18) return@loadReciterAudio
+            worker.execute {
+                var connection:HttpURLConnection?=null
+                try {
+                    connection=(URL("https://api.alquran.cloud/v1/surah/18/quran-uthmani").openConnection() as HttpURLConnection).apply {
+                        connectTimeout=20000; readTimeout=25000; setRequestProperty("Accept","application/json")
+                    }
+                    if(connection.responseCode !in 200..299) throw IllegalStateException("HTTP " + connection.responseCode)
+                    val response=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    if(response.optInt("code")!=200) throw IllegalStateException("Quran text API response unsuccessful")
+                    val ayahs=response.getJSONObject("data").getJSONArray("ayahs")
+                    if(ayahs.length()!=110) throw IllegalStateException("Unexpected source Ayah count")
+                    runOnUiThread {
+                        if(continuousSurahPlayback && selectedSurah==18 && currentAudioSurah==18) {
+                            currentArabicAyahs=ayahs
+                            playSurahAyahAtIndex(0)
+                        }
+                    }
+                } catch(e:Exception) {
+                    runOnUiThread {
+                        continuousSurahPlayback=false
+                        audioStatus?.text="Couldn't prepare Surah playback: " + (e.message ?: "Please try again.")
+                        audioControl?.text="▶"
+                    }
+                } finally { connection?.disconnect() }
+            }
+        }
+    }
+
     private data class MedinanWord(val text:String,val globalAyah:Int,val ayahInSurah:Int)
     private data class MedinanSegment(
         val number:Int,val text:String,val globalAyah:Int,val ayahInSurah:Int,
@@ -278,6 +317,8 @@ class QuranActivity : AppCompatActivity() {
     private fun showMedinanReader(sequenceName:String) {
         if(sequenceName !in listOf("firstMedinan","laterMedinan")) return
         selectedSurah=18
+        currentArabicAyahs=JSONArray()
+        currentTranslations=emptyMap()
         readerMode="medinan-experimental"
         activeScreen="medinan"
         requestToken++
@@ -300,7 +341,7 @@ class QuranActivity : AppCompatActivity() {
             gravity=Gravity.CENTER
             setPadding(dp(12),dp(11),dp(12),dp(11))
             background=panel(p.deep,p.gold,13)
-            setOnClickListener { playSurah(18) }
+            setOnClickListener { playMedinanSurah() }
         },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
         body.addView(label("Individual audio is available only when a displayed segment exactly matches one complete source Ayah. Split or multi-Ayah segments are deliberately disabled to prevent incorrect recitation. English translation and bookmarking are omitted in this experimental view.",11f,p.muted).apply {
             setPadding(dp(10),dp(10),dp(10),dp(12)); background=panel(p.surface,p.line,12)
@@ -313,7 +354,7 @@ class QuranActivity : AppCompatActivity() {
             var connection:HttpURLConnection?=null
             try {
                 val boundary=JSONObject(assets.open("quran/verse-counts/medinan_al_kahf_boundaries.json").bufferedReader().use { it.readText() })
-                if(!boundary.optBoolean("runtimeReady",false)) throw IllegalStateException("Boundary data is not marked runtime-ready")
+                if(boundary.optString("status")!="validated_research_data_not_yet_consumed_by_app") throw IllegalStateException("Unexpected boundary dataset status")
                 val sequence=boundary.getJSONObject("sequences").getJSONObject(sequenceName)
                 val ends=sequence.getJSONArray("wordEndOffsets")
                 val endingGlobals=sequence.getJSONArray("sourceGlobalAyahAtEnd")
