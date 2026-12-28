@@ -52,7 +52,9 @@ def normalise_arabic(text: str) -> str:
         if ch == "\u0621":
             ch = "\u0627"
         chars.append(ch)
-    return "".join(chars)
+    # Collapse the Uthmani sequence hamzah + alif after normalising both to
+    # bare alif (e.g. ءاتيناه) to the single alif of آتَيْنَاهُ.
+    return re.sub(r"ا{2,}", "ا", "".join(chars))
 
 
 def tokens(text: str) -> list[str]:
