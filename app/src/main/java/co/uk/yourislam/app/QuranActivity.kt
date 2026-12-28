@@ -50,6 +50,11 @@ class QuranActivity : AppCompatActivity() {
     private var currentArabicAyahs = JSONArray()
     private var currentTranslations: Map<Int,String> = emptyMap()
     private var audioPlayer: MediaPlayer? = null
+    private var audioPlaybackToken = 0
+    private var audioRequestToken = 0
+    private var reciterAudioUrls: Map<Int,List<String>> = emptyMap()
+    private var reciterAudioEdition: String? = null
+    private var reciterAudioSurah: Int? = null
     private var selectedReciter = "ar.alafasy"
     private var selectedReciterName = "Mishary Rashid Alafasy"
     private var audioStatus: TextView? = null
@@ -497,7 +502,6 @@ class QuranActivity : AppCompatActivity() {
     private var continuousSurahPlayback=false
     private var currentSurahAyahIndex=0
     private var highlightedPlayingAyah=0
-    private fun audioBitrate():Int = if(selectedReciter=="ar.abdulbasit" || selectedReciter=="ar.sudais") 192 else 128
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
         if(currentAudioIsSurah) playSurah(surah) else {
@@ -506,12 +510,77 @@ class QuranActivity : AppCompatActivity() {
             playAyah(global,surah,ayahNo)
         }
     }
+
+    // The API supplies the canonical audio URL and any alternative CDN bitrates
+    // for each Ayah. Keep the URLs keyed by the global Ayah number.
+    private fun loadReciterAudio(surah:Int,onLoaded:(Boolean)->Unit) {
+        val reciter=selectedReciter
+        if(reciterAudioEdition==reciter && reciterAudioSurah==surah && reciterAudioUrls.isNotEmpty()) {
+            onLoaded(true)
+            return
+        }
+        val token=++audioRequestToken
+        worker.execute {
+            var connection:HttpURLConnection?=null
+            try {
+                val endpoint="https://api.alquran.cloud/v1/surah/$surah/$reciter"
+                connection=(URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod="GET"; connectTimeout=20000; readTimeout=25000
+                    setRequestProperty("Accept","application/json")
+                }
+                if(connection.responseCode !in 200..299) throw IllegalStateException("HTTP "+connection.responseCode)
+                val response=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                if(response.optInt("code")!=200) throw IllegalStateException("Audio edition unavailable")
+                val ayahs=response.getJSONObject("data").getJSONArray("ayahs")
+                val urls=mutableMapOf<Int,List<String>>()
+                for(i in 0 until ayahs.length()) {
+                    val ayah=ayahs.optJSONObject(i) ?: continue
+                    val candidates=mutableListOf<String>()
+                    val primary=ayah.optString("audio")
+                    if(primary.startsWith("https://")) candidates.add(primary)
+                    val secondary=ayah.optJSONArray("audioSecondary")
+                    if(secondary!=null) for(j in 0 until secondary.length()) {
+                        val alternative=secondary.optString(j)
+                        if(alternative.startsWith("https://") && alternative !in candidates) candidates.add(alternative)
+                    }
+                    val global=ayah.optInt("number")
+                    if(global>0 && candidates.isNotEmpty()) urls[global]=candidates
+                }
+                if(urls.isEmpty()) throw IllegalStateException("No Ayah audio URLs returned")
+                runOnUiThread {
+                    if(token==audioRequestToken && selectedReciter==reciter && selectedSurah==surah) {
+                        reciterAudioUrls=urls
+                        reciterAudioEdition=reciter
+                        reciterAudioSurah=surah
+                        onLoaded(true)
+                    } else onLoaded(false)
+                }
+            } catch(e:Exception) {
+                runOnUiThread {
+                    if(token==audioRequestToken && selectedReciter==reciter && selectedSurah==surah) {
+                        audioStatus?.text="Couldn't load audio for $selectedReciterName. Please try again."
+                        audioControl?.text="▶"
+                    }
+                    onLoaded(false)
+                }
+            } finally { connection?.disconnect() }
+        }
+    }
+
     private fun playAyah(globalAyah:Int,surah:Int,ayahInSurah:Int) {
         if(globalAyah !in 1..6236) return
         continuousSurahPlayback=false
         currentAudioAyah=globalAyah; currentAudioSurah=surah; currentAudioIsSurah=false
-        playQuranAudio("https://cdn.islamic.network/quran/audio/${audioBitrate()}/$selectedReciter/$globalAyah.mp3","$selectedReciterName · Surah $surah, Ayah $ayahInSurah")
+        loadReciterAudio(surah) { ready ->
+            if(!ready || currentAudioAyah!=globalAyah || currentAudioSurah!=surah || currentAudioIsSurah) return@loadReciterAudio
+            val urls=reciterAudioUrls[globalAyah]
+            if(urls.isNullOrEmpty()) {
+                audioStatus?.text="This Ayah has no audio recording for $selectedReciterName."
+                audioControl?.text="▶"
+            } else playQuranAudio(urls,"$selectedReciterName · Surah $surah, Ayah $ayahInSurah")
+        }
     }
+
     private fun playSurah(surah:Int) {
         if(surah !in 1..114) return
         selectedSurah=surah
@@ -519,11 +588,14 @@ class QuranActivity : AppCompatActivity() {
         continuousSurahPlayback=true
         currentSurahAyahIndex=0
         if(currentArabicAyahs.length()==0) {
-            audioStatus?.text="Loading Surah text before playback…"
+            audioStatus?.text="Loading Surah text and reciter audio…"
             loadSurahText(surah)
-            return
         }
-        playSurahAyahAtIndex(0)
+        loadReciterAudio(surah) { ready ->
+            if(ready && continuousSurahPlayback && currentAudioSurah==surah && currentArabicAyahs.length()>0) {
+                playSurahAyahAtIndex(0)
+            }
+        }
     }
 
     private fun playSurahAyahAtIndex(index:Int) {
@@ -536,34 +608,83 @@ class QuranActivity : AppCompatActivity() {
         }
         currentSurahAyahIndex=index
         val ayah=currentArabicAyahs.optJSONObject(index) ?: return
-        highlightPlayingAyah(ayah.optInt("numberInSurah",index+1))
-        val globalNumber=ayah.optInt("number")
         val ayahNumber=ayah.optInt("numberInSurah",index+1)
+        val globalNumber=ayah.optInt("number")
+        highlightPlayingAyah(ayahNumber)
         currentAudioSurah=selectedSurah
         currentAudioAyah=globalNumber
         currentAudioIsSurah=true
-        val url="https://cdn.islamic.network/quran/audio/${audioBitrate()}/$selectedReciter/$globalNumber.mp3"
-        playQuranAudio(url,"$selectedReciterName · Surah $selectedSurah · Ayah $ayahNumber")
+        val urls=reciterAudioUrls[globalNumber]
+        if(urls.isNullOrEmpty()) {
+            continuousSurahPlayback=false
+            audioStatus?.text="Audio unavailable for Ayah $ayahNumber with $selectedReciterName."
+            audioControl?.text="▶"
+            return
+        }
+        playQuranAudio(urls,"$selectedReciterName · Surah $selectedSurah · Ayah $ayahNumber")
     }
 
     private fun playNextSurahAyah() {
         if(continuousSurahPlayback) playSurahAyahAtIndex(currentSurahAyahIndex+1)
     }
-    private fun playQuranAudio(url:String,title:String) {
+
+    private fun playQuranAudio(urls:List<String>,title:String) {
+        val token=++audioPlaybackToken
+        playQuranAudioCandidate(urls,title,0,token)
+    }
+
+    private fun playQuranAudioCandidate(urls:List<String>,title:String,index:Int,token:Int) {
+        if(token!=audioPlaybackToken) return
+        if(index>=urls.size) {
+            audioStatus?.text="Could not play this recording. No working audio source was returned."
+            audioControl?.text="▶"
+            if(continuousSurahPlayback) continuousSurahPlayback=false
+            return
+        }
+        val url=urls[index]
         try {
-            audioPlayer?.release()
+            try { audioPlayer?.release() } catch (_:Exception) {}
             audioPlayer=MediaPlayer().apply {
-                setOnPreparedListener { player -> audioStatus?.text="Playing · $title"; audioControl?.text="Ⅱ"; player.start() }
-                setOnCompletionListener { if(continuousSurahPlayback) playNextSurahAyah() else { audioStatus?.text="Playback finished"; audioControl?.text="▶" } }
-                setOnErrorListener { _,what,extra -> audioStatus?.text="Could not play this recording (audio error $what/$extra). Try another reciter."; audioControl?.text="▶"; android.util.Log.w("QuranAudio","Playback error what=$what extra=$extra url=$url"); true }
-                audioStatus?.text="Loading · $title"
-                setDataSource(url); prepareAsync()
+                setOnPreparedListener { player ->
+                    if(token==audioPlaybackToken) {
+                        audioStatus?.text="Playing · $title"; audioControl?.text="Ⅱ"; player.start()
+                    }
+                }
+                setOnCompletionListener {
+                    if(token==audioPlaybackToken) {
+                        if(continuousSurahPlayback) playNextSurahAyah()
+                        else { audioStatus?.text="Playback finished"; audioControl?.text="▶" }
+                    }
+                }
+                setOnErrorListener { _,what,extra ->
+                    android.util.Log.w("QuranAudio","Playback error what=$what extra=$extra url=$url")
+                    if(token==audioPlaybackToken && index+1<urls.size) {
+                        audioStatus?.text="Trying an alternative audio stream…"
+                        playQuranAudioCandidate(urls,title,index+1,token)
+                    } else if(token==audioPlaybackToken) {
+                        audioStatus?.text="Could not play this recording (audio error $what/$extra)."
+                        audioControl?.text="▶"
+                        if(continuousSurahPlayback) continuousSurahPlayback=false
+                    }
+                    true
+                }
+                audioStatus?.text=if(index==0) "Loading · $title" else "Trying alternative · $title"
+                setDataSource(url)
+                prepareAsync()
             }
-        } catch (_:Exception) {
-            audioStatus?.text="Unable to start audio playback."; audioControl?.text="▶"
+        } catch(e:Exception) {
+            android.util.Log.w("QuranAudio","Unable to prepare audio url=$url",e)
+            if(index+1<urls.size) playQuranAudioCandidate(urls,title,index+1,token)
+            else {
+                audioStatus?.text="Unable to start audio playback."
+                audioControl?.text="▶"
+                if(continuousSurahPlayback) continuousSurahPlayback=false
+            }
         }
     }
+
     private fun releaseAudio() {
+        audioPlaybackToken++
         try { audioPlayer?.release() } catch (_:Exception) {}
         audioPlayer=null
     }
@@ -709,7 +830,7 @@ class QuranActivity : AppCompatActivity() {
                     val a=english.getJSONObject(i)
                     translations[a.optInt("number")]=cleanTranslation(a.optString("text"))
                 }
-                runOnUiThread { if(token==requestToken && activeScreen=="modern") { currentArabicAyahs=arabic; currentTranslations=translations; renderModernAyahs(arabic,translations); if(continuousSurahPlayback && currentAudioSurah==number) playSurahAyahAtIndex(0) } }
+                runOnUiThread { if(token==requestToken && activeScreen=="modern") { currentArabicAyahs=arabic; currentTranslations=translations; renderModernAyahs(arabic,translations); if(continuousSurahPlayback && currentAudioSurah==number && reciterAudioEdition==selectedReciter && reciterAudioSurah==number) playSurahAyahAtIndex(0) } }
             } catch (_:Exception) {
                 runOnUiThread { if(token==requestToken && activeScreen=="modern") status.text="Couldn't load this Surah. Check your connection and try again." }
             } finally { connection?.disconnect() }
