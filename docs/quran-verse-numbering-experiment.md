@@ -187,3 +187,37 @@ https://legacy.alquran.cloud/api
 
 No runtime data or reader/audio code has been changed. The fixture remains
 runtimeReady=false.
+
+
+## Critical correction and arithmetic hold — 28 December 2026
+
+Reinspection of Nurtawab (2023), pp. 130–132, corrects two fixture values and
+withdraws the provisional correction made for 18:13. The article explicitly
+states that 18:13 (after *wa-zidnāhum hudan*) is counted by both Medinan
+traditions, Meccan, Kufan and Basran; only Damascene omits it. Therefore both
+Medinan flags at 18:13 are true. At 18:22, the terminal after the complete
+phrase *mā yaʿlamuhum illā qalīl* is counted only by Later Medinan; Kufan does
+not count it. The fixture's Kufan flag at 18:22 is therefore false.
+
+The source's complete eleven-point summary now exposes a non-trivial count
+reconciliation issue. Applying the listed boundary differences to the 110
+Kufan count gives 105 for First Medinan, but a preliminary application gives
+106 for Later Medinan, whereas al-Dānī's reported chapter total is 105. This
+is not safe to paper over by inventing an extra omission. It may reflect an
+interpretation or transcription issue in one of the classifications, or a
+boundary not yet mapped correctly. We therefore explicitly block sequence
+generation until the complete Arabic list in al-Dānī pp. 179–180 is transcribed
+and reconciled position by position.
+
+Nurtawab also notes five apparent fawāṣil in Al-Kahf that are not counted as
+verse endings by the recognised conventions (p. 132): 18:2 after
+*baʾsan shadīdan*; 18:15 after *bi-sulṭān bayyin*; 18:21 after
+*ʿalayhim bunyānan*; 18:22 after *mirāʾan ẓāhiran*; and 18:33 after
+*wa-lam taẓlim minhu shayʾan*. These are useful negative controls for the
+word-offset validator; they must not accidentally become terminal positions.
+
+Source: Ervan Nurtawab (2023), *Indonesia and the Malay World* 51(150),
+pp. 130–132, DOI 10.1080/13639811.2023.2213588.
+https://repository.metrouniv.ac.id/id/eprint/8434/1/Nurtawab_Verse%20markers%20in%2018th%20C%20Banten%20Qurans_23812.pdf
+
+No production reader/audio code changed. runtimeReady remains false.
