@@ -45,28 +45,41 @@ Sources:
 At Kufan reference 18:23, the First Medinan and Kufan counts mark an ending
 after **غَدًا**, while the Later Medinan count does not.
 
-### Primary-source reconciliation still open at 18:23
+### Primary-source reconciliation at 18:23
 
-The digitised text of al-Dānī's *Al-Bayān* is now available through Usul.ai:
-https://usul.ai/ar/t/bayan-fi-cadd-ayy-quran
+The apparent disagreement about **إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا** is resolved
+by the detailed summary of al-Dānī's Al-Kahf discussion in Ervan Nurtawab's
+peer-reviewed 2023 study. It states that only the Later Medinan (Medinan II)
+system omits this terminal; First Medinan, Meccan, Kufan, Damascene and Basran
+count it. This agrees with the comparative table in Obaray's 2023
+*The Verse-Terminals*.
 
-Its comparative chapters explicitly identify the complete phrase
-**مَا يَعْلَمُهُمْ إِلَّا قَلِيل** as a terminal unique to the Later Medinan
-count. This is a direct primary-source confirmation of the corrected 18:22
-classification above.
+The same study explicitly reports the 18:22 distinction: only Later Medinan
+counts the complete phrase **مَا يَعْلَمُهُمْ إِلَّا قَلِيل** as a terminal.
+Thus the two experimental examples are consistent with the scholarly
+cross-check:
 
-The same comparative discussion lists **ذَٰلِكَ غَدًا** among Al-Kahf
-terminals in an omission section. The scope of that section must be read
-against its surrounding headings and the editor's apparatus before assigning
-the omission to First Medinan, Later Medinan, or both. This is not yet
-reconciled with the 2023 *Verse-Terminals* table, which assigns the ending
-after **غَدًا** to First Medinan and Kufan, but not Later Medinan.
+- After **مَا يَعْلَمُهُمْ إِلَّا قَلِيل**: First Medinan no; Later Medinan yes;
+  Kufan yes.
+- After **إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا**: First Medinan yes; Later Medinan no;
+  Kufan yes.
 
-Therefore, the 18:23 example is retained as a provisional secondary-source
-illustration only. It is not accepted as a validated endpoint for sequence
-generation. No complete First/Later Medinan sequence may be derived from
-this point until the discrepancy is resolved from the primary text and an
-independent scholarly cross-check.
+The digitised Al-Dānī text is available through Usul.ai, edited by Ghānim
+Qaddūrī al-Ḥamad (Kuwait, 1994). The Al-Kahf section is in the printed
+edition pp. 179–180. Nurtawab's article is the explicit modern cross-check
+for the classification of these disputed endpoints.
+
+Sources:
+- Ervan Nurtawab, “Qur’anic readings and verse divisions in 18th-century
+  Banten Qur’ans A.51, W.277 and RAS Arabic 4,” *Indonesia and the Malay World*
+  51(150) (2023), 119–142, especially the summary of al-Dānī's Al-Kahf
+  discussion: https://doi.org/10.1080/13639811.2023.2213588
+- Abū ʿAmr al-Dānī, *Al-Bayān fī ʿadd āy al-Qurʾān*, ed. Ghānim Qaddūrī
+  al-Ḥamad (Kuwait, 1994), pp. 179–180:
+  https://usul.ai/t/bayan-fi-cadd-ayy-quran/221
+- Muhammad Riyaadh Obaray, *The Verse-Terminals: A Simplified Study of the
+  Nāẓimat al-Zuhr* (al-Tanzil Institute, 2023), pp. 47–48:
+  https://assets.al-tanzil.co.za/books/the-verse-terminals-nathimah-al-zuhr/the-verse-terminals-nathimah-al-zuhr.pdf
 
 The chapter totals reported in the sources are 105 for each Medinan count and
 110 for Kufan. The fixture remains a research-stage list of disputed terminals,
