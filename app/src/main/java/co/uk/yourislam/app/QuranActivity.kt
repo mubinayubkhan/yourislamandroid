@@ -1128,7 +1128,11 @@ class QuranActivity : AppCompatActivity() {
             color=Color.rgb(25,59,50)
             textAlign=Paint.Align.CENTER
             typeface=Typeface.create("serif",Typeface.BOLD)
-            textSize=dp(13).toFloat()
+            textSize=dp(when(number.toString().length) {
+                1 -> 14
+                2 -> 12
+                else -> 10
+            }).toFloat()
         }
 
         override fun draw(canvas:Canvas) {
@@ -1169,7 +1173,7 @@ class QuranActivity : AppCompatActivity() {
                 marker.setBounds(0,0,markerSize,markerSize)
                 val start=arabicText.length
                 arabicText.append("\uFFFC")
-                arabicText.setSpan(ImageSpan(marker,ImageSpan.ALIGN_BOTTOM),start,arabicText.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                arabicText.setSpan(ImageSpan(marker,ImageSpan.ALIGN_BASELINE),start,arabicText.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             } else {
                 arabicText.append("۞$verseNumber۞")
             }
