@@ -29,7 +29,7 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Validate experimental Quran verse-count fixture
-        run: python3 scripts/validate_verse_count_fixture.py
+        run: python3 scripts/validate_verse_count_fixture.py --fetch-api --output build/verse-counts/medinan_al_kahf_boundaries.generated.json
 
       - name: Build debug APK
         run: gradle assembleDebug
@@ -47,5 +47,13 @@ jobs:
         with:
           name: ${{ env.APK_NAME }}
           path: ${{ env.APK_FILE }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload generated Medinan boundary validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Al-Kahf-Medinan-Boundary-Validation
+          path: build/verse-counts/medinan_al_kahf_boundaries.generated.json
           if-no-files-found: error
           retention-days: 30
