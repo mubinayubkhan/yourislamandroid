@@ -156,3 +156,34 @@ not a complete 105-terminal sequence. Its `runtimeReady` flag remains false.
   boundaries, and exact source-text matches.
 - Keep the Kufan reader, audio, bookmarks and reading progress unchanged until
   the complete data and playback mapping have been independently tested.
+
+
+## Source reconciliation update — 28 December 2026
+
+A direct reinspection of Obaray's 2021 *Qur’anic Verse Enumeration: Its Study
+and Transmission* (printed pp. 61–64; PDF pp. 68–71) exposed a conflict with
+the earlier provisional fixture at Kufan reference 18:13. The commentary says
+the terminal after **هُدًى** is counted by al-Ḥijāzī and al-ʿIrāqī, and is not
+counted by al-Shāmī. Its detailed classification does not list either
+Medinan count. The fixture's previous First Medinan = true and Later Medinan
+= true flags are therefore withdrawn and provisionally set to false pending
+full sigla reconciliation. Kufan remains true as the Iraqi count represented
+in this comparison, subject to checking the book's sigla key.
+
+This is an important correction: the 2021 commentary explicitly enumerates
+eleven places of disagreement in Al-Kahf and provides prose commentary for
+each. It confirms the classifications for 18:22, 18:23, 18:32, 18:35, 18:84,
+18:85, 18:89, 18:92, 18:86 and 18:103. The exact source statements are now
+recorded against the PDF's pp. 68–71 (printed pp. 61–64). The full boundary
+sequence still cannot be derived from these eleven differences alone without
+the baseline list of shared terminals.
+
+The canonical AlQuran Cloud endpoint is confirmed by its API documentation:
+GET https://api.alquran.cloud/v1/surah/18/editions/quran-uthmani,en.sahih
+returns two edition objects with an ayahs array; each Arabic Ayah carries a
+global number, numberInSurah and text. The live API endpoint itself was not
+retrievable in this research environment. API contract reference:
+https://legacy.alquran.cloud/api
+
+No runtime data or reader/audio code has been changed. The fixture remains
+runtimeReady=false.
