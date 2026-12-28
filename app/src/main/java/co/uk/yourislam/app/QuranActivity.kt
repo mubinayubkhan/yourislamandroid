@@ -908,7 +908,9 @@ class QuranActivity : AppCompatActivity() {
 
     private fun showMushafReader() {
         readerMode="mushaf"
-        getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit().putString("last_mode","mushaf").putInt("last_page",currentPage).apply()
+        val mushafPrefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
+        if(currentPage==1) currentPage=mushafPrefs.getInt("last_page",1).coerceIn(1,604)
+        mushafPrefs.edit().putString("last_mode","mushaf").putInt("last_page",currentPage).apply()
         readerBase("Mushaf reader","Madinah Mushaf · 604 pages")
         val p=palette()
         addReaderModeButtons()
@@ -939,8 +941,90 @@ class QuranActivity : AppCompatActivity() {
             },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(6) })
         }
         pageButton("‹ Previous",-1); pageButton("Next ›",1)
-        body.addView(nav)
-        body.addView(label("Arabic text arranged by the traditional Madinah page boundaries.",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(12),0,0) })
+        body.addView(nav,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+
+        val jumpRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+        fun jumpButton(caption:String,callback:()->Unit) {
+            jumpRow.addView(label(caption,12f,p.ink,true).apply {
+                gravity=Gravity.CENTER
+                setPadding(dp(10),dp(11),dp(10),dp(11))
+                background=panel(p.surface,p.gold,12)
+                setOnClickListener { callback() }
+            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(6) })
+        }
+        jumpButton("Go to page") { showPageJumpDialog() }
+        jumpButton("Go to Juz") { showJuzJumpDialog() }
+        body.addView(jumpRow,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+        body.addView(label("Madinah Mushaf · 604 pages · 30 Juz",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(4),0,0) })
+    }
+
+    private fun showPageJumpDialog() {
+        val field=EditText(this).apply {
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            hint="Page 1–604"
+            setText(currentPage.toString())
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Go to Mushaf page")
+            .setMessage("Enter a page number between 1 and 604.")
+            .setView(field)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Go") { _,_ ->
+                val page=field.text.toString().toIntOrNull()
+                if(page==null || page !in 1..604) {
+                    Toast.makeText(this,"Please enter a page from 1 to 604.",Toast.LENGTH_SHORT).show()
+                } else {
+                    currentPage=page
+                    showMushafReader()
+                    loadMushafPage(page)
+                }
+            }.show()
+    }
+
+    private fun showJuzJumpDialog() {
+        val field=EditText(this).apply {
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            hint="Juz 1–30"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Go to Juz")
+            .setMessage("Enter a Juz number between 1 and 30.")
+            .setView(field)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Go") { _,_ ->
+                val juz=field.text.toString().toIntOrNull()
+                if(juz==null || juz !in 1..30) {
+                    Toast.makeText(this,"Please enter a Juz from 1 to 30.",Toast.LENGTH_SHORT).show()
+                } else jumpToJuz(juz)
+            }.show()
+    }
+
+    private fun jumpToJuz(juz:Int) {
+        Toast.makeText(this,"Finding the start of Juz $juz…",Toast.LENGTH_SHORT).show()
+        worker.execute {
+            try {
+                val url="https://api.alquran.cloud/v1/juz/$juz/quran-uthmani"
+                val connection=(URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout=20000; readTimeout=25000
+                }
+                val response=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                connection.disconnect()
+                if(response.optInt("code")!=200) throw IllegalStateException("Juz lookup failed")
+                val ayahs=response.getJSONObject("data").getJSONArray("ayahs")
+                val first=ayahs.optJSONObject(0) ?: throw IllegalStateException("Juz is empty")
+                val page=first.optInt("page",0)
+                if(page !in 1..604) throw IllegalStateException("Page information unavailable")
+                runOnUiThread {
+                    currentPage=page
+                    showMushafReader()
+                    loadMushafPage(page)
+                    Toast.makeText(this,"Juz $juz · Page $page",Toast.LENGTH_SHORT).show()
+                }
+            } catch (_:Exception) {
+                runOnUiThread { Toast.makeText(this,"Couldn't find that Juz. Please check your connection.",Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 
     private fun loadMushafPage(pageNumber:Int) {
