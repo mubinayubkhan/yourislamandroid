@@ -3,15 +3,15 @@
   "surahNumber": 18,
   "surahName": "Al-Kahf",
   "referenceNumbering": "Kufan",
-  "description": "Research-stage boundary evidence for Surah Al-Kahf. This is not yet a complete, runtime-ready numbering dataset.",
+  "description": "Source-checked disputed verse-terminal evidence for Surah Al-Kahf. Not yet a complete runtime-ready numbering dataset.",
   "source": {
     "author": "Muhammad Riyaadh Obaray",
-    "title": "Qur’anic Verse Enumeration: Its Study and Transmission",
+    "title": "The Verse-Terminals: A Simplified Study of the Nāẓimat al-Zuhr",
     "publisher": "al-Tanzil Institute of Quranic Sciences",
-    "year": 2021,
-    "pages": "53-54",
-    "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/quranic-verse-enumeration-nathimat-al-zuhr.pdf",
-    "basis": "Nāẓhimat al-Zuhr; al-Dānī, al-Bayān fī ʿAdd Āy al-Qurʾān"
+    "year": 2023,
+    "pages": "47-48",
+    "url": "https://assets.al-tanzil.co.za/books/the-verse-terminals-nathimah-al-zuhr/the-verse-terminals-nathimah-al-zuhr.pdf",
+    "basis": "Al-Shāṭibī's Nāẓimat al-Zuhr, based on Abū ʿAmr al-Dānī's al-Bayān fī ʿAdd Āy al-Qurʾān"
   },
   "endpoints": [
     {
@@ -20,27 +20,28 @@
       "firstMedinan": true,
       "laterMedinan": true,
       "kufan": true,
-      "sourcePage": 53,
+      "sourcePage": 47,
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 22,
-      "afterArabic": "مَا يَعْلَمُهُمْ",
-      "firstMedinan": null,
-      "laterMedinan": null,
-      "kufan": false,
-      "sourcePage": 53,
-      "reviewStatus": "unresolved_source_siglum",
-      "note": "Obaray's table labels both the counted-by and disregarded-by groups simply 'Madanī' at this position, without specifying Awwal or Akhīr. Nurtawab's discussion confirms the Later Medinan boundary after the complete phrase مَا يَعْلَمُهُمْ إِلَّا قَلِيلٌ, but does not independently settle this earlier endpoint. Keep both values null pending a direct resolution from al-Dānī or another explicit source."
-    },
-    {
-      "kufanAyah": 22,
-      "afterArabic": "إِلَّا قَلِيلًا",
+      "afterArabic": "إِلَّا",
       "firstMedinan": false,
       "laterMedinan": true,
       "kufan": false,
-      "sourcePage": 54,
-      "reviewStatus": "source_explicit"
+      "sourcePage": 47,
+      "reviewStatus": "source_explicit",
+      "note": "The source lists the terminal after إِلَّا as counted by Madanī Akhīr and disregarded by Madanī Awwal."
+    },
+    {
+      "kufanAyah": 22,
+      "afterArabic": "قَلِيلًا",
+      "firstMedinan": true,
+      "laterMedinan": true,
+      "kufan": true,
+      "sourcePage": 48,
+      "reviewStatus": "source_explicit",
+      "note": "The continuation row lists قَلِيلًا as disregarded by Makkī, Shāmī, Baṣrī and Kūfī; both Medinan counts therefore retain this terminal."
     },
     {
       "kufanAyah": 23,
@@ -48,7 +49,7 @@
       "firstMedinan": true,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 54,
+      "sourcePage": 48,
       "reviewStatus": "source_explicit"
     },
     {
@@ -57,34 +58,7 @@
       "firstMedinan": false,
       "laterMedinan": true,
       "kufan": true,
-      "sourcePage": 54,
-      "reviewStatus": "source_explicit"
-    },
-    {
-      "kufanAyah": 84,
-      "afterArabic": "سَبَبًا",
-      "firstMedinan": false,
-      "laterMedinan": true,
-      "kufan": true,
-      "sourcePage": 54,
-      "reviewStatus": "source_explicit"
-    },
-    {
-      "kufanAyah": 85,
-      "afterArabic": "سَبَبًا",
-      "firstMedinan": false,
-      "laterMedinan": false,
-      "kufan": true,
-      "sourcePage": 54,
-      "reviewStatus": "source_explicit"
-    },
-    {
-      "kufanAyah": 86,
-      "afterArabic": "قَوْمًا",
-      "firstMedinan": true,
-      "laterMedinan": false,
-      "kufan": false,
-      "sourcePage": 54,
+      "sourcePage": 48,
       "reviewStatus": "source_explicit"
     },
     {
@@ -93,7 +67,34 @@
       "firstMedinan": true,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 54,
+      "sourcePage": 48,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 84,
+      "afterArabic": "سَبَبًا",
+      "firstMedinan": false,
+      "laterMedinan": true,
+      "kufan": true,
+      "sourcePage": 48,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 85,
+      "afterArabic": "سَبَبًا",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 48,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 86,
+      "afterArabic": "قَوْمًا",
+      "firstMedinan": true,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourcePage": 48,
       "reviewStatus": "source_explicit"
     },
     {
@@ -102,7 +103,7 @@
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 54,
+      "sourcePage": 48,
       "reviewStatus": "source_explicit"
     },
     {
@@ -111,7 +112,7 @@
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 54,
+      "sourcePage": 48,
       "reviewStatus": "source_explicit"
     },
     {
@@ -120,7 +121,7 @@
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 54,
+      "sourcePage": 48,
       "reviewStatus": "source_explicit"
     }
   ],
@@ -134,23 +135,23 @@
     "expectedKufanAyahCount": 110,
     "expectedFirstMedinanAyahCount": 105,
     "expectedLaterMedinanAyahCount": 105,
-    "requiredUnresolvedEndpointCount": 1,
+    "unresolvedEndpointCount": 0,
     "runtimeReady": false,
     "notes": [
-      "Counts are chapter totals reported by Obaray 2021, p. 53.",
-      "The endpoint list is evidence for disputed locations, not a complete list of every verse ending.",
-      "Do not generate numbering from this fixture until every endpoint is matched to the canonical Arabic text and all count invariants pass."
+      "The source's Al-Kahf table on printed pages 47-48 lists disputed verse terminals, not every terminal in the Surah.",
+      "At Kufan reference 18:22 the source distinguishes two successive terminals: after إِلَّا (Later Medinan only), and after قَلِيلًا (both Medinan counts; also Kufan).",
+      "Do not generate a complete sequence from this fixture until all source terminals and the canonical word-level text mapping have been independently validated."
     ]
   },
   "sources": [
     {
       "author": "Muhammad Riyaadh Obaray",
-      "title": "Qur’anic Verse Enumeration: Its Study and Transmission",
+      "title": "The Verse-Terminals: A Simplified Study of the Nāẓimat al-Zuhr",
       "publisher": "al-Tanzil Institute of Quranic Sciences",
-      "year": 2021,
-      "pages": "53-54",
-      "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/quranic-verse-enumeration-nathimat-al-zuhr.pdf",
-      "role": "Primary tabulation of Al-Kahf verse counts and disputed endpoints; based on Nāẓhimat al-Zuhr and al-Dānī’s al-Bayān."
+      "year": 2023,
+      "pages": "47-48",
+      "url": "https://assets.al-tanzil.co.za/books/the-verse-terminals-nathimah-al-zuhr/the-verse-terminals-nathimah-al-zuhr.pdf",
+      "role": "Primary detailed Al-Kahf table explicitly distinguishing Madanī Awwal and Madanī Akhīr."
     },
     {
       "author": "Ervan Nurtawab",
@@ -159,7 +160,7 @@
       "year": 2023,
       "doi": "10.1080/13639811.2023.2213588",
       "url": "https://repository.metrouniv.ac.id/id/eprint/8434/1/Nurtawab_Verse%20markers%20in%2018th%20C%20Banten%20Qurans_23812.pdf",
-      "role": "Independent scholarly cross-check of Al-Kahf totals and selected Medinan I/II distinctions."
+      "role": "Independent scholarly context and cross-check of Al-Kahf verse-count differences."
     }
   ]
 }
