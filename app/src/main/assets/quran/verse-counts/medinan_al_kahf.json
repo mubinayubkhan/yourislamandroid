@@ -3,7 +3,7 @@
   "surahNumber": 18,
   "surahName": "Al-Kahf",
   "referenceNumbering": "Kufan",
-  "description": "Research fixture of disputed verse-ending positions from Obaray 2021, pp. 53–54. Not a complete numbering dataset.",
+  "description": "Research-stage boundary evidence for Surah Al-Kahf. This is not yet a complete, runtime-ready numbering dataset.",
   "source": {
     "author": "Muhammad Riyaadh Obaray",
     "title": "Qur’anic Verse Enumeration: Its Study and Transmission",
@@ -30,8 +30,8 @@
       "laterMedinan": null,
       "kufan": false,
       "sourcePage": 53,
-      "reviewStatus": "needs_resolution",
-      "note": "The source table gives 'Madanī' in both the counted-by and disregarded-by columns without specifying Awwal/Akhīr. Do not infer the assignment."
+      "reviewStatus": "unresolved_source_siglum",
+      "note": "Obaray's table labels both the counted-by and disregarded-by groups simply 'Madanī' at this position, without specifying Awwal or Akhīr. Nurtawab's discussion confirms the Later Medinan boundary after the complete phrase مَا يَعْلَمُهُمْ إِلَّا قَلِيلٌ, but does not independently settle this earlier endpoint. Keep both values null pending a direct resolution from al-Dānī or another explicit source."
     },
     {
       "kufanAyah": 22,
@@ -122,6 +122,44 @@
       "kufan": true,
       "sourcePage": 54,
       "reviewStatus": "source_explicit"
+    }
+  ],
+  "counts": {
+    "kufan": 110,
+    "firstMedinan": 105,
+    "laterMedinan": 105,
+    "status": "source_reported_totals"
+  },
+  "validation": {
+    "expectedKufanAyahCount": 110,
+    "expectedFirstMedinanAyahCount": 105,
+    "expectedLaterMedinanAyahCount": 105,
+    "requiredUnresolvedEndpointCount": 1,
+    "runtimeReady": false,
+    "notes": [
+      "Counts are chapter totals reported by Obaray 2021, p. 53.",
+      "The endpoint list is evidence for disputed locations, not a complete list of every verse ending.",
+      "Do not generate numbering from this fixture until every endpoint is matched to the canonical Arabic text and all count invariants pass."
+    ]
+  },
+  "sources": [
+    {
+      "author": "Muhammad Riyaadh Obaray",
+      "title": "Qur’anic Verse Enumeration: Its Study and Transmission",
+      "publisher": "al-Tanzil Institute of Quranic Sciences",
+      "year": 2021,
+      "pages": "53-54",
+      "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/quranic-verse-enumeration-nathimat-al-zuhr.pdf",
+      "role": "Primary tabulation of Al-Kahf verse counts and disputed endpoints; based on Nāẓhimat al-Zuhr and al-Dānī’s al-Bayān."
+    },
+    {
+      "author": "Ervan Nurtawab",
+      "title": "Qur’anic readings and verse divisions in 18th-century Banten Qur’ans A.51, W.277 and RAS Arabic 4",
+      "publication": "Indonesia and the Malay World 51(150), 119-142",
+      "year": 2023,
+      "doi": "10.1080/13639811.2023.2213588",
+      "url": "https://repository.metrouniv.ac.id/id/eprint/8434/1/Nurtawab_Verse%20markers%20in%2018th%20C%20Banten%20Qurans_23812.pdf",
+      "role": "Independent scholarly cross-check of Al-Kahf totals and selected Medinan I/II distinctions."
     }
   ]
 }
