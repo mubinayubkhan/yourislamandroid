@@ -31,10 +31,10 @@ def main() -> None:
 
     by_key = {(e["kufanAyah"], e["afterArabic"]): e for e in endpoints}
     after_qalila = by_key[(22, "قَلِيلًا")]
-    assert (after_qalila["firstMedinan"], after_qalila["laterMedinan"], after_qalila["kufan"]) == (False, True, True)
+    assert (after_qalila["firstMedinan"], after_qalila["laterMedinan"], after_qalila["kufan"]) == (False, True, False)
 
     after_huda = by_key[(13, "هُدًى")]
-    assert (after_huda["firstMedinan"], after_huda["laterMedinan"], after_huda["kufan"]) == (False, False, True)
+    assert (after_huda["firstMedinan"], after_huda["laterMedinan"], after_huda["kufan"]) == (True, True, True)
 
     after_ghadan = by_key[(23, "غَدًا")]
     assert (after_ghadan["firstMedinan"], after_ghadan["laterMedinan"], after_ghadan["kufan"]) == (True, False, True)
