@@ -133,8 +133,9 @@
       "At Kufan reference 18:22, the Later Medinan terminal is after the complete phrase مَا يَعْلَمُهُمْ إِلَّا قَلِيل; First Medinan does not count it, while Kufan does. No independent terminal after إِلَّا is retained.",
       "Do not generate a complete sequence until all source terminals and canonical word-level mappings have been independently validated.",
       "The earlier provisional classification at Kufan reference 18:13 has been changed: the 2021 al-Kāmil commentary assigns the terminal to al-Ḥijāzī and al-ʿIrāqī, not the Medinan traditions. Reconcile the source sigla before final sequence generation.",
-      "Corrected from Nurtawab (2023): 18:13 is counted by both Medinan traditions; the 18:22 terminal after qalil is not Kufan. A provisional arithmetic reconciliation of the ten Kufan-relevant disputed positions currently yields 105 for First Medinan but 106 for Later Medinan, conflicting with the source-reported total of 105. Do not construct a runtime sequence until this discrepancy is resolved against al-Dani's complete list.",
-      "Primary-source cross-check: al-Dani, Al-Bayan, Usul digital text page 221, explicitly identifies مَا يَعْلَمُهُمْ إِلَّا قَلِيل as a Later Medinan-only terminal (not Kufan)."
+      "Primary-source cross-check: al-Dani, Al-Bayan, Usul digital text page 221, explicitly identifies مَا يَعْلَمُهُمْ إِلَّا قَلِيل as a Later Medinan-only terminal (not Kufan).",
+      "Count reconciliation now resolves when the Kufan flag at 18:22 is correctly false: First Medinan = 110 - six Kufan-only endings + one First-Medinan-only ending (18:86) = 105; Later Medinan = 110 - six Kufan-only endings + one Later-Medinan-only ending (18:22) = 105.",
+      "The al-Kamil sigla key defines al-Hijazi as First Medinan + Later Medinan + Meccan, and al-Iraqi as Kufan + Basran. Never equate either collective group with a single individual count."
     ]
   },
   "sources": [
@@ -172,5 +173,38 @@
       "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-al-kamil-commentary/quranic-verse-enumeration-al-kamil-commentary.pdf",
       "role": "Detailed commentary on the eleven disputed Al-Kahf endpoints; used to challenge-check earlier classifications."
     }
-  ]
+  ],
+  "countReconciliation": {
+    "firstMedinan": {
+      "referenceCount": 110,
+      "removedKufanOnly": [
+        32,
+        84,
+        85,
+        89,
+        92,
+        103
+      ],
+      "addedMedinanOnly": [
+        86
+      ],
+      "result": 105
+    },
+    "laterMedinan": {
+      "referenceCount": 110,
+      "removedKufanOnly": [
+        23,
+        35,
+        85,
+        89,
+        92,
+        103
+      ],
+      "addedMedinanOnly": [
+        22
+      ],
+      "result": 105
+    },
+    "status": "boundary_delta_reconciled_pending_word_offset_sequence"
+  }
 }
