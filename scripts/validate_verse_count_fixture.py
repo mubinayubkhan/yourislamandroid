@@ -305,7 +305,9 @@ def main() -> None:
     if args.fetch_api:
         surah, source_url = fetch_surah()
         generated = validate_and_generate(data, surah, source_url)
+        validate_committed_boundaries(generated)
         print(f"Canonical text mapping: PASS ({generated['sourceCounts']['totalWords']} words)")
+        print("Committed 105-boundary word-offset and global-Ayah arrays: PASS")
         print(f"First Medinan: {generated['counts']['firstMedinan']} boundaries")
         print(f"Later Medinan: {generated['counts']['laterMedinan']} boundaries")
         print(f"Negative controls: {generated['negativeControlsValidated']} PASS")
