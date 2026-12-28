@@ -43,6 +43,10 @@ def normalise_arabic(text: str) -> str:
         # Treat the Uthmani wasla/alif variants consistently for matching.
         if ch == "\u0671" or ch in {"\u0622", "\u0623", "\u0625"}:
             ch = "\u0627"
+        # Some Uthmani orthographies use alif maqsurah where a modern
+        # orthographic transcription uses ya; equate them for token matching.
+        if ch == "\u0649":
+            ch = "\u064A"
         chars.append(ch)
     return "".join(chars)
 
