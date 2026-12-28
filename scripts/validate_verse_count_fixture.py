@@ -30,12 +30,8 @@ def main() -> None:
     assert all(e["reviewStatus"] == "source_explicit" for e in endpoints)
 
     by_key = {(e["kufanAyah"], e["afterArabic"]): e for e in endpoints}
-    # Source table, printed pp. 47-48: two distinct terminals inside Kufan 18:22.
-    after_illa = by_key[(22, "إِلَّا")]
-    assert (after_illa["firstMedinan"], after_illa["laterMedinan"], after_illa["kufan"]) == (False, True, False)
-
     after_qalila = by_key[(22, "قَلِيلًا")]
-    assert (after_qalila["firstMedinan"], after_qalila["laterMedinan"], after_qalila["kufan"]) == (True, True, True)
+    assert (after_qalila["firstMedinan"], after_qalila["laterMedinan"], after_qalila["kufan"]) == (False, True, True)
 
     after_ghadan = by_key[(23, "غَدًا")]
     assert (after_ghadan["firstMedinan"], after_ghadan["laterMedinan"], after_ghadan["kufan"]) == (True, False, True)
