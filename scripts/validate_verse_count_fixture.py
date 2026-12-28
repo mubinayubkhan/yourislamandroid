@@ -82,8 +82,13 @@ def find_phrase(flat: list[dict[str, Any]], phrase: str, reference_ayah: int) ->
     words = [item["word"] for item in flat]
     matches = []
     for start in range(0, len(words) - len(needle) + 1):
-        if words[start:start + len(needle)] == needle:
-            matches.append((start, start + len(needle) - 1))
+        end = start + len(needle) - 1
+        if words[start:end + 1] == needle:
+            # The source reference is the Kufan Ayah locator. Constraining the
+            # phrase to that Ayah disambiguates repeated phrases such as the
+            # identical endings at references 18:89 and 18:92.
+            if flat[start]["sourceAyah"] == reference_ayah and flat[end]["sourceAyah"] == reference_ayah:
+                matches.append((start, end))
     if len(matches) != 1:
         raise ValueError(f"Expected one match for {phrase!r}, found {len(matches)}")
     start, end = matches[0]
