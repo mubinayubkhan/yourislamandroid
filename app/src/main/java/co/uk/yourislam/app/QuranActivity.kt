@@ -1,12 +1,20 @@
 package co.uk.yourislam.app
 
 import android.app.AlertDialog
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.text.SpannableStringBuilder
+import android.text.style.ImageSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -1114,6 +1122,27 @@ class QuranActivity : AppCompatActivity() {
         }
     }
 
+    private inner class AyahMarkerDrawable(private val bitmap:Bitmap, private val number:Int):Drawable() {
+        private val imagePaint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val numberPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color=Color.rgb(25,59,50)
+            textAlign=Paint.Align.CENTER
+            typeface=Typeface.create("serif",Typeface.BOLD)
+            textSize=dp(13).toFloat()
+        }
+
+        override fun draw(canvas:Canvas) {
+            val area=bounds
+            canvas.drawBitmap(bitmap,null,RectF(area),imagePaint)
+            val metrics=numberPaint.fontMetrics
+            val baseline=area.exactCenterY()-(metrics.ascent+metrics.descent)/2f
+            canvas.drawText(number.toString(),area.exactCenterX(),baseline,numberPaint)
+        }
+        override fun setAlpha(alpha:Int) { imagePaint.alpha=alpha; numberPaint.alpha=alpha }
+        override fun setColorFilter(colorFilter:android.graphics.ColorFilter?) { imagePaint.colorFilter=colorFilter }
+        override fun getOpacity():Int = PixelFormat.TRANSLUCENT
+    }
+
     private fun renderMushafPage(arabicData:JSONObject,englishData:JSONObject?,pageNumber:Int) {
         val p=palette()
         val ayahs=arabicData.optJSONArray("ayahs") ?: JSONArray()
@@ -1123,19 +1152,32 @@ class QuranActivity : AppCompatActivity() {
             val a=english.optJSONObject(i) ?: continue
             translated[a.optInt("number")]=cleanTranslation(a.optString("text"))
         }
-        val arabicText=mutableListOf<String>()
+        val arabicText=SpannableStringBuilder()
+        val markerBitmap=android.graphics.BitmapFactory.decodeResource(resources,R.drawable.ayah_pointer)
         val translations=mutableListOf<Pair<String,String>>()
         var surahName="The Holy Quran"
         for(i in 0 until ayahs.length()) {
             val a=ayahs.optJSONObject(i) ?: continue
             surahName=a.optJSONObject("surah")?.optString("englishName") ?: surahName
             val verseNumber=a.optInt("numberInSurah")
-            arabicText.add(a.optString("text") + " ۞$verseNumber۞")
+            if(arabicText.isNotEmpty()) arabicText.append("   ")
+            arabicText.append(a.optString("text"))
+            arabicText.append(" ")
+            if(markerBitmap!=null) {
+                val marker=AyahMarkerDrawable(markerBitmap,verseNumber)
+                val markerSize=dp(36)
+                marker.setBounds(0,0,markerSize,markerSize)
+                val start=arabicText.length
+                arabicText.append("\uFFFC")
+                arabicText.setSpan(ImageSpan(marker,ImageSpan.ALIGN_BOTTOM),start,arabicText.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            } else {
+                arabicText.append("۞$verseNumber۞")
+            }
             if(translationVisible) translated[a.optInt("number")]?.let {
                 translations.add(Pair("${a.optJSONObject("surah")?.optInt("number") ?: 0}:$verseNumber",it))
             }
         }
-        (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText.joinToString("   ")
+        (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText
         (findTagged(root,"mushaf_page_label") as? TextView)?.text="$surahName · Page $pageNumber of 604"
         (findTagged(root,"mushaf_nav_page") as? TextView)?.text="Page $pageNumber / 604"
         val translationContent=findTagged(root,"mushaf_translation") as? LinearLayout
