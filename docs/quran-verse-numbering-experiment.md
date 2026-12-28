@@ -259,3 +259,81 @@ Primary references:
   https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-al-kamil-commentary/quranic-verse-enumeration-al-kamil-commentary.pdf
 
 The fixture remains runtimeReady=false pending canonical word-offset mapping.
+
+
+## Boundary data implementation — 28 December 2026
+
+The source-backed Al-Kahf delta has now been materialised into ordered word
+boundaries and checked against the canonical AlQuran Cloud Uthmani text.
+
+### Reconciled source classifications
+
+Nurtawab (2023), pp. 130–132, summarises al-Dani's eleven disputed positions
+and gives the chapter totals: Medinan I 105, Medinan II 105, Meccan 105,
+Damascene 106, Kufan 110 and Basran 111. Its classification is encoded in
+`medinan_al_kahf.json`. The five non-terminal fawasil identified by al-Dani
+are also recorded as negative controls.
+
+The Obaray (2021) sigla key, pp. 38–40, is retained explicitly: al-Ḥijāzī
+groups both Medinan counts with Meccan; al-ʿIrāqī groups Kufan with Basran.
+Neither collective siglum is treated as an individual count.
+
+### Word-offset sequence generation
+
+The validator fetches
+`https://api.alquran.cloud/v1/surah/18/quran-uthmani`, checks the 110 source
+Ayahs, tokenises the 1,584 Arabic words, and resolves each of the eleven
+disputed phrases within its Kufan reference Ayah. It also verifies that
+Kufan-counted disputed phrases coincide with their source Ayah endings and
+that the two Medinan-only phrases do not.
+
+The derived operations are:
+
+- First Medinan: remove Kufan terminal positions after 18:32, 18:84, 18:85,
+  18:89, 18:92 and 18:103; insert a boundary after **وَوَجَدَ عِنْدَهَا قَوْمًا**
+  at 18:86. Result: 105.
+- Later Medinan: remove Kufan terminal positions after 18:23, 18:35, 18:85,
+  18:89, 18:92 and 18:103; insert a boundary after
+  **مَا يَعْلَمُهُمْ إِلَّا قَلِيل** at 18:22. Result: 105.
+
+The five apparent-but-not-counted fawasil are checked as negative controls:
+18:2, 18:15, 18:21, 18:22 and 18:33.
+
+### Committed data
+
+`app/src/main/assets/quran/verse-counts/medinan_al_kahf_boundaries.json`
+contains both 105-entry sequences as 1-based cumulative word-end offsets and
+the corresponding AlQuran Cloud global Ayah ID for each ending. The canonical
+source text digest is
+`665fc157f2bc9c16ddb17091aa485a97dae54d5cc04cbdd6ae72971d522c1db9`.
+
+The generated validation artifact is more verbose and includes each boundary's
+source Ayah, global Ayah ID, word index within the source Ayah, disputed phrase
+matches, and negative-control results. The GitHub Actions workflow uploads it
+as `Al-Kahf-Medinan-Boundary-Validation`.
+
+### Audio and reader integration hold
+
+The two inserted boundaries split an existing Kufan audio Ayah:
+- First Medinan inserts inside global Ayah 2226 (18:86).
+- Later Medinan inserts inside global Ayah 2162 (18:22).
+
+Consequently, the existing per-Ayah recitation cannot be naively mapped to
+each newly displayed segment: replaying the same global Ayah for both segments
+would repeat audio, while assigning it to only one segment would omit audio
+from the other. This research data therefore remains `runtimeReady=false`.
+Before enabling it in the reader, the UI must clearly distinguish displayed
+verse boundaries from source-Ayah audio units, and a deliberate playback
+behaviour must be chosen. Existing Kufan reading, audio, bookmarks and progress
+remain untouched.
+
+### Validation status
+
+- 110 canonical Kufan source Ayahs: verified.
+- 1,584 canonical Arabic word tokens: verified.
+- Eleven disputed endpoints: exact phrase mapping verified.
+- Five negative controls: verified.
+- First Medinan sequence: 105 unique, ordered boundaries.
+- Later Medinan sequence: 105 unique, ordered boundaries.
+- Committed offsets and global Ayah mappings: checked against live API text.
+- Production reader/audio integration: not started.
