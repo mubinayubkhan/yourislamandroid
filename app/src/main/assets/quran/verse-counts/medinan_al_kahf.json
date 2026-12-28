@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "surahNumber": 18,
   "surahName": "Al-Kahf",
   "referenceNumbering": "Kufan",
-  "description": "Source-checked disputed verse-terminal evidence for Surah Al-Kahf. Not yet a complete runtime-ready numbering dataset.",
+  "description": "Source-backed Al-Kahf verse-terminal classifications and delta instructions. Word-offset sequences are generated and API-validated by scripts/validate_verse_count_fixture.py; this fixture is not consumed by the production reader.",
   "source": {
     "author": "Muhammad Riyaadh Obaray",
     "title": "The Verse-Terminals: A Simplified Study of the Nāẓimat al-Zuhr",
@@ -16,103 +16,101 @@
   "endpoints": [
     {
       "kufanAyah": 13,
-      "afterArabic": "هُدًى",
+      "matchPhraseArabic": "وَزِدْنَاهُمْ هُدًى",
       "firstMedinan": true,
       "laterMedinan": true,
       "kufan": true,
-      "sourcePage": 47,
-      "reviewStatus": "source_explicit",
-      "note": "Nurtawab (2023), summarising al-Dani, explicitly states that Medinan I and II, Meccan, Kufan and Basran count this terminal; only Damascene omits it."
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
+      "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 22,
-      "afterArabic": "قَلِيلًا",
+      "matchPhraseArabic": "مَا يَعْلَمُهُمْ إِلَّا قَلِيل",
       "firstMedinan": false,
       "laterMedinan": true,
       "kufan": false,
-      "sourcePage": 48,
-      "reviewStatus": "source_explicit",
-      "note": "Al-Dani explicitly says the Later Medinan count includes the terminal after the complete phrase مَا يَعْلَمُهُمْ إِلَّا قَلِيل; this is not a Kufan terminal. First Medinan does not count it."
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
+      "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 23,
-      "afterArabic": "غَدًا",
+      "matchPhraseArabic": "إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",
       "firstMedinan": true,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 32,
-      "afterArabic": "زَرْعًا",
+      "matchPhraseArabic": "وَجَعَلْنَا بَيْنَهُمَا زَرْعًا",
       "firstMedinan": false,
       "laterMedinan": true,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 35,
-      "afterArabic": "أَبَدًا",
+      "matchPhraseArabic": "مَا أَظُنُّ أَنْ تَبِيدَ هَٰذِهِ أَبَدًا",
       "firstMedinan": true,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 84,
-      "afterArabic": "سَبَبًا",
+      "matchPhraseArabic": "وَآتَيْنَاهُ مِنْ كُلِّ شَيْءٍ سَبَبًا",
       "firstMedinan": false,
       "laterMedinan": true,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 85,
-      "afterArabic": "سَبَبًا",
+      "matchPhraseArabic": "فَأَتْبَعَ سَبَبًا",
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 86,
-      "afterArabic": "قَوْمًا",
+      "matchPhraseArabic": "وَوَجَدَ عِنْدَهَا قَوْمًا",
       "firstMedinan": true,
       "laterMedinan": false,
       "kufan": false,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 89,
-      "afterArabic": "سَبَبًا",
+      "matchPhraseArabic": "ثُمَّ أَتْبَعَ سَبَبًا",
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 92,
-      "afterArabic": "سَبَبًا",
+      "matchPhraseArabic": "ثُمَّ أَتْبَعَ سَبَبًا",
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     },
     {
       "kufanAyah": 103,
-      "afterArabic": "أَعْمَالًا",
+      "matchPhraseArabic": "هَلْ نُنَبِّئُكُمْ بِالْأَخْسَرِينَ أَعْمَالًا",
       "firstMedinan": false,
       "laterMedinan": false,
       "kufan": true,
-      "sourcePage": 48,
+      "source": "Nurtawab 2023 pp.130-132; Obaray 2021 pp.61-64; al-Dani al-Bayan pp.179-180",
       "reviewStatus": "source_explicit"
     }
   ],
@@ -129,55 +127,43 @@
     "unresolvedEndpointCount": 0,
     "runtimeReady": false,
     "notes": [
-      "The source lists disputed verse terminals, not every terminal in the Surah.",
-      "At Kufan reference 18:22, the Later Medinan terminal is after the complete phrase مَا يَعْلَمُهُمْ إِلَّا قَلِيل; First Medinan does not count it, while Kufan does. No independent terminal after إِلَّا is retained.",
-      "Do not generate a complete sequence until all source terminals and canonical word-level mappings have been independently validated.",
-      "The earlier provisional classification at Kufan reference 18:13 has been changed: the 2021 al-Kāmil commentary assigns the terminal to al-Ḥijāzī and al-ʿIrāqī, not the Medinan traditions. Reconcile the source sigla before final sequence generation.",
-      "Primary-source cross-check: al-Dani, Al-Bayan, Usul digital text page 221, explicitly identifies مَا يَعْلَمُهُمْ إِلَّا قَلِيل as a Later Medinan-only terminal (not Kufan).",
-      "Count reconciliation now resolves when the Kufan flag at 18:22 is correctly false: First Medinan = 110 - six Kufan-only endings + one First-Medinan-only ending (18:86) = 105; Later Medinan = 110 - six Kufan-only endings + one Later-Medinan-only ending (18:22) = 105.",
-      "The al-Kamil sigla key defines al-Hijazi as First Medinan + Later Medinan + Meccan, and al-Iraqi as Kufan + Basran. Never equate either collective group with a single individual count."
+      "Eleven disputed positions are recorded with exact phrase contexts, including repeated sabab occurrences.",
+      "Five non-terminal fawasil from al-Dani are negative controls and must not become boundary positions.",
+      "Sequence generation starts from the 110 AlQuran Cloud quran-uthmani source Ayah ends, removes the documented six Kufan terminals for each Medinan count, and inserts the single Medinan-only internal terminal.",
+      "All phrase positions are matched against the complete Surah text, not assumed to be at the same-numbered API Ayah. The validator records exact word offsets and source Ayah/global IDs.",
+      "Generated sequences are validation artifacts only; no Android reader, audio, bookmark, or progress code consumes them."
     ]
   },
   "sources": [
     {
-      "author": "Muhammad Riyaadh Obaray",
-      "title": "The Verse-Terminals: A Simplified Study of the Nāẓimat al-Zuhr",
-      "publisher": "al-Tanzil Institute of Quranic Sciences",
-      "year": 2023,
-      "pages": "47-48",
-      "url": "https://assets.al-tanzil.co.za/books/the-verse-terminals-nathimah-al-zuhr/the-verse-terminals-nathimah-al-zuhr.pdf",
-      "role": "Primary detailed Al-Kahf table explicitly distinguishing Madanī Awwal and Madanī Akhīr."
+      "author": "Abu Amr al-Dani",
+      "title": "Al-Bayan fi add ay al-Quran",
+      "publication": "Edited by Ghanim Qadduri al-Hamad, Kuwait, 1994, Al-Kahf pp.179-180",
+      "url": "https://usul.ai/t/bayan-fi-cadd-ayy-quran/221",
+      "role": "Classical primary source for full chapter totals and eleven disputed positions; Nurtawab notes al-Dani follows Madani II."
     },
     {
       "author": "Ervan Nurtawab",
       "title": "Qur’anic readings and verse divisions in 18th-century Banten Qur’ans A.51, W.277 and RAS Arabic 4",
-      "publication": "Indonesia and the Malay World 51(150), 119-142",
-      "year": 2023,
+      "publication": "Indonesia and the Malay World 51(150), 119-142 (2023)",
       "doi": "10.1080/13639811.2023.2213588",
       "url": "https://repository.metrouniv.ac.id/id/eprint/8434/1/Nurtawab_Verse%20markers%20in%2018th%20C%20Banten%20Qurans_23812.pdf",
-      "role": "Independent scholarly context and cross-check of Al-Kahf verse-count differences."
-    },
-    {
-      "author": "Abū ʿAmr al-Dānī",
-      "title": "Al-Bayān fī ʿadd āy al-Qurʾān",
-      "publication": "Edited by Ghānim Qaddūrī al-Ḥamad, Kuwait, 1994, pp. 179–180 (Al-Kahf)",
-      "url": "https://usul.ai/t/bayan-fi-cadd-ayy-quran/221",
-      "role": "Classical source for the Al-Kahf verse counts and the Later Medinan-only terminal after مَا يَعْلَمُهُمْ إِلَّا قَلِيل."
+      "role": "Independent scholarly summary of al-Dani's counts, all eleven differences, and five negative-control fawasil."
     },
     {
       "author": "Muhammad Riyaadh Obaray",
-      "title": "Qur’anic Verse Enumeration: Its Study and Transmission: A Commentary of the didactic poem al-Kāmil",
+      "title": "Qur’anic Verse Enumeration: Its Study and Transmission: A Commentary of al-Kamil",
       "publisher": "al-Tanzil Institute of Quranic Sciences",
       "year": 2021,
-      "pages": "61–64 (printed pagination)",
+      "pages": "38-40, 61-64",
       "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-al-kamil-commentary/quranic-verse-enumeration-al-kamil-commentary.pdf",
-      "role": "Detailed commentary on the eleven disputed Al-Kahf endpoints; used to challenge-check earlier classifications."
+      "role": "Detailed commentary and sigla key; confirms individual Madani I/II distinctions."
     }
   ],
   "countReconciliation": {
     "firstMedinan": {
       "referenceCount": 110,
-      "removedKufanOnly": [
+      "removeKufanEndAfterAyah": [
         32,
         84,
         85,
@@ -185,14 +171,12 @@
         92,
         103
       ],
-      "addedMedinanOnly": [
-        86
-      ],
+      "insertAfterPhraseAtReferenceAyah": 86,
       "result": 105
     },
     "laterMedinan": {
       "referenceCount": 110,
-      "removedKufanOnly": [
+      "removeKufanEndAfterAyah": [
         23,
         35,
         85,
@@ -200,11 +184,31 @@
         92,
         103
       ],
-      "addedMedinanOnly": [
-        22
-      ],
+      "insertAfterPhraseAtReferenceAyah": 22,
       "result": 105
     },
-    "status": "boundary_delta_reconciled_pending_word_offset_sequence"
-  }
+    "status": "delta_reconciled_word_offsets_to_be_api_verified"
+  },
+  "negativeControls": [
+    {
+      "referenceAyah": 2,
+      "matchPhraseArabic": "بَأْسًا شَدِيدًا"
+    },
+    {
+      "referenceAyah": 15,
+      "matchPhraseArabic": "بِسُلْطَانٍ بَيِّنٍ"
+    },
+    {
+      "referenceAyah": 21,
+      "matchPhraseArabic": "عَلَيْهِمْ بُنْيَانًا"
+    },
+    {
+      "referenceAyah": 22,
+      "matchPhraseArabic": "مِرَاءً ظَاهِرًا"
+    },
+    {
+      "referenceAyah": 33,
+      "matchPhraseArabic": "وَلَمْ تَظْلِمْ مِنْهُ شَيْئًا"
+    }
+  ]
 }
