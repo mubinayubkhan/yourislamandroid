@@ -47,6 +47,10 @@ def normalise_arabic(text: str) -> str:
         # orthographic transcription uses ya; equate them for token matching.
         if ch == "\u0649":
             ch = "\u064A"
+        # Standalone hamzah-on-alif spellings (ءا) correspond to alif-hamzah
+        # spellings (آ/أ) in some Uthmani/transcription forms.
+        if ch == "\u0621":
+            ch = "\u0627"
         chars.append(ch)
     return "".join(chars)
 
