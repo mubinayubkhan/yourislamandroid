@@ -198,6 +198,7 @@ class QuranActivity : AppCompatActivity() {
         root.removeAllViews()
         readerHeader("Verse-count comparison","Experimental · Read-only · Surah Al-Kahf")
         val scroll=ScrollView(this)
+        readerScroll=scroll
         body=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(16),dp(16),dp(16),dp(24))
@@ -310,7 +311,7 @@ class QuranActivity : AppCompatActivity() {
 
     // Keep runtime token boundaries identical to scripts/validate_verse_count_fixture.py.
     // Display tokens retain the untouched Uthmani source text.
-    private fun medinanTokenCount(value:String):Int {
+    private fun medinanNormaliseArabic(value:String):String {
         val text=java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKC).replace("\u0640","")
         val normalized=StringBuilder()
         for(ch in text) {
@@ -330,12 +331,12 @@ class QuranActivity : AppCompatActivity() {
             }
             normalized.append(mapped)
         }
-        val collapsed=normalized.toString()
-            .replace(Regex("ا{2,}"),"ا")
-            .replace(Regex("([يو])\\1+"),"$1")
-        return Regex("[\\u0621-\\u063A\\u0641-\\u064A\\u066E-\\u06D3\\u06FA-\\u06FC]+")
-            .findAll(collapsed).count()
+        return normalized.toString().replace(Regex("ا{2,}"),"ا").replace(Regex("([يو])\\1+"),"$1")
     }
+
+    private fun medinanTokenCount(value:String):Int =
+        Regex("[\\u0621-\\u063A\\u0641-\\u064A\\u066E-\\u06D3\\u06FA-\\u06FC]+")
+            .findAll(medinanNormaliseArabic(value)).count()
 
     private fun medinanDisplayTokens(value:String):List<String> =
         value.trim().split(Regex("\\s+")).filter { it.isNotBlank() && medinanTokenCount(it)>0 }
@@ -404,11 +405,19 @@ class QuranActivity : AppCompatActivity() {
                 if(arabic.length()!=110) throw IllegalStateException("Unexpected source Ayah count")
                 val words=mutableListOf<MedinanWord>()
                 val sourceRanges=mutableMapOf<Int,IntRange>()
+                val openingBasmala="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+                val openingBasmalaWords=openingBasmala.split(Regex("\\s+"))
+                val displayAyahBySourceAyah=mutableMapOf<Int,Int>()
                 for(i in 0 until arabic.length()) {
                     val ayah=arabic.getJSONObject(i)
                     val global=ayah.optInt("number")
                     val ayahNo=ayah.optInt("numberInSurah")
-                    val tokens=medinanDisplayTokens(ayah.optString("text"))
+                    var tokens=medinanDisplayTokens(ayah.optString("text"))
+                    if(ayahNo==1) {
+                        if(tokens.size<5 || tokens.take(4).joinToString("") { medinanNormaliseArabic(it) } != openingBasmalaWords.joinToString("") { medinanNormaliseArabic(it) })
+                            throw IllegalStateException("Opening Bismillah could not be safely identified")
+                        tokens=tokens.drop(4)
+                    }
                     val start=words.size
                     tokens.forEach { rawToken ->
                         repeat(medinanTokenCount(rawToken)) { words.add(MedinanWord(rawToken,global,ayahNo)) }
@@ -416,14 +425,17 @@ class QuranActivity : AppCompatActivity() {
                     if(words.size==start) throw IllegalStateException("Empty source Ayah " + ayahNo)
                     sourceRanges[global]=start until words.size
                 }
-                if(words.size!=boundary.getJSONObject("source").optInt("wordCount")) throw IllegalStateException("Canonical word count does not match validated data")
-                if(ends.optInt(104)!=words.size) throw IllegalStateException("Final boundary does not cover the Surah")
+                val sourceWordCount=boundary.getJSONObject("source").optInt("wordCount")
+                if(words.size+4!=sourceWordCount) throw IllegalStateException("Canonical word count does not match validated data after separating the opening Bismillah")
+                val adjustedEnds=(0 until ends.length()).map { ends.optInt(it)-4 }
+                if(adjustedEnds.last()!=words.size) throw IllegalStateException("Final boundary does not cover the Surah after separating the opening Bismillah")
                 val segments=mutableListOf<MedinanSegment>()
                 var previous=0
                 for(i in 0 until ends.length()) {
-                    val end=ends.optInt(i)
+                    val end=adjustedEnds[i]
                     if(end<=previous || end>words.size) throw IllegalStateException("Invalid boundary order at Ayah " + (i+1))
                     val slice=words.subList(previous,end)
+                    slice.forEach { displayAyahBySourceAyah.putIfAbsent(it.ayahInSurah,i+1) }
                     val globalSet=slice.map { it.globalAyah }.distinct()
                     val declaredGlobal=endingGlobals.optInt(i)
                     if(slice.last().globalAyah!=declaredGlobal) throw IllegalStateException("Source Ayah mapping mismatch at displayed Ayah " + (i+1))
@@ -441,17 +453,28 @@ class QuranActivity : AppCompatActivity() {
                 runOnUiThread {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
                     body.removeView(loading)
+                    medinanDisplayAyahBySourceAyah=displayAyahBySourceAyah.toMap()
+                    body.addView(label(openingBasmala,27f,p.gold,false,Typeface.SERIF).apply {
+                        gravity=Gravity.CENTER
+                        textDirection=View.TEXT_DIRECTION_RTL
+                        textAlignment=View.TEXT_ALIGNMENT_CENTER
+                        layoutDirection=View.LAYOUT_DIRECTION_RTL
+                        setPadding(0,dp(12),0,dp(16))
+                    })
                     for(segment in segments) {
                         val card=LinearLayout(this).apply {
+                            tag="ayah_card_${segment.number}"
                             orientation=LinearLayout.VERTICAL
+                            layoutDirection=View.LAYOUT_DIRECTION_RTL
                             setPadding(dp(14),dp(13),dp(14),dp(13))
-                            background=panel(p.surface,p.line,14)
+                            background=ayahCardBackground(segment.number,p)
                         }
                         card.addView(label("AYAH  " + segment.number,10f,p.gold,true))
                         card.addView(label(segment.text,24f,p.ink,false,Typeface.SERIF).apply {
                             gravity=Gravity.END
                             textDirection=View.TEXT_DIRECTION_RTL
                             textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+                            layoutDirection=View.LAYOUT_DIRECTION_RTL
                             setLineSpacing(dp(8).toFloat(),1f)
                             setPadding(0,dp(10),0,dp(8))
                         })
@@ -1149,11 +1172,14 @@ class QuranActivity : AppCompatActivity() {
         }
     }
 
+    private var medinanDisplayAyahBySourceAyah:Map<Int,Int> = emptyMap()
+
     private fun highlightPlayingAyah(ayahNumber:Int) {
+        val displayNumber=if(readerMode=="medinan-experimental") medinanDisplayAyahBySourceAyah[ayahNumber] ?: ayahNumber else ayahNumber
         val previous=highlightedPlayingAyah
-        highlightedPlayingAyah=ayahNumber
+        highlightedPlayingAyah=displayNumber
         if(previous>0) findTagged(body,"ayah_card_$previous")?.background=ayahCardBackground(previous,palette())
-        val current=findTagged(body,"ayah_card_$ayahNumber")
+        val current=findTagged(body,"ayah_card_$displayNumber")
         if(current!=null) {
             current.background=ayahCardBackground(ayahNumber,palette())
             readerScroll.post {
