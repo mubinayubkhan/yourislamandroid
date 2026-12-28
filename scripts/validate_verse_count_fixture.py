@@ -20,6 +20,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "app/src/main/assets/quran/verse-counts/medinan_al_kahf.json"
+BOUNDARIES = ROOT / "app/src/main/assets/quran/verse-counts/medinan_al_kahf_boundaries.json"
 API_URLS = [
     "https://api.alquran.cloud/v1/surah/18/quran-uthmani",
     "https://alquran.api.islamic.network/v1/surah/18/quran-uthmani",
@@ -239,6 +240,30 @@ def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_ur
         "counts": {"firstMedinan": len(first), "laterMedinan": len(later)},
         "runtimeReady": False,
     }
+
+
+def validate_committed_boundaries(generated: dict[str, Any]) -> None:
+    committed = json.loads(BOUNDARIES.read_text(encoding="utf-8"))
+    if committed.get("runtimeReady") is not False:
+        raise ValueError("Research boundary data must remain runtimeReady=false until app integration is reviewed")
+    if committed["source"]["textSha256"] != generated["source"]["textSha256"]:
+        raise ValueError("Committed boundary data was generated from a different canonical Arabic text digest")
+    if committed["source"]["wordCount"] != generated["sourceCounts"]["totalWords"]:
+        raise ValueError("Committed boundary data word count does not match canonical source")
+    if committed["counts"] != {"kufan": 110, "firstMedinan": 105, "laterMedinan": 105}:
+        raise ValueError("Committed boundary data has unexpected verse totals")
+    for scheme in ("firstMedinan", "laterMedinan"):
+        generated_rows = generated["sequences"][scheme]
+        offsets = [row["wordIndex"] for row in generated_rows]
+        global_ids = [row["sourceGlobalAyah"] for row in generated_rows]
+        if committed["sequences"][scheme]["wordEndOffsets"] != offsets:
+            raise ValueError(f"Committed {scheme} word-end offsets do not match live canonical text")
+        if committed["sequences"][scheme]["sourceGlobalAyahAtEnd"] != global_ids:
+            raise ValueError(f"Committed {scheme} global Ayah mapping does not match live canonical text")
+        if len(offsets) != 105 or offsets != sorted(set(offsets)):
+            raise ValueError(f"Committed {scheme} offsets are not 105 unique ordered boundaries")
+        if global_ids[0] != 2141 or global_ids[-1] != 2250:
+            raise ValueError(f"Committed {scheme} global Ayah range is incorrect")
 
 
 def validate_fixture(data: dict[str, Any]) -> None:
