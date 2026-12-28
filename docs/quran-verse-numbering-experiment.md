@@ -45,6 +45,29 @@ Sources:
 At Kufan reference 18:23, the First Medinan and Kufan counts mark an ending
 after **غَدًا**, while the Later Medinan count does not.
 
+### Primary-source reconciliation still open at 18:23
+
+The digitised text of al-Dānī's *Al-Bayān* is now available through Usul.ai:
+https://usul.ai/ar/t/bayan-fi-cadd-ayy-quran
+
+Its comparative chapters explicitly identify the complete phrase
+**مَا يَعْلَمُهُمْ إِلَّا قَلِيل** as a terminal unique to the Later Medinan
+count. This is a direct primary-source confirmation of the corrected 18:22
+classification above.
+
+The same comparative discussion lists **ذَٰلِكَ غَدًا** among Al-Kahf
+terminals in an omission section. The scope of that section must be read
+against its surrounding headings and the editor's apparatus before assigning
+the omission to First Medinan, Later Medinan, or both. This is not yet
+reconciled with the 2023 *Verse-Terminals* table, which assigns the ending
+after **غَدًا** to First Medinan and Kufan, but not Later Medinan.
+
+Therefore, the 18:23 example is retained as a provisional secondary-source
+illustration only. It is not accepted as a validated endpoint for sequence
+generation. No complete First/Later Medinan sequence may be derived from
+this point until the discrepancy is resolved from the primary text and an
+independent scholarly cross-check.
+
 The chapter totals reported in the sources are 105 for each Medinan count and
 110 for Kufan. The fixture remains a research-stage list of disputed terminals,
 not a complete 105-terminal sequence. Its `runtimeReady` flag remains false.
