@@ -81,6 +81,53 @@ Sources:
   Nāẓimat al-Zuhr* (al-Tanzil Institute, 2023), pp. 47–48:
   https://assets.al-tanzil.co.za/books/the-verse-terminals-nathimah-al-zuhr/the-verse-terminals-nathimah-al-zuhr.pdf
 
+### A fuller comparative source for the Al-Kahf difference list
+
+A second al-Tanzil publication is especially useful for the next stage:
+Muhammad Riyaadh Obaray, *Qur’anic Verse Enumeration: Its Study and
+Transmission: A Commentary of the didactic poem al-Kāmil* (2021), pp. 61–63.
+Its Al-Kahf mnemonic and commentary enumerate the disputed word-end positions,
+identify which counting traditions accept each position, and conclude that
+there are eleven places of disagreement in the sūrah. This is a stronger
+working source for reconstructing the delta between the Kufan sequence and
+the two Medinan sequences than treating the fixture as an isolated collection
+of examples.
+
+The commentary explicitly confirms:
+- **هُدًى** at Kufan reference 18:13 is counted by the Hijazi and Iraqi systems;
+  the Damascene system does not count it.
+- **قَلِيلٌ** at 18:22 is counted only by Later Medinan.
+- **غَدًا** at 18:23 is not counted by Later Medinan; the other listed systems
+  count it.
+- **زَرْعًا** at 18:32 is counted by Damascene, Iraqi and Later Medinan, but not
+  First Medinan or Meccan.
+- **أَبَدًا** at 18:35 is counted by First Medinan, Meccan and Iraqi, but not
+  Later Medinan or Damascene.
+- The first **سَبَبًا** at 18:84 follows the same pattern as **زَرْعًا**.
+- The three later **سَبَبًا** occurrences at 18:85, 18:89 and 18:92 are counted
+  only by the Iraqi system among the systems discussed in that passage.
+- **عِنْدَهَا قَوْمًا** at 18:86 is counted by Basran, Meccan, Damascene and
+  First Medinan, but not Later Medinan or Kufan.
+- **أَعْمَالًا** at 18:103 is counted by Damascene and Iraqi, but not Hijazi.
+
+The publication's sigla and its grouping of the regional systems must be
+preserved when translating classifications into our explicit First Medinan,
+Later Medinan and Kufan booleans. In particular, “Iraqi” must not be casually
+treated as a synonym for Kufan without checking the book's sigla key.
+
+Source:
+https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-al-kamil-commentary/quranic-verse-enumeration-al-kamil-commentary.pdf
+The searchable text locates the Al-Kahf section at pp. 61–63 (PDF text lines
+1195–1240). The source itself says the mnemonic summarises contentious
+verse-ends; it does not print all 105 shared boundaries.
+
+This suggests a controlled reconstruction method: begin with the exact
+110 Kufan verse-terminal positions from the canonical source text, then apply
+only the documented additions and omissions from the complete eleven-position
+Al-Kahf difference list. The resulting First and Later Medinan sequences must
+still be checked against the original Arabic source and independently counted
+to 105 before being accepted. No inferred sequence is runtime-ready yet.
+
 The chapter totals reported in the sources are 105 for each Medinan count and
 110 for Kufan. The fixture remains a research-stage list of disputed terminals,
 not a complete 105-terminal sequence. Its `runtimeReady` flag remains false.
