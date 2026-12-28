@@ -20,7 +20,11 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "app/src/main/assets/quran/verse-counts/medinan_al_kahf.json"
-API_URL = "https://api.alquran.cloud/v1/surah/18/quran-uthmani"
+API_URLS = [
+    "https://api.alquran.cloud/v1/surah/18/quran-uthmani",
+    "https://alquran.api.islamic.network/v1/surah/18/quran-uthmani",
+    "https://alquran.api.alislam.ru/v1/surah/18/quran-uthmani",
+]
 EXPECTED = {"kufan": 110, "firstMedinan": 105, "laterMedinan": 105}
 
 
@@ -45,13 +49,19 @@ def tokens(text: str) -> list[str]:
     return re.findall(r"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+", cleaned)
 
 
-def fetch_surah() -> dict[str, Any]:
-    request = urllib.request.Request(API_URL, headers={"User-Agent": "YourIslam-VerseCount-Validator/1.0"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    if payload.get("code") != 200 or not isinstance(payload.get("data"), dict):
-        raise ValueError(f"Unexpected AlQuran Cloud response: {payload.get('status')}")
-    return payload["data"]
+def fetch_surah() -> tuple[dict[str, Any], str]:
+    failures = []
+    for api_url in API_URLS:
+        try:
+            request = urllib.request.Request(api_url, headers={"User-Agent": "YourIslam-VerseCount-Validator/1.0", "Accept": "application/json"})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if payload.get("code") == 200 and isinstance(payload.get("data"), dict):
+                return payload["data"], api_url
+            failures.append(f"{api_url}: unexpected response status {payload.get('status')}")
+        except Exception as exc:
+            failures.append(f"{api_url}: {exc}")
+    raise RuntimeError("Unable to retrieve canonical quran-uthmani text from AlQuran Cloud endpoints: " + " | ".join(failures))
 
 
 def flatten_ayahs(ayahs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[int]]:
@@ -135,7 +145,7 @@ def build_sequence(flat: list[dict[str, Any]], kufan_ends: list[int], remove_aya
     return sequence
 
 
-def validate_and_generate(data: dict[str, Any], surah: dict[str, Any]) -> dict[str, Any]:
+def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_url: str) -> dict[str, Any]:
     if surah.get("number") != 18 or len(surah.get("ayahs", [])) != EXPECTED["kufan"]:
         raise ValueError("Canonical API source is not Surah 18 with exactly 110 Kufan Ayahs")
     ayahs = surah["ayahs"]
@@ -180,7 +190,7 @@ def validate_and_generate(data: dict[str, Any], surah: dict[str, Any]) -> dict[s
         "status": "generated_validation_artifact_not_runtime_data",
         "surahNumber": 18,
         "surahName": "Al-Kahf",
-        "source": {"api": API_URL, "edition": "quran-uthmani", "textSha256": text_digest},
+        "source": {"api": source_url, "edition": "quran-uthmani", "textSha256": text_digest},
         "sourceCounts": {"kufan": len(kufan_ends), "totalWords": len(flat)},
         "disputedEndpoints": resolved,
         "negativeControlsValidated": len(data["negativeControls"]),
@@ -227,7 +237,8 @@ def main() -> None:
     validate_fixture(data)
     print("Fixture classifications and count deltas: PASS")
     if args.fetch_api:
-        generated = validate_and_generate(data, fetch_surah())
+        surah, source_url = fetch_surah()
+        generated = validate_and_generate(data, surah, source_url)
         print(f"Canonical text mapping: PASS ({generated['sourceCounts']['totalWords']} words)")
         print(f"First Medinan: {generated['counts']['firstMedinan']} boundaries")
         print(f"Later Medinan: {generated['counts']['laterMedinan']} boundaries")
