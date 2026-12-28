@@ -909,12 +909,51 @@ class QuranActivity : AppCompatActivity() {
     private fun showMushafReader() {
         readerMode="mushaf"
         val mushafPrefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
-        if(currentPage==1) currentPage=mushafPrefs.getInt("last_page",1).coerceIn(1,604)
         mushafPrefs.edit().putString("last_mode","mushaf").putInt("last_page",currentPage).apply()
         readerBase("Mushaf reader","Madinah Mushaf · 604 pages")
         val p=palette()
+        val readingContent=body
+        val pinnedControls=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(12),dp(7),dp(12),dp(7))
+            setBackgroundColor(p.deep)
+        }
+        body=pinnedControls
         addReaderModeButtons()
-        addTranslationToggle { showMushafReader(); loadMushafPage(currentPage) }
+        val nav=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+        fun pageButton(caption:String,delta:Int) {
+            nav.addView(label(caption,12f,Color.WHITE,true).apply {
+                gravity=Gravity.CENTER; setPadding(dp(10),dp(9),dp(10),dp(9)); background=panel(p.deep,p.gold,11)
+                setOnClickListener {
+                    val next=(currentPage+delta).coerceIn(1,604)
+                    if(next!=currentPage) { currentPage=next; showMushafReader(); loadMushafPage(next) }
+                }
+            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(5) })
+        }
+        pageButton("‹ Previous",-1)
+        nav.addView(label("Page $currentPage / 604",11f,p.gold,true).apply {
+            tag="mushaf_nav_page"; gravity=Gravity.CENTER; setPadding(dp(5),dp(8),dp(5),dp(8))
+        },LinearLayout.LayoutParams(0,-2,1.2f))
+        pageButton("Next ›",1)
+        pinnedControls.addView(nav,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(5) })
+        val jumpRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
+        fun jumpButton(caption:String,callback:()->Unit) {
+            jumpRow.addView(label(caption,11f,p.gold,true).apply {
+                gravity=Gravity.CENTER; setPadding(dp(9),dp(7),dp(9),dp(7))
+                background=panel(p.deep,p.gold,10)
+                setOnClickListener { callback() }
+            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(5) })
+        }
+        jumpButton("Page…") { showPageJumpDialog() }
+        jumpButton("Juz…") { showJuzJumpDialog() }
+        jumpButton(if(translationVisible) "Translation: On" else "Translation: Off") {
+            translationVisible=!translationVisible
+            showMushafReader()
+            loadMushafPage(currentPage)
+        }
+        pinnedControls.addView(jumpRow,LinearLayout.LayoutParams(-1,-2))
+        body=readingContent
+        root.addView(pinnedControls,1,LinearLayout.LayoutParams(-1,-2))
         val paper=if(themeKey=="midnight") Color.rgb(35,43,37) else Color.rgb(255,252,242)
         val ink=if(themeKey=="midnight") Color.rgb(246,239,216) else Color.rgb(47,54,43)
         val page=LinearLayout(this).apply {
@@ -930,31 +969,6 @@ class QuranActivity : AppCompatActivity() {
         },LinearLayout.LayoutParams(-1,0,1f))
         body.addView(page,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
         body.addView(label("Page $currentPage of 604",12f,p.gold,true).apply { tag="mushaf_page_label"; gravity=Gravity.CENTER; setPadding(0,dp(5),0,dp(10)) })
-        val nav=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
-        fun pageButton(caption:String,delta:Int) {
-            nav.addView(label(caption,13f,Color.WHITE,true).apply {
-                gravity=Gravity.CENTER; setPadding(dp(12),dp(11),dp(12),dp(11)); background=panel(p.deep,p.gold,13)
-                setOnClickListener {
-                    val next=(currentPage+delta).coerceIn(1,604)
-                    if(next!=currentPage) { currentPage=next; showMushafReader(); loadMushafPage(next) }
-                }
-            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(6) })
-        }
-        pageButton("‹ Previous",-1); pageButton("Next ›",1)
-        body.addView(nav,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
-
-        val jumpRow=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER }
-        fun jumpButton(caption:String,callback:()->Unit) {
-            jumpRow.addView(label(caption,12f,p.ink,true).apply {
-                gravity=Gravity.CENTER
-                setPadding(dp(10),dp(11),dp(10),dp(11))
-                background=panel(p.surface,p.gold,12)
-                setOnClickListener { callback() }
-            },LinearLayout.LayoutParams(0,-2,1f).apply { marginEnd=dp(6) })
-        }
-        jumpButton("Go to page") { showPageJumpDialog() }
-        jumpButton("Go to Juz") { showJuzJumpDialog() }
-        body.addView(jumpRow,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
         body.addView(label("Madinah Mushaf · 604 pages · 30 Juz",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(4),0,0) })
     }
 
@@ -1073,11 +1087,16 @@ class QuranActivity : AppCompatActivity() {
         for(i in 0 until ayahs.length()) {
             val a=ayahs.optJSONObject(i) ?: continue
             surahName=a.optJSONObject("surah")?.optString("englishName") ?: surahName
-            arabicText.add(a.optString("text") + " ۞")
-            if(translationVisible) translated[a.optInt("number")]?.let { translations.add(it) }
+            val verseNumber=a.optInt("numberInSurah")
+            val arabicDigits=verseNumber.toString().map { ch -> "٠١٢٣٤٥٦٧٨٩"[ch-'0'] }.joinToString("")
+            arabicText.add(a.optString("text") + " ۞$arabicDigits۞")
+            if(translationVisible) translated[a.optInt("number")]?.let {
+                translations.add("${a.optJSONObject("surah")?.optInt("number") ?: 0}:$verseNumber  ·  $it")
+            }
         }
         (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText.joinToString("   ")
         (findTagged(root,"mushaf_page_label") as? TextView)?.text="$surahName · Page $pageNumber of 604"
+        (findTagged(root,"mushaf_nav_page") as? TextView)?.text="Page $pageNumber / 604"
         val old=findTagged(root,"mushaf_translation")
         if(old!=null) (old.parent as? android.view.ViewGroup)?.removeView(old)
         if(translationVisible && translations.isNotEmpty()) {
