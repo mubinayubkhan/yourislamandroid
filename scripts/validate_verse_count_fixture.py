@@ -23,6 +23,11 @@ def main() -> None:
     }
     assert data["validation"]["runtimeReady"] is False
     assert data["validation"]["unresolvedEndpointCount"] == 0
+    reconciliation = data["countReconciliation"]
+    assert 110 - len(reconciliation["firstMedinan"]["removedKufanOnly"]) + len(reconciliation["firstMedinan"]["addedMedinanOnly"]) == 105
+    assert 110 - len(reconciliation["laterMedinan"]["removedKufanOnly"]) + len(reconciliation["laterMedinan"]["addedMedinanOnly"]) == 105
+    assert reconciliation["firstMedinan"]["result"] == 105
+    assert reconciliation["laterMedinan"]["result"] == 105
 
     endpoints = data["endpoints"]
     keys = [(e["kufanAyah"], e["afterArabic"]) for e in endpoints]
@@ -41,6 +46,7 @@ def main() -> None:
 
     print(f"Validated {len(endpoints)} source-backed Al-Kahf disputed endpoints.")
     print("Reported chapter totals: Kufan 110; First Medinan 105; Later Medinan 105.")
+    print("Boundary-delta reconciliation: First Medinan 105; Later Medinan 105.")
     print("Full ordered numbering sequences are not yet available or runtime-ready.")
 
 
