@@ -32,13 +32,16 @@ def normalise_arabic(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).replace("\u0640", "")
     chars = []
     for ch in text:
+        # The Uthmani dagger alif (small alif) is a combining mark but carries
+        # a real alif in the underlying word, so preserve it for matching.
+        if ch == "\u0670":
+            chars.append("\u0627")
+            continue
         category = unicodedata.category(ch)
         if category in {"Mn", "Me", "Cf"}:
             continue
         # Treat the Uthmani wasla/alif variants consistently for matching.
-        if ch in {"\u0671", "\u0670"}:
-            ch = "\u0627"
-        if ch in {"\u0622", "\u0623", "\u0625"}:
+        if ch == "\u0671" or ch in {"\u0622", "\u0623", "\u0625"}:
             ch = "\u0627"
         chars.append(ch)
     return "".join(chars)
