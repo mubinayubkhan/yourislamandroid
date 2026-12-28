@@ -17,11 +17,12 @@
     {
       "kufanAyah": 13,
       "afterArabic": "هُدًى",
-      "firstMedinan": true,
-      "laterMedinan": true,
+      "firstMedinan": false,
+      "laterMedinan": false,
       "kufan": true,
       "sourcePage": 47,
-      "reviewStatus": "source_explicit"
+      "reviewStatus": "source_explicit",
+      "note": "The 2021 al-Kāmil commentary says this terminal is counted by al-Ḥijāzī and al-ʿIrāqī, not by al-Shāmī; its detailed classification does not list either Medinan count. This corrects the earlier provisional true/true flags; verify against the full sigla key before runtime use."
     },
     {
       "kufanAyah": 22,
@@ -130,7 +131,8 @@
     "notes": [
       "The source lists disputed verse terminals, not every terminal in the Surah.",
       "At Kufan reference 18:22, the Later Medinan terminal is after the complete phrase مَا يَعْلَمُهُمْ إِلَّا قَلِيل; First Medinan does not count it, while Kufan does. No independent terminal after إِلَّا is retained.",
-      "Do not generate a complete sequence until all source terminals and canonical word-level mappings have been independently validated."
+      "Do not generate a complete sequence until all source terminals and canonical word-level mappings have been independently validated.",
+      "The earlier provisional classification at Kufan reference 18:13 has been changed: the 2021 al-Kāmil commentary assigns the terminal to al-Ḥijāzī and al-ʿIrāqī, not the Medinan traditions. Reconcile the source sigla before final sequence generation."
     ]
   },
   "sources": [
@@ -158,6 +160,15 @@
       "publication": "Edited by Ghānim Qaddūrī al-Ḥamad, Kuwait, 1994, pp. 179–180 (Al-Kahf)",
       "url": "https://usul.ai/t/bayan-fi-cadd-ayy-quran/221",
       "role": "Classical source for the Al-Kahf verse counts and the Later Medinan-only terminal after مَا يَعْلَمُهُمْ إِلَّا قَلِيل."
+    },
+    {
+      "author": "Muhammad Riyaadh Obaray",
+      "title": "Qur’anic Verse Enumeration: Its Study and Transmission: A Commentary of the didactic poem al-Kāmil",
+      "publisher": "al-Tanzil Institute of Quranic Sciences",
+      "year": 2021,
+      "pages": "61–64 (printed pagination)",
+      "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-al-kamil-commentary/quranic-verse-enumeration-al-kamil-commentary.pdf",
+      "role": "Detailed commentary on the eleven disputed Al-Kahf endpoints; used to challenge-check earlier classifications."
     }
   ]
 }
