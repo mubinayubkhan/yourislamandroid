@@ -9,13 +9,17 @@ mapping have been independently checked.
 
 ## First comparison fixture: Surah Al-Kahf
 
-A peer-reviewed study of 18th-century Quran manuscripts summarises eleven
-disputed verse-ending positions in Al-Kahf. Its comparison of the recognised
-systems gives two particularly useful distinctions:
+A peer-reviewed study of 18th-century Quran manuscripts independently confirms
+the Al-Kahf totals and discusses the Medinan I/II distinctions. Obaray's 2021
+source provides the detailed endpoint table on printed pages 53–54. These are
+the two most clearly corroborated distinctions:
 
-- At the phrase **`mā yaʿlamuhum illā qalīl`** (within the passage commonly
-  referenced as Al-Kahf 18:22 in Kufan numbering), the Later Medinan count marks
-  a verse ending; the First Medinan count does not.
+- At the complete phrase **`mā yaʿlamuhum illā qalīl`** (within the passage
+  commonly referenced as Al-Kahf 18:22 in Kufan numbering), Nurtawab identifies
+  the Later Medinan count as marking an ending while the First Medinan count does
+  not. Obaray's table also lists an earlier endpoint after `mā yaʿlamuhum`, but
+  labels the relevant counted/disregarded groups only as “Madanī”; the Awwal/Akhīr
+  assignment is unresolved and must not be guessed.
 - At **`innī fāʿilun dhālika ghadan`** (within the passage commonly referenced
   as Al-Kahf 18:23 in Kufan numbering), the Later Medinan count does not mark a
   verse ending; the First Medinan count does.
@@ -25,7 +29,7 @@ https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/
 
 Secondary manuscript context: Ervan Nurtawab, “Qur’anic readings and verse divisions in 18th-century Banten Qur’ans A.51, W.277 and RAS Arabic 4”, *Indonesia and the Malay World* (2023).
 
-The app asset `medinan_al_kahf.json` records the Al-Kahf source endpoints, including an explicitly unresolved row. This is still a research fixture, not a complete machine-readable numbering dataset. No reader verse numbering, audio, bookmarks, or progress behavior is changed by this commit.
+The app asset `medinan_al_kahf.json` records the Al-Kahf source endpoints, the reported totals (Kufan 110; First and Later Medinan 105 each), source metadata, and an explicitly unresolved row after `mā yaʿlamuhum`. This remains a research fixture, not a complete machine-readable numbering dataset. The eleven entries are disputed endpoint locations from the source table, not the complete 105-boundary sequence for either Medinan count. No reader verse numbering, audio, bookmarks, or progress behavior is changed by this commit.
 
 ## Implementation safeguards
 
@@ -48,3 +52,26 @@ The app asset `medinan_al_kahf.json` records the Al-Kahf source endpoints, inclu
   studies.
 - Build a read-only comparison view first; only then consider alternate display
   numbering and audio/bookmark compatibility tests.
+
+
+## Research update: Al-Kahf source cross-check (28 December 2026)
+
+The Obaray source is now directly accessible and its Al-Kahf table has been
+checked against the independent study by Ervan Nurtawab (2023).
+
+- Obaray, printed p. 53, reports 105 verses for both Medinan counts and lists
+  the first Al-Kahf endpoint differences.
+- Obaray, printed p. 54, lists the remaining disputed endpoints and explicitly
+  distinguishes Madanī Awwal from Madanī Akhīr at several positions.
+- Nurtawab, *Indonesia and the Malay World* 51(150), pp. 119–142, independently
+  reports 105 for both Medinan systems and 110 for Kufan, and explains that
+  Medinan II marks the end after the complete phrase
+  `mā yaʿlamuhum illā qalīl`, unlike Medinan I.
+- The earlier endpoint after `mā yaʿlamuhum` remains unresolved: Obaray's table
+  uses the generic label “Madanī” in both the counted-by and disregarded-by
+  columns. The fixture deliberately retains null values there.
+
+The fixture metadata now records expected totals and explicitly states that it
+is not runtime-ready. The next task is to resolve the ambiguous endpoint from
+an explicit primary source, then align every confirmed Arabic endpoint with the
+app's canonical Ayah text and build deterministic count-validation tests.
