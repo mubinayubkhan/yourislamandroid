@@ -221,3 +221,41 @@ pp. 130–132, DOI 10.1080/13639811.2023.2213588.
 https://repository.metrouniv.ac.id/id/eprint/8434/1/Nurtawab_Verse%20markers%20in%2018th%20C%20Banten%20Qurans_23812.pdf
 
 No production reader/audio code changed. runtimeReady remains false.
+
+
+## Reconciliation of the Al-Kahf count delta
+
+The apparent Later Medinan 106-count problem was caused by a bad baseline
+assumption in the experimental notes: the Kufan count does **not** include the
+18:22 terminal after *mā yaʿlamuhum illā qalīl*. This is explicitly a
+Later-Medinan-only ending in al-Dānī (p. 89) and the detailed al-Kāmil
+commentary (printed pp. 61–63). The 18:13 collective sigla also needed careful
+reading: al-Ḥijāzī means First Medinan + Later Medinan + Meccan, and al-ʿIrāqī
+means Kufan + Basran. Those collective groups are not synonyms for a single
+count. The sigla key is printed in Obaray 2021, pp. 38–40.
+
+The resulting arithmetic is now consistent:
+
+- First Medinan: start with 110 Kufan endings; omit the six Kufan endings at
+  18:32, 18:84, 18:85, 18:89, 18:92 and 18:103; add its distinct ending at
+  18:86. Result: 105.
+- Later Medinan: start with 110 Kufan endings; omit the six Kufan endings at
+  18:23, 18:35, 18:85, 18:89, 18:92 and 18:103; add its distinct ending at
+  18:22. Result: 105.
+
+The 18:22 Kufan flag has been corrected to false in the fixture. This resolves
+the count-delta discrepancy without inventing a missing terminal. It does not
+yet provide the complete word-offset sequence: each of the 110 reference
+endings and the two Medinan-only additions still needs exact mapping to the
+canonical Arabic text, and the six omissions must be applied against verified
+reference positions.
+
+Primary references:
+- Abū ʿAmr al-Dānī, *Al-Bayān fī ʿadd āy al-Qurʾān*, pp. 89, 102–103, 105,
+  and the Al-Kahf chapter (printed p. 122):
+  https://qurangallery.com/maktabah/book/5542/p/1
+- Muhammad Riyaadh Obaray, *Qur’anic Verse Enumeration: Its Study and
+  Transmission*, sigla key pp. 38–40 and Al-Kahf pp. 61–63:
+  https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-al-kamil-commentary/quranic-verse-enumeration-al-kamil-commentary.pdf
+
+The fixture remains runtimeReady=false pending canonical word-offset mapping.
