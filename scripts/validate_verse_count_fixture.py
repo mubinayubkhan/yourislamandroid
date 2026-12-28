@@ -58,7 +58,7 @@ def normalise_arabic(text: str) -> str:
         chars.append(ch)
     # Collapse orthographic doubles introduced by normalising hamzah seats.
     normalized = re.sub(r"ا{2,}", "ا", "".join(chars))
-    return re.sub(r"([يو])\\1+", r"\\1", normalized)
+    return re.sub(r"([يو])\1+", r"\1", normalized)
 
 
 def tokens(text: str) -> list[str]:
