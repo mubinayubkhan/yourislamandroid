@@ -51,10 +51,14 @@ def normalise_arabic(text: str) -> str:
         # spellings (آ/أ) in some Uthmani/transcription forms.
         if ch == "\u0621":
             ch = "\u0627"
+        if ch == "\u0626":
+            ch = "\u064A"
+        if ch == "\u0624":
+            ch = "\u0648"
         chars.append(ch)
-    # Collapse the Uthmani sequence hamzah + alif after normalising both to
-    # bare alif (e.g. ءاتيناه) to the single alif of آتَيْنَاهُ.
-    return re.sub(r"ا{2,}", "ا", "".join(chars))
+    # Collapse orthographic doubles introduced by normalising hamzah seats.
+    normalized = re.sub(r"ا{2,}", "ا", "".join(chars))
+    return re.sub(r"([يو])\\1+", r"\\1", normalized)
 
 
 def tokens(text: str) -> list[str]:
