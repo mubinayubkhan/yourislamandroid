@@ -9,28 +9,41 @@ mapping have been independently checked.
 
 ## First comparison fixture: Surah Al-Kahf
 
-A peer-reviewed study of 18th-century Quran manuscripts independently confirms
-the Al-Kahf totals and discusses the Medinan I/II distinctions. Obaray's 2021
-source provides the detailed endpoint table on printed pages 53–54. These are
-the two most clearly corroborated distinctions:
+The detailed Al-Kahf table is now cross-checked against Muhammad Riyaadh
+Obaray's 2023 publication, *The Verse-Terminals: A Simplified Study of the
+Nāẓimat al-Zuhr*, printed pp. 47–48. It explicitly distinguishes Madanī
+Awwal from Madanī Akhīr and is based on al-Shāṭibī's *Nāẓimat al-Zuhr*, itself
+based on Abū ʿAmr al-Dānī's *al-Bayān fī ʿAdd Āy al-Qurʾān*:
 
-- At the complete phrase **`mā yaʿlamuhum illā qalīl`** (within the passage
-  commonly referenced as Al-Kahf 18:22 in Kufan numbering), Nurtawab identifies
-  the Later Medinan count as marking an ending while the First Medinan count does
-  not. Obaray's table also lists an earlier endpoint after `mā yaʿlamuhum`, but
-  labels the relevant counted/disregarded groups only as “Madanī”; the Awwal/Akhīr
-  assignment is unresolved and must not be guessed.
-- At **`innī fāʿilun dhālika ghadan`** (within the passage commonly referenced
-  as Al-Kahf 18:23 in Kufan numbering), the Later Medinan count does not mark a
-  verse ending; the First Medinan count does.
+https://assets.al-tanzil.co.za/books/the-verse-terminals-nathimah-al-zuhr/the-verse-terminals-nathimah-al-zuhr.pdf
 
-Primary working reference: Muhammad Riyaadh Obaray, *Qur’anic Verse Enumeration: Its Study and Transmission: A Simplified Study of the Didactic Poem Nāẓhimāt al-Zuhr* (al-Tanzil Institute, 2021), Surah Al-Kahf, printed pp. 53–54. The work explains the verse-ending classifications and identifies its basis in al-Shāṭibī’s *Nāẓhimat al-Zuhr*, itself based on Abū ʿAmr al-Dānī’s *al-Bayān fī ʿAdd Āy al-Qurʾān*:
-https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/quranic-verse-enumeration-nathimat-al-zuhr.pdf
+A crucial correction at Kufan reference 18:22:
 
-Secondary manuscript context: Ervan Nurtawab, “Qur’anic readings and verse divisions in 18th-century Banten Qur’ans A.51, W.277 and RAS Arabic 4”, *Indonesia and the Malay World* (2023).
+- After **إِلَّا** (*illā*): Madanī Akhīr counts a verse-terminal; Madanī Awwal
+  does not.
+- After **قَلِيلًا** (*qalīlan*): both Medinan counts retain a verse-terminal.
+  The source's continuation row says this terminal is disregarded by Makkī,
+  Shāmī, Baṣrī and Kūfī.
+- Therefore the earlier comparison screen, which treated the complete phrase
+  **إِلَّا قَلِيلًا** as a Later-Medinan-only terminal, was inaccurate. The UI
+  has been corrected to show the two successive terminal positions separately.
 
-The app asset `medinan_al_kahf.json` records the Al-Kahf source endpoints, the reported totals (Kufan 110; First and Later Medinan 105 each), source metadata, and an explicitly unresolved row after `mā yaʿlamuhum`. This remains a research fixture, not a complete machine-readable numbering dataset. The eleven entries are disputed endpoint locations from the source table, not the complete 105-boundary sequence for either Medinan count. No reader verse numbering, audio, bookmarks, or progress behavior is changed by this commit.
+At Kufan reference 18:23, the First Medinan and Kufan counts mark an ending
+after **غَدًا**, while the Later Medinan count does not.
 
+The same source table records the remaining disputed Al-Kahf positions in the
+fixture. Its chapter totals are 105 for each Medinan count and 110 for Kufan.
+An independent manuscript study by Ervan Nurtawab, “Qur’anic readings and verse
+divisions in 18th-century Banten Qur’ans A.51, W.277 and RAS Arabic 4,”
+*Indonesia and the Malay World* 51(150) (2023), provides additional context:
+
+https://doi.org/10.1080/13639811.2023.2213588
+
+The fixture is still a research-stage list of disputed terminals, not a
+complete 105-terminal sequence. Its runtimeReady flag remains false. The
+confirmed disputed endpoints are source-labelled and the previous ambiguous
+entry after mā yaʿlamuhum has been replaced by the two explicit boundaries
+after illā and qalīlan.
 ## Implementation safeguards
 
 1. Keep the existing AlQuran Cloud global Ayah IDs as stable internal identities.
@@ -45,33 +58,11 @@ The app asset `medinan_al_kahf.json` records the Al-Kahf source endpoints, the r
 
 ## Next validation steps
 
-- Obtain a complete, independently verifiable First Medinan and Later Medinan
-  verse-ending dataset.
-- Compare its per-Surah totals and exact endpoints against classical references
-  (including al-Dani's *al-Bayan fi 'add ay al-Qur'an*) and published manuscript
-  studies.
-- Build a read-only comparison view first; only then consider alternate display
-  numbering and audio/bookmark compatibility tests.
-
-
-## Research update: Al-Kahf source cross-check (28 December 2026)
-
-The Obaray source is now directly accessible and its Al-Kahf table has been
-checked against the independent study by Ervan Nurtawab (2023).
-
-- Obaray, printed p. 53, reports 105 verses for both Medinan counts and lists
-  the first Al-Kahf endpoint differences.
-- Obaray, printed p. 54, lists the remaining disputed endpoints and explicitly
-  distinguishes Madanī Awwal from Madanī Akhīr at several positions.
-- Nurtawab, *Indonesia and the Malay World* 51(150), pp. 119–142, independently
-  reports 105 for both Medinan systems and 110 for Kufan, and explains that
-  Medinan II marks the end after the complete phrase
-  `mā yaʿlamuhum illā qalīl`, unlike Medinan I.
-- The earlier endpoint after `mā yaʿlamuhum` remains unresolved: Obaray's table
-  uses the generic label “Madanī” in both the counted-by and disregarded-by
-  columns. The fixture deliberately retains null values there.
-
-The fixture metadata now records expected totals and explicitly states that it
-is not runtime-ready. The next task is to resolve the ambiguous endpoint from
-an explicit primary source, then align every confirmed Arabic endpoint with the
-app's canonical Ayah text and build deterministic count-validation tests.
+- Map each disputed Arabic endpoint to the canonical AlQuran Cloud Kufan Ayah
+  and exact word offset, not merely to a repeated Arabic token.
+- Build the complete ordered terminal sequence for both Medinan counts by
+  combining the shared terminals with the sourced differences.
+- Validate the resulting sequence totals (105 each), monotonic word offsets,
+  uniqueness, first/last boundaries, and exact source-text matches.
+- Keep the Kufan reader, audio, bookmarks and reading progress unchanged until
+  the complete data and playback mapping have been independently tested.
