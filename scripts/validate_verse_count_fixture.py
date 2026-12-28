@@ -167,6 +167,11 @@ def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_ur
     for endpoint in data["endpoints"]:
         position = find_phrase(flat, endpoint["matchPhraseArabic"], endpoint["kufanAyah"])
         phrase_positions[endpoint["kufanAyah"]] = position
+        kufan_terminal = kufan_ends[endpoint["kufanAyah"] - 1]
+        if endpoint["kufan"] and position["wordIndex"] != kufan_terminal:
+            raise ValueError(f"Source says Kufan counts 18:{endpoint['kufanAyah']}, but phrase is not at that Kufan Ayah end")
+        if not endpoint["kufan"] and position["wordIndex"] == kufan_terminal:
+            raise ValueError(f"Source says Kufan omits 18:{endpoint['kufanAyah']}, but phrase equals the Kufan Ayah end")
         resolved.append({
             "referenceAyah": endpoint["kufanAyah"],
             "firstMedinan": endpoint["firstMedinan"],
@@ -174,6 +179,19 @@ def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_ur
             "kufan": endpoint["kufan"],
             **position,
         })
+
+    expected_first_removals = sorted(e["kufanAyah"] for e in data["endpoints"] if e["kufan"] and not e["firstMedinan"])
+    expected_later_removals = sorted(e["kufanAyah"] for e in data["endpoints"] if e["kufan"] and not e["laterMedinan"])
+    expected_first_insertions = [e["kufanAyah"] for e in data["endpoints"] if not e["kufan"] and e["firstMedinan"]]
+    expected_later_insertions = [e["kufanAyah"] for e in data["endpoints"] if not e["kufan"] and e["laterMedinan"]]
+    if expected_first_removals != data["countReconciliation"]["firstMedinan"]["removeKufanEndAfterAyah"]:
+        raise ValueError(f"First Medinan removal list does not match the source classifications: {expected_first_removals}")
+    if expected_later_removals != data["countReconciliation"]["laterMedinan"]["removeKufanEndAfterAyah"]:
+        raise ValueError(f"Later Medinan removal list does not match the source classifications: {expected_later_removals}")
+    if expected_first_insertions != [data["countReconciliation"]["firstMedinan"]["insertAfterPhraseAtReferenceAyah"]]:
+        raise ValueError(f"First Medinan insertion list does not match the source classifications: {expected_first_insertions}")
+    if expected_later_insertions != [data["countReconciliation"]["laterMedinan"]["insertAfterPhraseAtReferenceAyah"]]:
+        raise ValueError(f"Later Medinan insertion list does not match the source classifications: {expected_later_insertions}")
 
     for control in data["negativeControls"]:
         position = find_phrase(flat, control["matchPhraseArabic"], control["referenceAyah"])
