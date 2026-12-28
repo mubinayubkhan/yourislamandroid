@@ -979,7 +979,7 @@ class QuranActivity : AppCompatActivity() {
         })
         val arabicScroll=ScrollView(this).apply {
             isFillViewport=true; clipToPadding=false
-            addView(page,ScrollView.LayoutParams(-1,-2))
+            addView(page)
         }
         split.addView(arabicScroll,LinearLayout.LayoutParams(-1,0,if(translationVisible) 1.15f else 1f))
 
