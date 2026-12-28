@@ -1,54 +1,244 @@
 #!/usr/bin/env python3
-"""Validate source-backed invariants in the experimental Al-Kahf fixture.
+"""Validate and materialise the experimental Al-Kahf Medinan boundary deltas.
 
-This intentionally does not claim the disputed-terminal fixture is a complete
-105-Ayah numbering sequence. It protects the sourced classifications while the
-full ordered terminal maps are being assembled.
+This tool never changes production app assets. It starts from the canonical
+AlQuran Cloud quran-uthmani Surah 18, applies only source-documented boundary
+changes, verifies exact phrase locations and negative controls, then writes a
+review artifact under build/ when --output is supplied.
 """
-import json
-from pathlib import Path
+from __future__ import annotations
 
-FIXTURE = Path("app/src/main/assets/quran/verse-counts/medinan_al_kahf.json")
+import argparse
+import hashlib
+import json
+import re
+import sys
+import unicodedata
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "app/src/main/assets/quran/verse-counts/medinan_al_kahf.json"
+API_URL = "https://api.alquran.cloud/v1/surah/18/quran-uthmani"
+EXPECTED = {"kufan": 110, "firstMedinan": 105, "laterMedinan": 105}
+
+
+def normalise_arabic(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).replace("\u0640", "")
+    chars = []
+    for ch in text:
+        category = unicodedata.category(ch)
+        if category in {"Mn", "Me", "Cf"}:
+            continue
+        # Treat the Uthmani wasla/alif variants consistently for matching.
+        if ch in {"\u0671", "\u0670"}:
+            ch = "\u0627"
+        if ch in {"\u0622", "\u0623", "\u0625"}:
+            ch = "\u0627"
+        chars.append(ch)
+    return "".join(chars)
+
+
+def tokens(text: str) -> list[str]:
+    cleaned = normalise_arabic(text)
+    return re.findall(r"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FC]+", cleaned)
+
+
+def fetch_surah() -> dict[str, Any]:
+    request = urllib.request.Request(API_URL, headers={"User-Agent": "YourIslam-VerseCount-Validator/1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if payload.get("code") != 200 or not isinstance(payload.get("data"), dict):
+        raise ValueError(f"Unexpected AlQuran Cloud response: {payload.get('status')}")
+    return payload["data"]
+
+
+def flatten_ayahs(ayahs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[int]]:
+    flat: list[dict[str, Any]] = []
+    end_offsets: list[int] = []
+    for expected_number, ayah in enumerate(ayahs, start=1):
+        if ayah.get("numberInSurah") != expected_number:
+            raise ValueError(f"Non-sequential source Ayah: expected {expected_number}, got {ayah.get('numberInSurah')}")
+        words = tokens(ayah.get("text", ""))
+        if not words:
+            raise ValueError(f"Empty tokenised source Ayah {expected_number}")
+        for word_index, word in enumerate(words, start=1):
+            flat.append({
+                "wordIndex": len(flat) + 1,
+                "word": word,
+                "sourceAyah": expected_number,
+                "sourceGlobalAyah": ayah.get("number"),
+                "wordIndexInSourceAyah": word_index,
+            })
+        end_offsets.append(len(flat))
+    return flat, end_offsets
+
+
+def find_phrase(flat: list[dict[str, Any]], phrase: str, reference_ayah: int) -> dict[str, Any]:
+    needle = tokens(phrase)
+    if not needle:
+        raise ValueError(f"Phrase has no Arabic tokens: {phrase!r}")
+    words = [item["word"] for item in flat]
+    matches = []
+    for start in range(0, len(words) - len(needle) + 1):
+        if words[start:start + len(needle)] == needle:
+            matches.append((start, start + len(needle) - 1))
+    if len(matches) != 1:
+        raise ValueError(f"Expected one match for {phrase!r}, found {len(matches)}")
+    start, end = matches[0]
+    result = dict(flat[end])
+    result["phraseStartWordIndex"] = flat[start]["wordIndex"]
+    result["matchedPhrase"] = phrase
+    result["referenceAyahHint"] = reference_ayah
+    return result
+
+
+def boundary_record(flat: list[dict[str, Any]], offset: int, kind: str) -> dict[str, Any]:
+    if offset < 1 or offset > len(flat):
+        raise ValueError(f"Boundary offset out of range: {offset}")
+    source = flat[offset - 1]
+    return {
+        "displayAyah": None,
+        "wordIndex": offset,
+        "lastWord": source["word"],
+        "sourceAyah": source["sourceAyah"],
+        "sourceGlobalAyah": source["sourceGlobalAyah"],
+        "wordIndexInSourceAyah": source["wordIndexInSourceAyah"],
+        "boundaryKind": kind,
+    }
+
+
+def build_sequence(flat: list[dict[str, Any]], kufan_ends: list[int], remove_ayahs: list[int],
+                   insertion: dict[str, Any]) -> list[dict[str, Any]]:
+    remove_offsets = {kufan_ends[n - 1] for n in remove_ayahs}
+    if len(remove_offsets) != len(remove_ayahs):
+        raise ValueError("Duplicate removal offsets")
+    insert_offset = insertion["wordIndex"]
+    if insert_offset in kufan_ends:
+        raise ValueError(f"Medinan-only insertion unexpectedly equals a Kufan terminal: {insert_offset}")
+    offsets = [offset for offset in kufan_ends if offset not in remove_offsets]
+    offsets.append(insert_offset)
+    offsets.sort()
+    if len(offsets) != len(set(offsets)):
+        raise ValueError("Duplicate boundary offsets after applying deltas")
+    sequence = []
+    for display_number, offset in enumerate(offsets, start=1):
+        record = boundary_record(flat, offset, "medinan_inserted" if offset == insert_offset else "retained_kufan_terminal")
+        record["displayAyah"] = display_number
+        sequence.append(record)
+    return sequence
+
+
+def validate_and_generate(data: dict[str, Any], surah: dict[str, Any]) -> dict[str, Any]:
+    if surah.get("number") != 18 or len(surah.get("ayahs", [])) != EXPECTED["kufan"]:
+        raise ValueError("Canonical API source is not Surah 18 with exactly 110 Kufan Ayahs")
+    ayahs = surah["ayahs"]
+    flat, kufan_ends = flatten_ayahs(ayahs)
+    if len(kufan_ends) != 110:
+        raise ValueError(f"Expected 110 Kufan Ayah ends, got {len(kufan_ends)}")
+
+    resolved = []
+    phrase_positions = {}
+    for endpoint in data["endpoints"]:
+        position = find_phrase(flat, endpoint["matchPhraseArabic"], endpoint["kufanAyah"])
+        phrase_positions[endpoint["kufanAyah"]] = position
+        resolved.append({
+            "referenceAyah": endpoint["kufanAyah"],
+            "firstMedinan": endpoint["firstMedinan"],
+            "laterMedinan": endpoint["laterMedinan"],
+            "kufan": endpoint["kufan"],
+            **position,
+        })
+
+    for control in data["negativeControls"]:
+        position = find_phrase(flat, control["matchPhraseArabic"], control["referenceAyah"])
+        if position["wordIndex"] in kufan_ends:
+            raise ValueError(f"Negative control was unexpectedly a Kufan terminal: {control['matchPhraseArabic']}")
+        if position["wordIndex"] in {p["wordIndex"] for p in resolved}:
+            raise ValueError(f"Negative control overlaps a disputed endpoint: {control['matchPhraseArabic']}")
+
+    first_delta = data["countReconciliation"]["firstMedinan"]
+    later_delta = data["countReconciliation"]["laterMedinan"]
+    first_insert = phrase_positions[first_delta["insertAfterPhraseAtReferenceAyah"]]
+    later_insert = phrase_positions[later_delta["insertAfterPhraseAtReferenceAyah"]]
+    first = build_sequence(flat, kufan_ends, first_delta["removeKufanEndAfterAyah"], first_insert)
+    later = build_sequence(flat, kufan_ends, later_delta["removeKufanEndAfterAyah"], later_insert)
+    if len(first) != EXPECTED["firstMedinan"] or len(later) != EXPECTED["laterMedinan"]:
+        raise ValueError(f"Count mismatch: First={len(first)}, Later={len(later)}")
+    if first[-1]["wordIndex"] != len(flat) or later[-1]["wordIndex"] != len(flat):
+        raise ValueError("Final boundary must terminate the complete Surah text")
+
+    text_digest = hashlib.sha256(" ".join(item["word"] for item in flat).encode("utf-8")).hexdigest()
+    return {
+        "schemaVersion": 1,
+        "status": "generated_validation_artifact_not_runtime_data",
+        "surahNumber": 18,
+        "surahName": "Al-Kahf",
+        "source": {"api": API_URL, "edition": "quran-uthmani", "textSha256": text_digest},
+        "sourceCounts": {"kufan": len(kufan_ends), "totalWords": len(flat)},
+        "disputedEndpoints": resolved,
+        "negativeControlsValidated": len(data["negativeControls"]),
+        "sequences": {"firstMedinan": first, "laterMedinan": later},
+        "counts": {"firstMedinan": len(first), "laterMedinan": len(later)},
+        "runtimeReady": False,
+    }
+
+
+def validate_fixture(data: dict[str, Any]) -> None:
+    if data.get("schemaVersion") != 2 or data.get("surahNumber") != 18:
+        raise ValueError("Unexpected fixture schema or Surah")
+    if len(data.get("endpoints", [])) != 11:
+        raise ValueError("Expected exactly eleven source-documented disputed positions")
+    for endpoint in data["endpoints"]:
+        if endpoint["reviewStatus"] != "source_explicit":
+            raise ValueError(f"Unreviewed endpoint: {endpoint}")
+    by_ref = {item["kufanAyah"]: item for item in data["endpoints"]}
+    expected = {
+        13: (True, True, True), 22: (False, True, False), 23: (True, False, True),
+        32: (False, True, True), 35: (True, False, True), 84: (False, True, True),
+        85: (False, False, True), 86: (True, False, False), 89: (False, False, True),
+        92: (False, False, True), 103: (False, False, True),
+    }
+    for reference, flags in expected.items():
+        item = by_ref[reference]
+        actual = (item["firstMedinan"], item["laterMedinan"], item["kufan"])
+        if actual != flags:
+            raise ValueError(f"Classification mismatch at Kufan reference 18:{reference}: {actual} != {flags}")
+    for scheme in ("firstMedinan", "laterMedinan"):
+        delta = data["countReconciliation"][scheme]
+        if 110 - len(delta["removeKufanEndAfterAyah"]) + 1 != 105:
+            raise ValueError(f"Incorrect {scheme} arithmetic delta")
+    if len(data.get("negativeControls", [])) != 5:
+        raise ValueError("Expected five source-documented negative controls")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fetch-api", action="store_true", help="Fetch canonical Uthmani Surah 18 and resolve word offsets")
+    parser.add_argument("--output", type=Path, help="Write generated sequence artifact (never app runtime data)")
+    args = parser.parse_args()
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    assert data["surahNumber"] == 18
-    assert data["referenceNumbering"] == "Kufan"
-    assert data["counts"] == {
-        "kufan": 110,
-        "firstMedinan": 105,
-        "laterMedinan": 105,
-        "status": "source_reported_totals",
-    }
-    assert data["validation"]["runtimeReady"] is False
-    assert data["validation"]["unresolvedEndpointCount"] == 0
-    reconciliation = data["countReconciliation"]
-    assert 110 - len(reconciliation["firstMedinan"]["removedKufanOnly"]) + len(reconciliation["firstMedinan"]["addedMedinanOnly"]) == 105
-    assert 110 - len(reconciliation["laterMedinan"]["removedKufanOnly"]) + len(reconciliation["laterMedinan"]["addedMedinanOnly"]) == 105
-    assert reconciliation["firstMedinan"]["result"] == 105
-    assert reconciliation["laterMedinan"]["result"] == 105
-
-    endpoints = data["endpoints"]
-    keys = [(e["kufanAyah"], e["afterArabic"]) for e in endpoints]
-    assert len(keys) == len(set(keys)), "Duplicate source endpoint key"
-    assert all(e["reviewStatus"] == "source_explicit" for e in endpoints)
-
-    by_key = {(e["kufanAyah"], e["afterArabic"]): e for e in endpoints}
-    after_qalila = by_key[(22, "قَلِيلًا")]
-    assert (after_qalila["firstMedinan"], after_qalila["laterMedinan"], after_qalila["kufan"]) == (False, True, False)
-
-    after_huda = by_key[(13, "هُدًى")]
-    assert (after_huda["firstMedinan"], after_huda["laterMedinan"], after_huda["kufan"]) == (True, True, True)
-
-    after_ghadan = by_key[(23, "غَدًا")]
-    assert (after_ghadan["firstMedinan"], after_ghadan["laterMedinan"], after_ghadan["kufan"]) == (True, False, True)
-
-    print(f"Validated {len(endpoints)} source-backed Al-Kahf disputed endpoints.")
-    print("Reported chapter totals: Kufan 110; First Medinan 105; Later Medinan 105.")
-    print("Boundary-delta reconciliation: First Medinan 105; Later Medinan 105.")
-    print("Full ordered numbering sequences are not yet available or runtime-ready.")
+    validate_fixture(data)
+    print("Fixture classifications and count deltas: PASS")
+    if args.fetch_api:
+        generated = validate_and_generate(data, fetch_surah())
+        print(f"Canonical text mapping: PASS ({generated['sourceCounts']['totalWords']} words)")
+        print(f"First Medinan: {generated['counts']['firstMedinan']} boundaries")
+        print(f"Later Medinan: {generated['counts']['laterMedinan']} boundaries")
+        print(f"Negative controls: {generated['negativeControlsValidated']} PASS")
+        if args.output:
+            output = args.output if args.output.is_absolute() else ROOT / args.output
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(json.dumps(generated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"Generated validation artifact: {output}")
+    else:
+        print("Live word-offset validation skipped; pass --fetch-api to run it.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise
