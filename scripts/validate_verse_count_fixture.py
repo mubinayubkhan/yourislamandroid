@@ -33,6 +33,9 @@ def main() -> None:
     after_qalila = by_key[(22, "قَلِيلًا")]
     assert (after_qalila["firstMedinan"], after_qalila["laterMedinan"], after_qalila["kufan"]) == (False, True, True)
 
+    after_huda = by_key[(13, "هُدًى")]
+    assert (after_huda["firstMedinan"], after_huda["laterMedinan"], after_huda["kufan"]) == (False, False, True)
+
     after_ghadan = by_key[(23, "غَدًا")]
     assert (after_ghadan["firstMedinan"], after_ghadan["laterMedinan"], after_ghadan["kufan"]) == (True, False, True)
 
