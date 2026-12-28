@@ -20,13 +20,12 @@ systems gives two particularly useful distinctions:
   as Al-Kahf 18:23 in Kufan numbering), the Later Medinan count does not mark a
   verse ending; the First Medinan count does.
 
-Source: Ervan Nurtawab, “Qur’anic readings and verse divisions in 18th-century
-Banten Qur’ans A.51, W.277 and RAS Arabic 4”, *Indonesia and the Malay World*
-(2023), discussion of Surah Al-Kahf:
-https://repository.metrouniv.ac.id/id/eprint/8434/1/Nurtawab_Verse%20markers%20in%2018th%20C%20Banten%20Qurans_23812.pdf
+Primary working reference: Muhammad Riyaadh Obaray, *Qur’anic Verse Enumeration: Its Study and Transmission: A Simplified Study of the Didactic Poem Nāẓhimāt al-Zuhr* (al-Tanzil Institute, 2021), Surah Al-Kahf, printed pp. 53–54. The work explains the verse-ending classifications and identifies its basis in al-Shāṭibī’s *Nāẓhimat al-Zuhr*, itself based on Abū ʿAmr al-Dānī’s *al-Bayān fī ʿAdd Āy al-Qurʾān*:
+https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/quranic-verse-enumeration-nathimat-al-zuhr.pdf
 
-This is a research fixture, not yet a complete machine-readable numbering
-dataset. No app verse numbering is changed by this commit.
+Secondary manuscript context: Ervan Nurtawab, “Qur’anic readings and verse divisions in 18th-century Banten Qur’ans A.51, W.277 and RAS Arabic 4”, *Indonesia and the Malay World* (2023).
+
+The app asset `medinan_al_kahf.json` records the Al-Kahf source endpoints, including an explicitly unresolved row. This is still a research fixture, not a complete machine-readable numbering dataset. No reader verse numbering, audio, bookmarks, or progress behavior is changed by this commit.
 
 ## Implementation safeguards
 
