@@ -234,19 +234,20 @@ class QuranActivity : AppCompatActivity() {
             status("Kufan",kufan)
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
         }
-        example("Example 1 · Within Kufan reference 18:22","إِلَّا قَلِيلًا",false,true,false)
-        example("Example 2 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
+        example("Example 1 · Kufan reference 18:22 · First terminal","إِلَّا",false,true,false)
+        example("Example 2 · Kufan reference 18:22 · Second terminal","قَلِيلًا",true,true,true)
+        example("Example 3 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
         body.addView(label("What this tells us",17f,p.ink,true,Typeface.SERIF).apply {
             setPadding(0,dp(10),0,dp(6))
         })
-        body.addView(label("At the end of “illā qalīlan”, only the Later Medinan count marks an ending. At “ghadan”, the First Medinan and Kufan counts mark an ending, while the Later Medinan count does not. These are two verified examples, not the complete set of differences in Al-Kahf.",13f,p.muted).apply {
+        body.addView(label("Within Kufan reference 18:22, the Later Medinan count marks an ending after “illā”; both Medinan counts then mark an ending after “qalīlan”. At “ghadan”, the First Medinan and Kufan counts mark an ending, while the Later Medinan count does not. These are sourced examples, not the complete set of differences in Al-Kahf.",13f,p.muted).apply {
             setLineSpacing(dp(4).toFloat(),1f)
         })
         body.addView(label("Important: this is a small, sourced illustration—not a complete numbering system. The reader, audio, bookmarks and reading progress continue to use the existing Kufan/API Ayah IDs.",12f,p.gold,true).apply {
             setLineSpacing(dp(4).toFloat(),1f)
             setPadding(0,dp(14),0,dp(8))
         })
-        body.addView(label("Source: Muhammad Riyaadh Obaray, Qur’anic Verse Enumeration: Its Study and Transmission (al-Tanzil Institute, 2021), Surah Al-Kahf, pp. 53–54; based on Nāẓhimat al-Zuhr and al-Dānī’s al-Bayān.",10f,p.muted).apply {
+        body.addView(label("Source: Muhammad Riyaadh Obaray, The Verse-Terminals: A Simplified Study of the Nāẓimat al-Zuhr (al-Tanzil Institute, 2023), Surah Al-Kahf, pp. 47–48; based on al-Shāṭibī’s Nāẓimat al-Zuhr and al-Dānī’s al-Bayān.",10f,p.muted).apply {
             setPadding(0,dp(6),0,0)
         })
     }
