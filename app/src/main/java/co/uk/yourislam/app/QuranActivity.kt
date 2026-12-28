@@ -235,7 +235,7 @@ class QuranActivity : AppCompatActivity() {
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
         }
         example("Example 1 · Kufan reference 18:22","مَا يَعْلَمُهُمْ إِلَّا قَلِيل",false,true,true)
-        example("Example 3 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
+        example("Example 2 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
         body.addView(label("What this tells us",17f,p.ink,true,Typeface.SERIF).apply {
             setPadding(0,dp(10),0,dp(6))
         })
