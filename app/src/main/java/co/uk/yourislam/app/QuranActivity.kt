@@ -137,6 +137,7 @@ class QuranActivity : AppCompatActivity() {
         body.addView(hero,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
         body.addView(label("♡   My Quran · Bookmarks and recent reading",13f,p.ink,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.surface,p.gold,14); setOnClickListener { showMyQuran() } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
         body.addView(label("♫   Reciter: $selectedReciterName  ·  Change",12f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(11),dp(12),dp(11)); background=panel(p.deep,p.gold,14); setOnClickListener { showReciterPicker() } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
+        body.addView(label("۞   Experimental verse-count comparison  ·  Al-Kahf",13f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(13),dp(12),dp(13)); background=panel(p.surface,p.gold,14); setOnClickListener { showAyahCountComparison() } },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) })
 
         val continueCard=LinearLayout(this).apply {
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
@@ -189,6 +190,65 @@ class QuranActivity : AppCompatActivity() {
 
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
+    }
+
+    private fun showAyahCountComparison() {
+        activeScreen="comparison"
+        requestToken++
+        root.removeAllViews()
+        readerHeader("Verse-count comparison","Experimental · Read-only · Surah Al-Kahf")
+        val scroll=ScrollView(this)
+        body=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(16),dp(16),dp(16),dp(24))
+        }
+        scroll.addView(body)
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val p=palette()
+        body.addView(label("A different way of marking verse endings",20f,p.ink,true,Typeface.SERIF).apply {
+            setPadding(0,0,0,dp(8))
+        })
+        body.addView(label("The Quranic wording is unchanged. These traditions differ in whether a particular phrase is treated as the end of an Ayah.",13f,p.muted).apply {
+            setLineSpacing(dp(4).toFloat(),1f)
+            setPadding(0,0,0,dp(16))
+        })
+        fun example(reference:String,phrase:String,first:Boolean,later:Boolean,kufan:Boolean) {
+            val card=LinearLayout(this).apply {
+                orientation=LinearLayout.VERTICAL
+                setPadding(dp(14),dp(14),dp(14),dp(14))
+                background=panel(p.surface,p.line,15)
+            }
+            card.addView(label(reference,12f,p.gold,true))
+            card.addView(label(phrase,23f,p.ink,false,Typeface.SERIF).apply {
+                gravity=Gravity.END
+                textDirection=View.TEXT_DIRECTION_RTL
+                setPadding(0,dp(10),0,dp(12))
+            })
+            fun status(name:String,counted:Boolean) {
+                card.addView(label("$name  ·  "+if(counted) "Verse ending" else "Not a verse ending",12f,if(counted) p.gold else p.muted,true).apply {
+                    setPadding(0,dp(4),0,dp(4))
+                })
+            }
+            status("First Medinan",first)
+            status("Later Medinan",later)
+            status("Kufan",kufan)
+            body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
+        }
+        example("Example 1 · Kufan reference 18:22","مَا يَعْلَمُهُمْ إِلَّا قَلِيلٌ",false,true,false)
+        example("Example 2 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
+        body.addView(label("What this tells us",17f,p.ink,true,Typeface.SERIF).apply {
+            setPadding(0,dp(10),0,dp(6))
+        })
+        body.addView(label("The Later Medinan count differs from the First Medinan count at both of these positions. The Kufan count follows the First Medinan classification in these two examples.",13f,p.muted).apply {
+            setLineSpacing(dp(4).toFloat(),1f)
+        })
+        body.addView(label("Important: this is a small, sourced illustration—not a complete numbering system. The reader, audio, bookmarks and reading progress continue to use the existing Kufan/API Ayah IDs.",12f,p.gold,true).apply {
+            setLineSpacing(dp(4).toFloat(),1f)
+            setPadding(0,dp(14),0,dp(8))
+        })
+        body.addView(label("Source: al-Dānī, al-Bayān fī ʿAdd Āy al-Qurʾān; Nurtawab (2023), study of verse divisions in 18th-century Banten Qurans.",10f,p.muted).apply {
+            setPadding(0,dp(6),0,0)
+        })
     }
 
     private fun refreshContinueCard() {
