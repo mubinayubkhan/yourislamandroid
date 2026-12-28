@@ -332,6 +332,7 @@ class QuranActivity : AppCompatActivity() {
         }
         scroll.addView(body)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         val p=palette()
         body.addView(label("Experimental Arabic reader",19f,p.ink,true,Typeface.SERIF))
         body.addView(label("The Arabic text is reconstructed from the canonical Uthmani source using the validated word-end offsets. This view does not change your normal reader, bookmarks or reading progress.",12f,p.muted).apply {
@@ -747,7 +748,7 @@ class QuranActivity : AppCompatActivity() {
             setOnClickListener {
                 val player=audioPlayer
                 if(player==null) {
-                    playSurah(selectedSurah)
+                    if(readerMode=="medinan-experimental") playMedinanSurah() else playSurah(selectedSurah)
                 } else {
                     try {
                         if(player.isPlaying) player.pause()
@@ -773,7 +774,7 @@ class QuranActivity : AppCompatActivity() {
     private var highlightedPlayingAyah=0
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
-        if(currentAudioIsSurah) playSurah(surah) else {
+        if(currentAudioIsSurah) { if(readerMode=="medinan-experimental") playMedinanSurah() else playSurah(surah) } else {
             val global=currentAudioAyah ?: return
             val ayahNo=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==global }?.optInt("numberInSurah") ?: 1
             playAyah(global,surah,ayahNo)
