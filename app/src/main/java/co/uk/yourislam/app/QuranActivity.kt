@@ -974,8 +974,11 @@ class QuranActivity : AppCompatActivity() {
             setPadding(dp(15),dp(18),dp(15),dp(18))
             background=GradientDrawable().apply { setColor(paper); cornerRadius=dp(8).toFloat(); setStroke(dp(2),p.gold) }
         }
-        page.addView(label("الْقُرْآنُ الْكَرِيم",18f,p.deep,true,Typeface.SERIF).apply {
-            gravity=Gravity.CENTER; setTextColor(if(themeKey=="midnight")p.gold else p.deep)
+        page.addView(label("The Holy Quran",18f,p.deep,true,Typeface.SERIF).apply {
+            tag="mushaf_surah_heading"
+            gravity=Gravity.CENTER
+            setTextColor(if(themeKey=="midnight")p.gold else p.deep)
+            setPadding(0,0,0,dp(2))
         })
         page.addView(label("Loading page $currentPage…",24f,ink,false,Typeface.SERIF).apply {
             tag="mushaf_arabic"; gravity=Gravity.CENTER; textAlignment=TextView.TEXT_ALIGNMENT_CENTER
@@ -1159,10 +1162,13 @@ class QuranActivity : AppCompatActivity() {
         val arabicText=SpannableStringBuilder()
         val markerBitmap=android.graphics.BitmapFactory.decodeResource(resources,R.drawable.ayah_pointer)
         val translations=mutableListOf<Pair<String,String>>()
-        var surahName="The Holy Quran"
+        var firstSurahName:String?=null
+        var lastSurahName:String?=null
         for(i in 0 until ayahs.length()) {
             val a=ayahs.optJSONObject(i) ?: continue
-            surahName=a.optJSONObject("surah")?.optString("englishName") ?: surahName
+            val currentSurahName=a.optJSONObject("surah")?.optString("englishName")?.takeIf { it.isNotBlank() }
+            if(firstSurahName==null && currentSurahName!=null) firstSurahName=currentSurahName
+            if(currentSurahName!=null) lastSurahName=currentSurahName
             val verseNumber=a.optInt("numberInSurah")
             if(arabicText.isNotEmpty()) arabicText.append("   ")
             arabicText.append(a.optString("text"))
@@ -1182,7 +1188,13 @@ class QuranActivity : AppCompatActivity() {
             }
         }
         (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText
-        (findTagged(root,"mushaf_page_label") as? TextView)?.text="$surahName · Page $pageNumber of 604"
+        val heading=when {
+            firstSurahName==null -> "The Holy Quran"
+            lastSurahName!=null && lastSurahName!=firstSurahName -> "$firstSurahName → $lastSurahName"
+            else -> firstSurahName
+        }
+        (findTagged(root,"mushaf_surah_heading") as? TextView)?.text=heading
+        (findTagged(root,"mushaf_page_label") as? TextView)?.text="$heading · Page $pageNumber of 604"
         (findTagged(root,"mushaf_nav_page") as? TextView)?.text="Page $pageNumber / 604"
         val translationContent=findTagged(root,"mushaf_translation") as? LinearLayout
         if(translationContent!=null) {
