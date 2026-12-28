@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "surahNumber": 18,
+  "surahName": "Al-Kahf",
+  "referenceNumbering": "Kufan",
+  "description": "Research fixture of disputed verse-ending positions from Obaray 2021, pp. 53–54. Not a complete numbering dataset.",
+  "source": {
+    "author": "Muhammad Riyaadh Obaray",
+    "title": "Qur’anic Verse Enumeration: Its Study and Transmission",
+    "publisher": "al-Tanzil Institute of Quranic Sciences",
+    "year": 2021,
+    "pages": "53-54",
+    "url": "https://assets.al-tanzil.co.za/books/quranic-verse-enumeration-nathimat-al-zuhr/quranic-verse-enumeration-nathimat-al-zuhr.pdf",
+    "basis": "Nāẓhimat al-Zuhr; al-Dānī, al-Bayān fī ʿAdd Āy al-Qurʾān"
+  },
+  "endpoints": [
+    {
+      "kufanAyah": 13,
+      "afterArabic": "هُدًى",
+      "firstMedinan": true,
+      "laterMedinan": true,
+      "kufan": true,
+      "sourcePage": 53,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 22,
+      "afterArabic": "مَا يَعْلَمُهُمْ",
+      "firstMedinan": null,
+      "laterMedinan": null,
+      "kufan": false,
+      "sourcePage": 53,
+      "reviewStatus": "needs_resolution",
+      "note": "The source table gives 'Madanī' in both the counted-by and disregarded-by columns without specifying Awwal/Akhīr. Do not infer the assignment."
+    },
+    {
+      "kufanAyah": 22,
+      "afterArabic": "إِلَّا قَلِيلًا",
+      "firstMedinan": false,
+      "laterMedinan": true,
+      "kufan": false,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 23,
+      "afterArabic": "غَدًا",
+      "firstMedinan": true,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 32,
+      "afterArabic": "زَرْعًا",
+      "firstMedinan": false,
+      "laterMedinan": true,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 84,
+      "afterArabic": "سَبَبًا",
+      "firstMedinan": false,
+      "laterMedinan": true,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 85,
+      "afterArabic": "سَبَبًا",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 86,
+      "afterArabic": "قَوْمًا",
+      "firstMedinan": true,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 35,
+      "afterArabic": "أَبَدًا",
+      "firstMedinan": true,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 89,
+      "afterArabic": "سَبَبًا",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 92,
+      "afterArabic": "سَبَبًا",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    },
+    {
+      "kufanAyah": 103,
+      "afterArabic": "أَعْمَالًا",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourcePage": 54,
+      "reviewStatus": "source_explicit"
+    }
+  ]
+}
