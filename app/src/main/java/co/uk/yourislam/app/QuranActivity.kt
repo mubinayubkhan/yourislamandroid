@@ -912,7 +912,6 @@ class QuranActivity : AppCompatActivity() {
         mushafPrefs.edit().putString("last_mode","mushaf").putInt("last_page",currentPage).apply()
         readerBase("Mushaf reader","Madinah Mushaf · 604 pages")
         val p=palette()
-        val readingContent=body
         val pinnedControls=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(12),dp(7),dp(12),dp(7))
@@ -952,24 +951,55 @@ class QuranActivity : AppCompatActivity() {
             loadMushafPage(currentPage)
         }
         pinnedControls.addView(jumpRow,LinearLayout.LayoutParams(-1,-2))
-        body=readingContent
+
+        // Keep the two reading panes fixed in place, with independent internal scrolling.
+        root.removeView(readerScroll)
         root.addView(pinnedControls,1,LinearLayout.LayoutParams(-1,-2))
+        val split=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(12),dp(8),dp(12),dp(10))
+        }
         val paper=if(themeKey=="midnight") Color.rgb(35,43,37) else Color.rgb(255,252,242)
         val ink=if(themeKey=="midnight") Color.rgb(246,239,216) else Color.rgb(47,54,43)
         val page=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL
             setPadding(dp(15),dp(18),dp(15),dp(18))
             background=GradientDrawable().apply { setColor(paper); cornerRadius=dp(8).toFloat(); setStroke(dp(2),p.gold) }
-            minimumHeight=dp(430)
         }
-        page.addView(label("الْقُرْآنُ الْكَرِيم",18f,p.deep,true,Typeface.SERIF).apply { gravity=Gravity.CENTER; setTextColor(if(themeKey=="midnight")p.gold else p.deep) })
+        page.addView(label("الْقُرْآنُ الْكَرِيم",18f,p.deep,true,Typeface.SERIF).apply {
+            gravity=Gravity.CENTER; setTextColor(if(themeKey=="midnight")p.gold else p.deep)
+        })
         page.addView(label("Loading page $currentPage…",24f,ink,false,Typeface.SERIF).apply {
             tag="mushaf_arabic"; gravity=Gravity.CENTER; textAlignment=TextView.TEXT_ALIGNMENT_CENTER
-            textDirection=android.view.View.TEXT_DIRECTION_RTL; setLineSpacing(dp(10).toFloat(),1.08f); setPadding(0,dp(15),0,dp(15))
-        },LinearLayout.LayoutParams(-1,0,1f))
-        body.addView(page,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
-        body.addView(label("Page $currentPage of 604",12f,p.gold,true).apply { tag="mushaf_page_label"; gravity=Gravity.CENTER; setPadding(0,dp(5),0,dp(10)) })
-        body.addView(label("Madinah Mushaf · 604 pages · 30 Juz",10f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(4),0,0) })
+            textDirection=android.view.View.TEXT_DIRECTION_RTL
+            setLineSpacing(dp(10).toFloat(),1.08f); setPadding(0,dp(15),0,dp(15))
+        },LinearLayout.LayoutParams(-1,-2))
+        page.addView(label("Page $currentPage of 604",12f,p.gold,true).apply {
+            tag="mushaf_page_label"; gravity=Gravity.CENTER; setPadding(0,dp(10),0,dp(2))
+        })
+        val arabicScroll=ScrollView(this).apply {
+            isFillViewport=true; clipToPadding=false
+            addView(page,ScrollView.LayoutParams(-1,-2))
+        }
+        split.addView(arabicScroll,LinearLayout.LayoutParams(-1,0,if(translationVisible) 1.15f else 1f))
+
+        val translationScroll=ScrollView(this).apply { isFillViewport=true; clipToPadding=false }
+        val translationContent=LinearLayout(this).apply {
+            tag="mushaf_translation"; orientation=LinearLayout.VERTICAL
+            setPadding(dp(5),dp(10),dp(5),dp(12))
+        }
+        translationContent.addView(label("ENGLISH TRANSLATION",10f,p.gold,true).apply {
+            gravity=Gravity.CENTER; setPadding(0,0,0,dp(8))
+        })
+        translationScroll.addView(translationContent)
+        if(translationVisible) {
+            split.addView(label("Translation",11f,p.gold,true).apply {
+                gravity=Gravity.CENTER_VERTICAL; setPadding(dp(5),dp(5),dp(5),dp(3))
+            })
+            split.addView(translationScroll,LinearLayout.LayoutParams(-1,0,0.85f))
+        }
+        root.addView(split,LinearLayout.LayoutParams(-1,0,1f))
+        body=translationContent
     }
 
     private fun showPageJumpDialog() {
@@ -1082,30 +1112,35 @@ class QuranActivity : AppCompatActivity() {
             translated[a.optInt("number")]=cleanTranslation(a.optString("text"))
         }
         val arabicText=mutableListOf<String>()
-        val translations=mutableListOf<String>()
+        val translations=mutableListOf<Pair<String,String>>()
         var surahName="The Holy Quran"
         for(i in 0 until ayahs.length()) {
             val a=ayahs.optJSONObject(i) ?: continue
             surahName=a.optJSONObject("surah")?.optString("englishName") ?: surahName
             val verseNumber=a.optInt("numberInSurah")
-            val arabicDigits=verseNumber.toString().map { ch -> "٠١٢٣٤٥٦٧٨٩"[ch-'0'] }.joinToString("")
-            arabicText.add(a.optString("text") + " ۞$arabicDigits۞")
+            arabicText.add(a.optString("text") + " ۞$verseNumber۞")
             if(translationVisible) translated[a.optInt("number")]?.let {
-                translations.add("${a.optJSONObject("surah")?.optInt("number") ?: 0}:$verseNumber  ·  $it")
+                translations.add(Pair("${a.optJSONObject("surah")?.optInt("number") ?: 0}:$verseNumber",it))
             }
         }
         (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText.joinToString("   ")
         (findTagged(root,"mushaf_page_label") as? TextView)?.text="$surahName · Page $pageNumber of 604"
         (findTagged(root,"mushaf_nav_page") as? TextView)?.text="Page $pageNumber / 604"
-        val old=findTagged(root,"mushaf_translation")
-        if(old!=null) (old.parent as? android.view.ViewGroup)?.removeView(old)
-        if(translationVisible && translations.isNotEmpty()) {
-            val anchor=findTagged(root,"mushaf_page_label")
-            val parent=anchor?.parent as? android.view.ViewGroup
-            val translation=label(translations.joinToString("\n\n"),13f,p.muted).apply {
-                tag="mushaf_translation"; setLineSpacing(dp(3).toFloat(),1f); setPadding(dp(5),dp(10),dp(5),dp(12))
+        val translationContent=findTagged(root,"mushaf_translation") as? LinearLayout
+        if(translationContent!=null) {
+            translationContent.removeViews(1,(translationContent.childCount-1).coerceAtLeast(0))
+            for((reference,translation) in translations) {
+                val row=LinearLayout(this).apply {
+                    orientation=LinearLayout.VERTICAL
+                    setPadding(dp(9),dp(8),dp(9),dp(8))
+                    background=panel(p.surface,p.line,10)
+                }
+                row.addView(label(reference,10f,p.gold,true))
+                row.addView(label(translation,13f,p.muted).apply {
+                    setLineSpacing(dp(3).toFloat(),1f); setPadding(0,dp(4),0,0)
+                })
+                translationContent.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(7) })
             }
-            if(parent!=null) parent.addView(translation,parent.indexOfChild(anchor)+1)
         }
     }
 
