@@ -1008,40 +1008,52 @@ class QuranActivity : AppCompatActivity() {
             hint="Page 1–604"
             setText(currentPage.toString())
             setSelection(text.length)
+            textSize=18f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.rgb(174,195,184))
+            setPadding(dp(8),dp(10),dp(8),dp(10))
+            background=null
         }
-        AlertDialog.Builder(this)
-            .setTitle("Go to Mushaf page")
-            .setMessage("Enter a page number between 1 and 604.")
-            .setView(field)
-            .setNegativeButton("Cancel",null)
-            .setPositiveButton("Go") { _,_ ->
-                val page=field.text.toString().toIntOrNull()
-                if(page==null || page !in 1..604) {
-                    Toast.makeText(this,"Please enter a page from 1 to 604.",Toast.LENGTH_SHORT).show()
-                } else {
-                    currentPage=page
-                    showMushafReader()
-                    loadMushafPage(page)
-                }
-            }.show()
+        themedDialog(
+            "Go to Mushaf page",
+            "Enter a page number between 1 and 604.",
+            "Go",
+            "Cancel",
+            field
+        ) {
+            val page=field.text.toString().toIntOrNull()
+            if(page==null || page !in 1..604) {
+                Toast.makeText(this,"Please enter a page from 1 to 604.",Toast.LENGTH_SHORT).show()
+            } else {
+                currentPage=page
+                showMushafReader()
+                loadMushafPage(page)
+            }
+        }
     }
 
     private fun showJuzJumpDialog() {
         val field=EditText(this).apply {
             inputType=android.text.InputType.TYPE_CLASS_NUMBER
             hint="Juz 1–30"
+            textSize=18f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.rgb(174,195,184))
+            setPadding(dp(8),dp(10),dp(8),dp(10))
+            background=null
         }
-        AlertDialog.Builder(this)
-            .setTitle("Go to Juz")
-            .setMessage("Enter a Juz number between 1 and 30.")
-            .setView(field)
-            .setNegativeButton("Cancel",null)
-            .setPositiveButton("Go") { _,_ ->
-                val juz=field.text.toString().toIntOrNull()
-                if(juz==null || juz !in 1..30) {
-                    Toast.makeText(this,"Please enter a Juz from 1 to 30.",Toast.LENGTH_SHORT).show()
-                } else jumpToJuz(juz)
-            }.show()
+        themedDialog(
+            "Go to Juz",
+            "Enter a Juz number between 1 and 30.",
+            "Go",
+            "Cancel",
+            field
+        ) {
+            val juz=field.text.toString().toIntOrNull()
+            if(juz==null || juz !in 1..30) {
+                Toast.makeText(this,"Please enter a Juz from 1 to 30.",Toast.LENGTH_SHORT).show()
+            } else jumpToJuz(juz)
+        }
     }
 
     private fun jumpToJuz(juz:Int) {
