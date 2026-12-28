@@ -76,7 +76,7 @@ class QuranActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        selectedReciter=getSharedPreferences("yourislam_quran",MODE_PRIVATE).getString("audio_reciter","ar.alafasy") ?: "ar.alafasy"
+        selectedReciter=normaliseReciterId(getSharedPreferences("yourislam_quran",MODE_PRIVATE).getString("audio_reciter","ar.alafasy") ?: "ar.alafasy")
         selectedReciterName=reciterName(selectedReciter)
         themeKey=getSharedPreferences("yourislam_home",MODE_PRIVATE).getString("appearance","midnight") ?: "midnight"
         if(themeKey !in listOf("emerald","midnight","classic","desert")) themeKey="midnight"
@@ -443,17 +443,23 @@ class QuranActivity : AppCompatActivity() {
     }
 
 
+    private fun normaliseReciterId(id:String):String = when(id) {
+        "ar.abdulbasit" -> "ar.abdulbasitmurattal"
+        "ar.sudais" -> "ar.abdurrahmaansudais"
+        "ar.shuraim" -> "ar.saoodshuraym"
+        else -> id
+    }
     private fun reciterName(id:String)=when(id) {
         "ar.husary" -> "Mahmoud Khalil Al-Husary"
         "ar.minshawi" -> "Mohamed Siddiq Al-Minshawi"
-        "ar.abdulbasit" -> "Abdul Basit Abdul Samad"
-        "ar.sudais" -> "Abdul Rahman Al-Sudais"
-        "ar.shuraim" -> "Saud Al-Shuraim"
+        "ar.abdulbasitmurattal" -> "Abdul Basit Abdul Samad"
+        "ar.abdurrahmaansudais" -> "Abdul Rahman Al-Sudais"
+        "ar.saoodshuraym" -> "Saud Al-Shuraim"
         else -> "Mishary Rashid Alafasy"
     }
     private fun showReciterPicker() {
         val names=arrayOf("Mishary Rashid Alafasy","Mahmoud Khalil Al-Husary","Mohamed Siddiq Al-Minshawi","Abdul Basit Abdul Samad","Abdul Rahman Al-Sudais","Saud Al-Shuraim")
-        val ids=arrayOf("ar.alafasy","ar.husary","ar.minshawi","ar.abdulbasit","ar.sudais","ar.shuraim")
+        val ids=arrayOf("ar.alafasy","ar.husary","ar.minshawi","ar.abdulbasitmurattal","ar.abdurrahmaansudais","ar.saoodshuraym")
         AlertDialog.Builder(this).setTitle("Choose Quran reciter")
             .setSingleChoiceItems(names,ids.indexOf(selectedReciter).coerceAtLeast(0)) { dialog,which ->
                 selectedReciter=ids[which]; selectedReciterName=names[which]
