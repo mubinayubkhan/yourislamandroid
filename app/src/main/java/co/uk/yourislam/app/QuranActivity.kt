@@ -308,6 +308,38 @@ class QuranActivity : AppCompatActivity() {
         }
     }
 
+    // Keep runtime token boundaries identical to scripts/validate_verse_count_fixture.py.
+    // Display tokens retain the untouched Uthmani source text.
+    private fun medinanTokenCount(value:String):Int {
+        val text=java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKC).replace("\u0640","")
+        val normalized=StringBuilder()
+        for(ch in text) {
+            if(ch=='\u0670') { normalized.append('\u0627'); continue }
+            when(Character.getType(ch)) {
+                Character.NON_SPACING_MARK.toInt(),
+                Character.ENCLOSING_MARK.toInt(),
+                Character.FORMAT.toInt() -> continue
+            }
+            val mapped=when(ch) {
+                '\u0671','\u0622','\u0623','\u0625' -> '\u0627'
+                '\u0649' -> '\u064A'
+                '\u0621' -> '\u0627'
+                '\u0626' -> '\u064A'
+                '\u0624' -> '\u0648'
+                else -> ch
+            }
+            normalized.append(mapped)
+        }
+        val collapsed=normalized.toString()
+            .replace(Regex("ا{2,}"),"ا")
+            .replace(Regex("([يو])\\1+"),"$1")
+        return Regex("[\\u0621-\\u063A\\u0641-\\u064A\\u066E-\\u06D3\\u06FA-\\u06FC]+")
+            .findAll(collapsed).count()
+    }
+
+    private fun medinanDisplayTokens(value:String):List<String> =
+        value.trim().split(Regex("\\s+")).filter { it.isNotBlank() && medinanTokenCount(it)>0 }
+
     private data class MedinanWord(val text:String,val globalAyah:Int,val ayahInSurah:Int)
     private data class MedinanSegment(
         val number:Int,val text:String,val globalAyah:Int,val ayahInSurah:Int,
@@ -376,10 +408,12 @@ class QuranActivity : AppCompatActivity() {
                     val ayah=arabic.getJSONObject(i)
                     val global=ayah.optInt("number")
                     val ayahNo=ayah.optInt("numberInSurah")
-                    val tokens=ayah.optString("text").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-                    if(tokens.isEmpty()) throw IllegalStateException("Empty source Ayah " + ayahNo)
+                    val tokens=medinanDisplayTokens(ayah.optString("text"))
                     val start=words.size
-                    tokens.forEach { words.add(MedinanWord(it,global,ayahNo)) }
+                    tokens.forEach { rawToken ->
+                        repeat(medinanTokenCount(rawToken)) { words.add(MedinanWord(rawToken,global,ayahNo)) }
+                    }
+                    if(words.size==start) throw IllegalStateException("Empty source Ayah " + ayahNo)
                     sourceRanges[global]=start until words.size
                 }
                 if(words.size!=boundary.getJSONObject("source").optInt("wordCount")) throw IllegalStateException("Canonical word count does not match validated data")
