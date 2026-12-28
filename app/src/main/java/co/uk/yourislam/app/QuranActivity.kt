@@ -236,6 +236,23 @@ class QuranActivity : AppCompatActivity() {
         }
         example("Example 1 · Kufan reference 18:22","مَا يَعْلَمُهُمْ إِلَّا قَلِيل",false,true,true)
         example("Example 2 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
+
+        body.addView(label("Try the experimental reader",17f,p.ink,true,Typeface.SERIF).apply {
+            setPadding(0,dp(16),0,dp(8))
+        })
+        body.addView(label("These are complete 105-Ayah sequences reconstructed from the validated word boundaries. The default Quran reader remains Kufan.",12f,p.muted).apply {
+            setPadding(0,0,0,dp(10))
+        })
+        fun readerButton(caption:String,which:String) {
+            body.addView(label(caption,13f,p.gold,true).apply {
+                gravity=Gravity.CENTER
+                setPadding(dp(12),dp(12),dp(12),dp(12))
+                background=panel(p.deep,p.gold,13)
+                setOnClickListener { showMedinanReader(which) }
+            },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+        }
+        readerButton("Read Al-Kahf · First Medinan (105)","firstMedinan")
+        readerButton("Read Al-Kahf · Later Medinan (105)","laterMedinan")
         body.addView(label("What this tells us",17f,p.ink,true,Typeface.SERIF).apply {
             setPadding(0,dp(10),0,dp(6))
         })
@@ -249,6 +266,143 @@ class QuranActivity : AppCompatActivity() {
         body.addView(label("Source: Muhammad Riyaadh Obaray, The Verse-Terminals: A Simplified Study of the Nāẓimat al-Zuhr (al-Tanzil Institute, 2023), Surah Al-Kahf, pp. 47–48; based on al-Shāṭibī’s Nāẓimat al-Zuhr and al-Dānī’s al-Bayān.",10f,p.muted).apply {
             setPadding(0,dp(6),0,0)
         })
+    }
+
+
+    private data class MedinanWord(val text:String,val globalAyah:Int,val ayahInSurah:Int)
+    private data class MedinanSegment(
+        val number:Int,val text:String,val globalAyah:Int,val ayahInSurah:Int,
+        val canPlay:Boolean
+    )
+
+    private fun showMedinanReader(sequenceName:String) {
+        if(sequenceName !in listOf("firstMedinan","laterMedinan")) return
+        selectedSurah=18
+        readerMode="medinan-experimental"
+        activeScreen="medinan"
+        requestToken++
+        val token=requestToken
+        root.removeAllViews()
+        readerHeader("Al-Kahf · " + if(sequenceName=="firstMedinan") "First Medinan" else "Later Medinan","Experimental numbering · 105 Ayahs")
+        val scroll=ScrollView(this)
+        body=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(16),dp(14),dp(16),dp(24))
+        }
+        scroll.addView(body)
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val p=palette()
+        body.addView(label("Experimental Arabic reader",19f,p.ink,true,Typeface.SERIF))
+        body.addView(label("The Arabic text is reconstructed from the canonical Uthmani source using the validated word-end offsets. This view does not change your normal reader, bookmarks or reading progress.",12f,p.muted).apply {
+            setPadding(0,dp(6),0,dp(12)); setLineSpacing(dp(3).toFloat(),1f)
+        })
+        body.addView(label("▶  Play entire Surah",13f,p.gold,true).apply {
+            gravity=Gravity.CENTER
+            setPadding(dp(12),dp(11),dp(12),dp(11))
+            background=panel(p.deep,p.gold,13)
+            setOnClickListener { playSurah(18) }
+        },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+        body.addView(label("Individual audio is available only when a displayed segment exactly matches one complete source Ayah. Split or multi-Ayah segments are deliberately disabled to prevent incorrect recitation. English translation and bookmarking are omitted in this experimental view.",11f,p.muted).apply {
+            setPadding(dp(10),dp(10),dp(10),dp(12)); background=panel(p.surface,p.line,12)
+        })
+        val loading=label("Loading and verifying the Al-Kahf text…",12f,p.muted).apply {
+            gravity=Gravity.CENTER; setPadding(0,dp(20),0,dp(20))
+        }
+        body.addView(loading)
+        worker.execute {
+            var connection:HttpURLConnection?=null
+            try {
+                val boundary=JSONObject(assets.open("quran/verse-counts/medinan_al_kahf_boundaries.json").bufferedReader().use { it.readText() })
+                if(!boundary.optBoolean("runtimeReady",false)) throw IllegalStateException("Boundary data is not marked runtime-ready")
+                val sequence=boundary.getJSONObject("sequences").getJSONObject(sequenceName)
+                val ends=sequence.getJSONArray("wordEndOffsets")
+                val endingGlobals=sequence.getJSONArray("sourceGlobalAyahAtEnd")
+                if(ends.length()!=105 || endingGlobals.length()!=105) throw IllegalStateException("Expected 105 verse boundaries")
+                val endpoint="https://api.alquran.cloud/v1/surah/18/editions/quran-uthmani,en.sahih"
+                connection=(URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    connectTimeout=20000; readTimeout=25000; setRequestProperty("Accept","application/json")
+                }
+                if(connection.responseCode !in 200..299) throw IllegalStateException("HTTP "+connection.responseCode)
+                val response=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                if(response.optInt("code")!=200) throw IllegalStateException("Quran text API response unsuccessful")
+                val editions=response.getJSONArray("data")
+                val arabic=editions.getJSONObject(0).getJSONArray("ayahs")
+                if(arabic.length()!=110) throw IllegalStateException("Unexpected source Ayah count")
+                val words=mutableListOf<MedinanWord>()
+                val sourceRanges=mutableMapOf<Int,IntRange>()
+                for(i in 0 until arabic.length()) {
+                    val ayah=arabic.getJSONObject(i)
+                    val global=ayah.optInt("number")
+                    val ayahNo=ayah.optInt("numberInSurah")
+                    val tokens=ayah.optString("text").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+                    if(tokens.isEmpty()) throw IllegalStateException("Empty source Ayah " + ayahNo)
+                    val start=words.size
+                    tokens.forEach { words.add(MedinanWord(it,global,ayahNo)) }
+                    sourceRanges[global]=start until words.size
+                }
+                if(words.size!=boundary.getJSONObject("source").optInt("wordCount")) throw IllegalStateException("Canonical word count does not match validated data")
+                if(ends.optInt(104)!=words.size) throw IllegalStateException("Final boundary does not cover the Surah")
+                val segments=mutableListOf<MedinanSegment>()
+                var previous=0
+                for(i in 0 until ends.length()) {
+                    val end=ends.optInt(i)
+                    if(end<=previous || end>words.size) throw IllegalStateException("Invalid boundary order at Ayah " + (i+1))
+                    val slice=words.subList(previous,end)
+                    val globalSet=slice.map { it.globalAyah }.distinct()
+                    val declaredGlobal=endingGlobals.optInt(i)
+                    if(slice.last().globalAyah!=declaredGlobal) throw IllegalStateException("Source Ayah mapping mismatch at displayed Ayah " + (i+1))
+                    val onlyGlobal=globalSet.singleOrNull()
+                    val range=onlyGlobal?.let { sourceRanges[it] }
+                    val completeSourceAyah=onlyGlobal!=null && range!=null &&
+                        previous==range.first && end==range.last+1
+                    segments.add(MedinanSegment(i+1,slice.joinToString(" ") { it.text },
+                        if(completeSourceAyah) onlyGlobal!! else declaredGlobal,
+                        if(completeSourceAyah) slice.first().ayahInSurah else 0,
+                        completeSourceAyah))
+                    previous=end
+                }
+                if(previous!=words.size || segments.size!=105) throw IllegalStateException("Boundary coverage check failed")
+                runOnUiThread {
+                    if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
+                    body.removeView(loading)
+                    for(segment in segments) {
+                        val card=LinearLayout(this).apply {
+                            orientation=LinearLayout.VERTICAL
+                            setPadding(dp(14),dp(13),dp(14),dp(13))
+                            background=panel(p.surface,p.line,14)
+                        }
+                        card.addView(label("AYAH  " + segment.number,10f,p.gold,true))
+                        card.addView(label(segment.text,24f,p.ink,false,Typeface.SERIF).apply {
+                            gravity=Gravity.END
+                            textDirection=View.TEXT_DIRECTION_RTL
+                            textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+                            setLineSpacing(dp(8).toFloat(),1f)
+                            setPadding(0,dp(10),0,dp(8))
+                        })
+                        if(segment.canPlay) {
+                            card.addView(label("▶  Play Ayah",12f,p.gold,true).apply {
+                                setPadding(0,dp(8),0,dp(2))
+                                setOnClickListener { playAyah(segment.globalAyah,18,segment.ayahInSurah) }
+                            })
+                        } else {
+                            card.addView(label("Individual playback unavailable · this displayed boundary does not match one complete source recording.",11f,p.muted).apply {
+                                setPadding(0,dp(8),0,dp(2))
+                            })
+                        }
+                        body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+                    }
+                    body.addView(label("Verified: 105 displayed Ayahs · " + words.size + " Arabic word tokens · complete Surah coverage.",10f,p.muted).apply {
+                        gravity=Gravity.CENTER; setPadding(0,dp(12),0,dp(8))
+                    })
+                }
+            } catch(e:Exception) {
+                runOnUiThread {
+                    if(token==requestToken && activeScreen=="medinan") {
+                        loading.text="This experimental sequence could not be verified, so it has not been displayed. " + (e.message ?: "Please try again later.")
+                    }
+                }
+            } finally { connection?.disconnect() }
+        }
     }
 
     private fun refreshContinueCard() {
