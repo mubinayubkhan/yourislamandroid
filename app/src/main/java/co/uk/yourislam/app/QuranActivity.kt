@@ -234,13 +234,12 @@ class QuranActivity : AppCompatActivity() {
             status("Kufan",kufan)
             body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
         }
-        example("Example 1 · Kufan reference 18:22 · First terminal","إِلَّا",false,true,false)
-        example("Example 2 · Kufan reference 18:22 · Second terminal","قَلِيلًا",true,true,true)
+        example("Example 1 · Kufan reference 18:22","مَا يَعْلَمُهُمْ إِلَّا قَلِيل",false,true,true)
         example("Example 3 · Kufan reference 18:23","إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا",true,false,true)
         body.addView(label("What this tells us",17f,p.ink,true,Typeface.SERIF).apply {
             setPadding(0,dp(10),0,dp(6))
         })
-        body.addView(label("Within Kufan reference 18:22, the Later Medinan count marks an ending after “illā”; both Medinan counts then mark an ending after “qalīlan”. At “ghadan”, the First Medinan and Kufan counts mark an ending, while the Later Medinan count does not. These are sourced examples, not the complete set of differences in Al-Kahf.",13f,p.muted).apply {
+        body.addView(label("At Kufan reference 18:22, the Later Medinan count marks an ending after the complete phrase “mā yaʿlamuhum illā qalīl”; the First Medinan count does not, while Kufan does. At “ghadan”, the First Medinan and Kufan counts mark an ending, while the Later Medinan count does not. These are sourced examples, not the complete set of differences in Al-Kahf.",13f,p.muted).apply {
             setLineSpacing(dp(4).toFloat(),1f)
         })
         body.addView(label("Important: this is a small, sourced illustration—not a complete numbering system. The reader, audio, bookmarks and reading progress continue to use the existing Kufan/API Ayah IDs.",12f,p.gold,true).apply {
