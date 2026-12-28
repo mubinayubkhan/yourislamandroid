@@ -100,7 +100,13 @@ def find_phrase(flat: list[dict[str, Any]], phrase: str, reference_ayah: int) ->
             if flat[start]["sourceAyah"] == reference_ayah and flat[end]["sourceAyah"] == reference_ayah:
                 matches.append((start, end))
     if len(matches) != 1:
-        raise ValueError(f"Expected one match for {phrase!r}, found {len(matches)}")
+        ayah_words = [item["word"] for item in flat if item["sourceAyah"] == reference_ayah]
+        anywhere = [start + 1 for start in range(0, len(words) - len(needle) + 1) if words[start:start + len(needle)] == needle]
+        raise ValueError(
+            f"Expected one match for {phrase!r} in Kufan reference Ayah {reference_ayah}, "
+            f"found {len(matches)} there; whole-Surah match starts={anywhere}; "
+            f"source-Ayah tokens={ayah_words}"
+        )
     start, end = matches[0]
     result = dict(flat[end])
     result["phraseStartWordIndex"] = flat[start]["wordIndex"]
