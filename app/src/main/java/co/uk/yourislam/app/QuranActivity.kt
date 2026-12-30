@@ -885,13 +885,14 @@ class QuranActivity : AppCompatActivity() {
     }
 
     private fun scrollToPlayingAyah() {
-        val sourceAyah=currentAudioAyah ?: return
+        // The Medinan crosswalk is keyed by the source Ayah's Surah-local number,
+        // not the global AlQuran Cloud Ayah ID stored in currentAudioAyah.
+        val sourceAyahNumber=currentArabicAyahs.optJSONObject(currentSurahAyahIndex)
+            ?.optInt("numberInSurah") ?: return
         val displayNumbers=if(readerMode=="medinan-experimental") {
-            medinanDisplayAyahBySourceAyah[sourceAyah] ?: emptyList()
+            medinanDisplayAyahBySourceAyah[sourceAyahNumber] ?: listOf(sourceAyahNumber)
         } else {
-            val ayahNumber=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }
-                .firstOrNull { it.optInt("number")==sourceAyah }?.optInt("numberInSurah")
-            if(ayahNumber!=null) listOf(ayahNumber) else emptyList()
+            listOf(sourceAyahNumber)
         }
         val target=displayNumbers.firstNotNullOfOrNull { number -> findTagged(body,"ayah_card_$number") } ?: return
         readerScroll.post {
