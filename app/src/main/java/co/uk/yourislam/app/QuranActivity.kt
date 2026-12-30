@@ -412,7 +412,7 @@ class QuranActivity : AppCompatActivity() {
                 val sourceRanges=mutableMapOf<Int,IntRange>()
                 val openingBasmala="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
                 val openingBasmalaWords=openingBasmala.split(Regex("\\s+"))
-                val displayAyahBySourceAyah=mutableMapOf<Int,Int>()
+                val displayAyahBySourceAyah=mutableMapOf<Int,MutableList<Int>>()
                 for(i in 0 until arabic.length()) {
                     val ayah=arabic.getJSONObject(i)
                     val global=ayah.optInt("number")
@@ -440,7 +440,7 @@ class QuranActivity : AppCompatActivity() {
                     val end=adjustedEnds[i]
                     if(end<=previous || end>words.size) throw IllegalStateException("Invalid boundary order at Ayah " + (i+1))
                     val slice=words.subList(previous,end)
-                    slice.forEach { displayAyahBySourceAyah.putIfAbsent(it.ayahInSurah,i+1) }
+                    slice.map { it.ayahInSurah }.distinct().forEach { sourceAyah -> displayAyahBySourceAyah.getOrPut(sourceAyah) { mutableListOf() }.add(i+1) }
                     val globalSet=slice.map { it.globalAyah }.distinct()
                     val declaredGlobal=endingGlobals.optInt(i)
                     if(slice.last().globalAyah!=declaredGlobal) throw IllegalStateException("Source Ayah mapping mismatch at displayed Ayah " + (i+1))
@@ -458,7 +458,8 @@ class QuranActivity : AppCompatActivity() {
                 runOnUiThread {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
                     body.removeView(loading)
-                    medinanDisplayAyahBySourceAyah=displayAyahBySourceAyah.toMap()
+                    medinanDisplayAyahBySourceAyah=displayAyahBySourceAyah.mapValues { it.value.toList() }
+                    highlightedMedinanPlayingAyahs=emptySet()
                     body.addView(label(openingBasmala,27f,p.gold,false,Typeface.SERIF).apply {
                         gravity=Gravity.CENTER
                         textDirection=View.TEXT_DIRECTION_RTL
@@ -1199,20 +1200,39 @@ class QuranActivity : AppCompatActivity() {
 
     private fun ayahCardBackground(ayahNumber:Int,p:Palette):android.graphics.drawable.Drawable {
         return when {
-            highlightedPlayingAyah==ayahNumber -> panel(if(themeKey=="midnight") Color.rgb(76,65,35) else Color.rgb(255,242,196),p.gold,15)
+            (if(readerMode=="medinan-experimental") ayahNumber in highlightedMedinanPlayingAyahs else highlightedPlayingAyah==ayahNumber) -> panel(if(themeKey=="midnight") Color.rgb(76,65,35) else Color.rgb(255,242,196),p.gold,15)
             isBookmarked(selectedSurah,ayahNumber) -> panel(if(themeKey=="midnight") Color.rgb(58,53,38) else Color.rgb(250,244,224),p.gold,15)
             else -> panel(p.surface,p.line,15)
         }
     }
 
-    private var medinanDisplayAyahBySourceAyah:Map<Int,Int> = emptyMap()
+    private var medinanDisplayAyahBySourceAyah:Map<Int,List<Int>> = emptyMap()
+    private var highlightedMedinanPlayingAyahs:Set<Int> = emptySet()
 
     private fun highlightPlayingAyah(ayahNumber:Int) {
-        val displayNumber=if(readerMode=="medinan-experimental") medinanDisplayAyahBySourceAyah[ayahNumber] ?: ayahNumber else ayahNumber
+        if(readerMode=="medinan-experimental") {
+            val displayNumbers=medinanDisplayAyahBySourceAyah[ayahNumber] ?: listOf(ayahNumber)
+            val previous=highlightedMedinanPlayingAyahs
+            highlightedMedinanPlayingAyahs=displayNumbers.toSet()
+            previous.forEach { number -> findTagged(body,"ayah_card_$number")?.background=ayahCardBackground(number,palette()) }
+            val currentCards=displayNumbers.mapNotNull { number -> findTagged(body,"ayah_card_$number") }
+            currentCards.forEachIndexed { index, card ->
+                card.background=ayahCardBackground(displayNumbers[index],palette())
+            }
+            val current=currentCards.firstOrNull()
+            if(current!=null) readerScroll.post {
+                val top=current.top
+                val bottom=current.bottom
+                val visibleTop=readerScroll.scrollY
+                val visibleBottom=visibleTop+readerScroll.height
+                if(top<visibleTop || bottom>visibleBottom) readerScroll.smoothScrollTo(0,(top-dp(18)).coerceAtLeast(0))
+            }
+            return
+        }
         val previous=highlightedPlayingAyah
-        highlightedPlayingAyah=displayNumber
+        highlightedPlayingAyah=ayahNumber
         if(previous>0) findTagged(body,"ayah_card_$previous")?.background=ayahCardBackground(previous,palette())
-        val current=findTagged(body,"ayah_card_$displayNumber")
+        val current=findTagged(body,"ayah_card_$ayahNumber")
         if(current!=null) {
             current.background=ayahCardBackground(ayahNumber,palette())
             readerScroll.post {
