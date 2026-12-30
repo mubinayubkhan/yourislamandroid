@@ -68,6 +68,8 @@ class QuranActivity : AppCompatActivity() {
     private var selectedReciterName = "Mishary Rashid Alafasy"
     private var audioStatus: TextView? = null
     private var audioControl: TextView? = null
+    private var audioPanel: LinearLayout? = null
+    private var currentAudioTitle: String? = null
 
     private data class Palette(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
     private fun palette() = when(themeKey) {
@@ -579,7 +581,8 @@ class QuranActivity : AppCompatActivity() {
                 gravity=Gravity.CENTER; background=panel(p.deep,p.gold,12)
                 layoutParams=LinearLayout.LayoutParams(dp(40),dp(40)).apply { marginEnd=dp(11) }
             }
-            val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
+            audioPanel=panel
+        val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
             words.addView(label(english,15f,p.ink,true))
             words.addView(label("$meaning · $ayahs Ayahs · $revelation",11f,p.muted).apply { setPadding(0,dp(3),0,0) })
             val arabicText=label(arabic,22f,p.gold,true,Typeface.SERIF).apply {
@@ -825,8 +828,10 @@ class QuranActivity : AppCompatActivity() {
                         else {
                             if(player.currentPosition>=player.duration && player.duration>0) player.seekTo(0)
                             player.start()
+                            audioStatus?.text="Playing · ${currentAudioTitle ?: selectedReciterName}"
                         }
                         text=if(player.isPlaying) "Ⅱ" else "▶"
+                        if(!player.isPlaying) audioStatus?.text="Paused · ${currentAudioTitle ?: selectedReciterName}"
                     } catch (_:Exception) { playSurah(selectedSurah) }
                 }
             }
@@ -970,6 +975,7 @@ class QuranActivity : AppCompatActivity() {
     }
 
     private fun playQuranAudio(urls:List<String>,title:String) {
+        currentAudioTitle=title
         audioSessionActive=true
         val token=++audioPlaybackToken
         playQuranAudioCandidate(urls,title,0,token)
@@ -979,6 +985,7 @@ class QuranActivity : AppCompatActivity() {
         if(token!=audioPlaybackToken) return
         if(index>=urls.size) {
             audioSessionActive=false
+            if(activeScreen=="index") audioPanel?.let { root.removeView(it); audioPanel=null }
             audioStatus?.text="Could not play this recording. No working audio source was returned."
             audioControl?.text="▶"
             if(continuousSurahPlayback) continuousSurahPlayback=false
@@ -996,7 +1003,12 @@ class QuranActivity : AppCompatActivity() {
                 setOnCompletionListener {
                     if(token==audioPlaybackToken) {
                         if(continuousSurahPlayback) playNextSurahAyah()
-                        else { audioSessionActive=false; audioStatus?.text="Playback finished"; audioControl?.text="▶" }
+                        else {
+                            audioSessionActive=false
+                            audioStatus?.text="Finished · ${currentAudioTitle ?: "Quran audio"}"
+                            audioControl?.text="▶"
+                            if(activeScreen=="index") audioPanel?.let { root.removeView(it); audioPanel=null }
+                        }
                     }
                 }
                 setOnErrorListener { _,what,extra ->
@@ -1006,6 +1018,7 @@ class QuranActivity : AppCompatActivity() {
                         playQuranAudioCandidate(urls,title,index+1,token)
                     } else if(token==audioPlaybackToken) {
                         audioSessionActive=false
+                        if(activeScreen=="index") audioPanel?.let { root.removeView(it); audioPanel=null }
                         audioStatus?.text="Could not play this recording (audio error $what/$extra)."
                         audioControl?.text="▶"
                         if(continuousSurahPlayback) continuousSurahPlayback=false
@@ -1021,6 +1034,7 @@ class QuranActivity : AppCompatActivity() {
             if(index+1<urls.size) playQuranAudioCandidate(urls,title,index+1,token)
             else {
                 audioSessionActive=false
+                if(activeScreen=="index") audioPanel?.let { root.removeView(it); audioPanel=null }
                 audioStatus?.text="Unable to start audio playback."
                 audioControl?.text="▶"
                 if(continuousSurahPlayback) continuousSurahPlayback=false
