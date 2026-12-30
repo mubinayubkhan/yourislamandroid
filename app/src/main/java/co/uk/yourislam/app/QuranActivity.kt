@@ -187,6 +187,7 @@ class QuranActivity : AppCompatActivity() {
         surahList=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         body.addView(surahList)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
 
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
@@ -205,6 +206,7 @@ class QuranActivity : AppCompatActivity() {
         }
         scroll.addView(body)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         val p=palette()
         body.addView(label("A different way of marking verse endings",20f,p.ink,true,Typeface.SERIF).apply {
             setPadding(0,0,0,dp(8))
@@ -365,7 +367,6 @@ class QuranActivity : AppCompatActivity() {
         }
         scroll.addView(body)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        addAudioMiniPlayer()
         val p=palette()
         body.addView(label("Experimental Arabic reader",19f,p.ink,true,Typeface.SERIF))
         body.addView(label("The Arabic text is reconstructed from the canonical Uthmani source using the validated word-end offsets. This view does not change your normal reader, bookmarks or reading progress.",12f,p.muted).apply {
@@ -471,9 +472,9 @@ class QuranActivity : AppCompatActivity() {
                         }
                         card.addView(label("AYAH  " + segment.number,10f,p.gold,true))
                         card.addView(label(segment.text,24f,p.ink,false,Typeface.SERIF).apply {
-                            gravity=Gravity.END
+                            gravity=Gravity.RIGHT
                             textDirection=View.TEXT_DIRECTION_RTL
-                            textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+                            textAlignment=View.TEXT_ALIGNMENT_GRAVITY
                             layoutDirection=View.LAYOUT_DIRECTION_RTL
                             setLineSpacing(dp(8).toFloat(),1f)
                             setPadding(0,dp(10),0,dp(8))
@@ -710,6 +711,7 @@ class QuranActivity : AppCompatActivity() {
         body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(16),dp(16),dp(24)) }
         scroll.addView(body)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         val p=palette()
         body.addView(label("Recently read",21f,p.ink,true,Typeface.SERIF).apply { setPadding(0,0,0,dp(10)) })
         val prefs=getSharedPreferences("yourislam_quran",MODE_PRIVATE)
@@ -797,11 +799,20 @@ class QuranActivity : AppCompatActivity() {
         }
         val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
         words.addView(label("QURAN AUDIO",9f,p.gold,true))
-        audioStatus=label("Choose an Ayah or play a whole Surah",11f,Color.WHITE)
+        val activePlayer=audioPlayer
+        val initialStatus=when {
+            activePlayer!=null && runCatching { activePlayer.isPlaying }.getOrDefault(false) -> "Playing · $selectedReciterName"
+            activePlayer!=null && currentAudioSurah!=null -> "Paused · $selectedReciterName"
+            currentAudioSurah!=null && currentAudioIsSurah -> "Surah audio ready · $selectedReciterName"
+            currentAudioSurah!=null -> "Ayah audio ready · $selectedReciterName"
+            else -> "Choose an Ayah or play a whole Surah"
+        }
+        audioStatus=label(initialStatus,11f,Color.WHITE)
         words.addView(audioStatus)
         panel.addView(words)
         audioControl=label("▶",22f,p.gold,true).apply {
             gravity=Gravity.CENTER; setPadding(dp(14),dp(8),dp(8),dp(8))
+            text=if(activePlayer!=null && runCatching { activePlayer.isPlaying }.getOrDefault(false)) "Ⅱ" else "▶"
             setOnClickListener {
                 val player=audioPlayer
                 if(player==null) {
@@ -898,6 +909,7 @@ class QuranActivity : AppCompatActivity() {
         if(globalAyah !in 1..6236) return
         continuousSurahPlayback=false
         currentAudioAyah=globalAyah; currentAudioSurah=surah; currentAudioIsSurah=false
+        highlightPlayingAyah(ayahInSurah)
         loadReciterAudio(surah) { ready ->
             if(!ready || currentAudioAyah!=globalAyah || currentAudioSurah!=surah || currentAudioIsSurah) return@loadReciterAudio
             val urls=reciterAudioUrls[globalAyah]
@@ -1124,7 +1136,6 @@ class QuranActivity : AppCompatActivity() {
             setOnClickListener { playSurah(selectedSurah) }
         },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
         addTranslationToggle { showModernReader(); loadSurahText(selectedSurah) }
-        addAudioMiniPlayer()
         body=ayahContent
         root.addView(pinnedControls,1,LinearLayout.LayoutParams(-1,-2))
         status=label("Loading Arabic text and Sahih International translation…",13f,p.muted).apply { gravity=Gravity.CENTER; setPadding(0,dp(24),0,dp(24)) }
