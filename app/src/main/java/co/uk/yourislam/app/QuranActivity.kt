@@ -805,8 +805,8 @@ class QuranActivity : AppCompatActivity() {
         words.addView(label("QURAN AUDIO",9f,p.gold,true))
         val activePlayer=audioPlayer
         val initialStatus=when {
-            activePlayer!=null && runCatching { activePlayer.isPlaying }.getOrDefault(false) -> "Playing · $selectedReciterName"
-            activePlayer!=null && currentAudioSurah!=null -> "Paused · $selectedReciterName"
+            activePlayer!=null && runCatching { activePlayer.isPlaying }.getOrDefault(false) -> "Playing · ${currentAudioTitle ?: selectedReciterName}"
+            activePlayer!=null && currentAudioSurah!=null -> "Paused · ${currentAudioTitle ?: selectedReciterName}"
             currentAudioSurah!=null && currentAudioIsSurah -> "Surah audio ready · $selectedReciterName"
             currentAudioSurah!=null -> "Ayah audio ready · $selectedReciterName"
             else -> "Choose an Ayah or play a whole Surah"
