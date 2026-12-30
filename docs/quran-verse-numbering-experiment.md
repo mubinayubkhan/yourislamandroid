@@ -337,3 +337,48 @@ remain untouched.
 - Later Medinan sequence: 105 unique, ordered boundaries.
 - Committed offsets and global Ayah mappings: checked against live API text.
 - Production reader/audio integration: not started.
+
+
+## Unified Al-Kahf numbering crosswalk — 30 December 2026
+
+The validator now generates a unified word-range crosswalk for all three
+numbering traditions. This is generated from the same canonical 1,584-word
+Uthmani source stream and the three ordered terminal sequences; it does not
+change the app's runtime data or reader behaviour.
+
+The generated crosswalk is included in the GitHub Actions artifact
+`Al-Kahf-Medinan-Boundary-Validation`. Each row represents a contiguous
+word interval over which all three displayed Ayah numbers remain stable. A
+row records the 1-based start/end word indexes, the source AlQuran Cloud
+global Ayah ID, and the displayed Kufan, First Medinan and Later Medinan
+Ayah numbers.
+
+### Verification of generated crosswalk
+
+The successful workflow run for commit
+`91f51d3372bbbc269689d747304e992bc41b5b55` generated 112 crosswalk rows.
+Independent inspection of the artifact confirmed:
+
+- Coverage begins at word 1 and ends at word 1,584.
+- Adjacent rows meet exactly: each next row starts one word after the
+  previous row ends; there are no gaps or overlaps.
+- All 1,584 words are covered exactly once.
+- Every row maps to one canonical source global Ayah ID.
+- The displayed labels form complete consecutive sequences: Kufan 1–110,
+  First Medinan 1–105 and Later Medinan 1–105.
+- The five negative controls remain validated.
+- The two Medinan sequences retain their distinct boundary positions,
+  including the First Medinan split within source Ayah 18:86 and the
+  Later Medinan-only ending within source Ayah 18:22.
+
+The 112 rows are atomic comparison intervals, not a claim that any tradition
+has 112 Ayahs. Where all three traditions share a boundary, the interval
+usually corresponds to one full source Ayah. Where a tradition adds or omits
+a terminal, the crosswalk subdivides the source stream so the three displayed
+numbers can be compared word by word.
+
+The generated artifact reports 110 / 105 / 105 Ayah counts and remains
+explicitly marked `runtimeReady=false`. The crosswalk is a research and
+verification aid only. It must not be consumed by the production reader until
+the word-boundary data, source mapping, and audio behaviour have passed the
+remaining independent review.
