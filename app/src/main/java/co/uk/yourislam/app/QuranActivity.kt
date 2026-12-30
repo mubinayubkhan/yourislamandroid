@@ -372,8 +372,8 @@ class QuranActivity : AppCompatActivity() {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(16),dp(14),dp(16),dp(24))
         }
-        scroll.addView(body)
-        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        readerScroll.addView(body)
+        root.addView(readerScroll,LinearLayout.LayoutParams(-1,0,1f))
         addAudioMiniPlayer()
         val p=palette()
         body.addView(label("Experimental Arabic reader",19f,p.ink,true,Typeface.SERIF))
