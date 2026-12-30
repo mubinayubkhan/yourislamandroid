@@ -382,3 +382,84 @@ explicitly marked `runtimeReady=false`. The crosswalk is a research and
 verification aid only. It must not be consumed by the production reader until
 the word-boundary data, source mapping, and audio behaviour have passed the
 remaining independent review.
+
+
+## Independent source audit of the eleven Al-Kahf differences — 30 December 2026
+
+The eleven endpoint classifications in the fixture have now been checked
+against the digitised Al-Kahf chapter entry in al-Dānī's *Al-Bayān* (1994,
+printed pp. 179–180) and Nurtawab's independent 2023 scholarly summary
+(pp. 130–132). The classifications below use Medinan I = First Medinan and
+Medinan II = Later Medinan. “Reference 18:n” is the Kufan verse locator used
+to find the phrase in the canonical source stream; it does not assert that
+every listed phrase is itself a Kufan terminal.
+
+| Kufan reference locator | Endpoint phrase | First Medinan | Later Medinan | Kufan |
+|---|---|---:|---:|---:|
+| 18:13 | وَزِدْنَاهُمْ هُدًى | Yes | Yes | Yes |
+| 18:22 | مَا يَعْلَمُهُمْ إِلَّا قَلِيل | No | Yes | No |
+| 18:23 | إِنِّي فَاعِلٌ ذَٰلِكَ غَدًا | Yes | No | Yes |
+| 18:32 | وَجَعَلْنَا بَيْنَهُمَا زَرْعًا | No | Yes | Yes |
+| 18:35 | أَنْ تَبِيدَ هَٰذِهِ أَبَدًا | Yes | No | Yes |
+| 18:84 | مِنْ كُلِّ شَيْءٍ سَبَبًا | No | Yes | Yes |
+| 18:85 | فَأَتْبَعَ سَبَبًا | No | No | Yes |
+| 18:86 | عِنْدَهَا قَوْمًا | Yes | No | No |
+| 18:89 | ثُمَّ أَتْبَعَ سَبَبًا | No | No | Yes |
+| 18:92 | ثُمَّ أَتْبَعَ سَبَبًا | No | No | Yes |
+| 18:103 | بِالْأَخْسَرِينَ أَعْمَالًا | No | No | Yes |
+
+This matches Nurtawab's point-by-point summary:
+- 18:13 is counted by both Medinan counts; only Damascene omits it.
+- 18:22 is counted only by Later Medinan.
+- 18:23 is omitted only by Later Medinan.
+- 18:32 and 18:84 are omitted by First Medinan (and Meccan), but counted
+  by Later Medinan and Kufan.
+- 18:35 is omitted by Later Medinan (and Damascene), but counted by First
+  Medinan and Kufan.
+- The three *sabab* endings at 18:85, 18:89 and 18:92 are counted by Kufan
+  and Basran, and omitted by both Medinan counts.
+- 18:86 is counted by First Medinan but omitted by Later Medinan and Kufan.
+- 18:103 is omitted by both Medinan counts and counted by Kufan.
+
+The same article confirms the five negative controls at 18:2, 18:15, 18:21,
+18:22 and 18:33: these resemble verse-ending phrases but are not counted as
+terminals in the recognised conventions. The validator checks that none is
+promoted to a boundary.
+
+### Interpretation and limits
+
+Al-Dānī's chapter entry reports 105 verses for both Medinan counts, 110 for
+Kufan, 106 for Damascene and 111 for Basran. Nurtawab explicitly notes that
+al-Dānī follows Medinan II and summarises the eleven disputed positions.
+This is strong independent support for the target three-way delta used here.
+
+The crosswalk's 1,584 word indexes are offsets in the token stream produced
+from the canonical AlQuran Cloud `quran-uthmani` edition by this project's
+whitespace/token normaliser. They are implementation coordinates, not a
+claim that the project's token count reproduces al-Dānī's separately reported
+chapter word count. The SHA-256 digest, exact phrase matches, source-Ayah
+identities and boundary arrays bind the offsets to the exact API text used.
+Any future change of edition or tokenisation must regenerate and revalidate
+the offsets; the indexes must never be transferred by verse number alone.
+
+The two inserted Medinan boundaries are internal to source audio Ayahs:
+First Medinan splits source global Ayah 2226 at 18:86, and Later Medinan
+splits source global Ayah 2162 at 18:22. The crosswalk correctly preserves
+both source identities across their split intervals. This validates the
+display-number mapping; it does not solve how an individual split segment
+should be recited. Audio policy remains a separate design and verification
+gate, and `runtimeReady=false` remains mandatory.
+
+Sources:
+- Abū ʿAmr al-Dānī, *Al-Bayān fī ʿadd āy al-Qurʾān*, ed. Ghānim Qaddūrī
+  al-Ḥamad (1994), Al-Kahf pp. 179–180 and the discussion of unique endings
+  on pp. 89, 102–105:
+  https://qurangallery.com/maktabah/book/5542/p/1
+- Ervan Nurtawab, “Qur’anic readings and verse divisions in 18th-century
+  Banten Qur’ans A.51, W.277 and RAS Arabic 4,” *Indonesia and the Malay World*
+  51(150) (2023), pp. 130–132:
+  https://doi.org/10.1080/13639811.2023.2213588
+- Muhammad Riyaadh Obaray, *Qur’anic Verse Enumeration: Its Study and
+  Transmission: A Commentary of al-Kāmil* (2021), sigla key pp. 38–40 and
+  Al-Kahf pp. 61–64:
+  https://al-tanzil.co.za/quranic-verse-enumeration-al-kamil-commentary/
