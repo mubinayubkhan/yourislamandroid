@@ -58,6 +58,7 @@ class QuranActivity : AppCompatActivity() {
     private var currentArabicAyahs = JSONArray()
     private var currentTranslations: Map<Int,String> = emptyMap()
     private var audioPlayer: MediaPlayer? = null
+    private var audioSessionActive = false
     private var audioPlaybackToken = 0
     private var audioRequestToken = 0
     private var reciterAudioUrls: Map<Int,List<String>> = emptyMap()
@@ -187,7 +188,7 @@ class QuranActivity : AppCompatActivity() {
         surahList=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         body.addView(surahList)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        addAudioMiniPlayer()
+        if(audioSessionActive) addAudioMiniPlayer()
 
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
@@ -969,6 +970,7 @@ class QuranActivity : AppCompatActivity() {
     }
 
     private fun playQuranAudio(urls:List<String>,title:String) {
+        audioSessionActive=true
         val token=++audioPlaybackToken
         playQuranAudioCandidate(urls,title,0,token)
     }
@@ -976,6 +978,7 @@ class QuranActivity : AppCompatActivity() {
     private fun playQuranAudioCandidate(urls:List<String>,title:String,index:Int,token:Int) {
         if(token!=audioPlaybackToken) return
         if(index>=urls.size) {
+            audioSessionActive=false
             audioStatus?.text="Could not play this recording. No working audio source was returned."
             audioControl?.text="▶"
             if(continuousSurahPlayback) continuousSurahPlayback=false
@@ -993,7 +996,7 @@ class QuranActivity : AppCompatActivity() {
                 setOnCompletionListener {
                     if(token==audioPlaybackToken) {
                         if(continuousSurahPlayback) playNextSurahAyah()
-                        else { audioStatus?.text="Playback finished"; audioControl?.text="▶" }
+                        else { audioSessionActive=false; audioStatus?.text="Playback finished"; audioControl?.text="▶" }
                     }
                 }
                 setOnErrorListener { _,what,extra ->
@@ -1002,6 +1005,7 @@ class QuranActivity : AppCompatActivity() {
                         audioStatus?.text="Trying an alternative audio stream…"
                         playQuranAudioCandidate(urls,title,index+1,token)
                     } else if(token==audioPlaybackToken) {
+                        audioSessionActive=false
                         audioStatus?.text="Could not play this recording (audio error $what/$extra)."
                         audioControl?.text="▶"
                         if(continuousSurahPlayback) continuousSurahPlayback=false
@@ -1016,6 +1020,7 @@ class QuranActivity : AppCompatActivity() {
             android.util.Log.w("QuranAudio","Unable to prepare audio url=$url",e)
             if(index+1<urls.size) playQuranAudioCandidate(urls,title,index+1,token)
             else {
+                audioSessionActive=false
                 audioStatus?.text="Unable to start audio playback."
                 audioControl?.text="▶"
                 if(continuousSurahPlayback) continuousSurahPlayback=false
@@ -1024,6 +1029,7 @@ class QuranActivity : AppCompatActivity() {
     }
 
     private fun releaseAudio() {
+        audioSessionActive=false
         audioPlaybackToken++
         try { audioPlayer?.release() } catch (_:Exception) {}
         audioPlayer=null
