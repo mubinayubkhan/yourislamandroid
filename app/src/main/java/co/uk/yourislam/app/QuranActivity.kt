@@ -896,12 +896,12 @@ class QuranActivity : AppCompatActivity() {
         }
         val target=displayNumbers.firstNotNullOfOrNull { number -> findTagged(body,"ayah_card_$number") } ?: return
         readerScroll.post {
-            // Resolve the card in ScrollView content coordinates, accounting for
-            // nested layouts and status/navigation-bar insets.
+            // Ask the ScrollView to reveal the selected card itself. This lets
+            // Android resolve the descendant's position through nested layouts.
             val bounds=android.graphics.Rect()
             target.getDrawingRect(bounds)
-            readerScroll.offsetDescendantRectToMyCoords(target,bounds)
-            readerScroll.smoothScrollTo(0,(bounds.top-dp(22)).coerceAtLeast(0))
+            bounds.inset(0,-dp(18))
+            target.requestRectangleOnScreen(bounds,true)
         }
     }
 
