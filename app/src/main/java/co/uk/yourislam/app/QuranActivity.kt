@@ -367,6 +367,7 @@ class QuranActivity : AppCompatActivity() {
         }
         scroll.addView(body)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         val p=palette()
         body.addView(label("Experimental Arabic reader",19f,p.ink,true,Typeface.SERIF))
         body.addView(label("The Arabic text is reconstructed from the canonical Uthmani source using the validated word-end offsets. This view does not change your normal reader, bookmarks or reading progress.",12f,p.muted).apply {
@@ -1077,6 +1078,7 @@ class QuranActivity : AppCompatActivity() {
         body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(14),dp(16),dp(24)) }
         readerScroll.addView(body)
         root.addView(readerScroll,LinearLayout.LayoutParams(-1,0,1f))
+        addAudioMiniPlayer()
         ViewCompat.setOnApplyWindowInsetsListener(root) { v,insets ->
             val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(0,bars.top,0,bars.bottom)
