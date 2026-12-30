@@ -581,8 +581,7 @@ class QuranActivity : AppCompatActivity() {
                 gravity=Gravity.CENTER; background=panel(p.deep,p.gold,12)
                 layoutParams=LinearLayout.LayoutParams(dp(40),dp(40)).apply { marginEnd=dp(11) }
             }
-            audioPanel=panel
-        val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
+            val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
             words.addView(label(english,15f,p.ink,true))
             words.addView(label("$meaning · $ayahs Ayahs · $revelation",11f,p.muted).apply { setPadding(0,dp(3),0,0) })
             val arabicText=label(arabic,22f,p.gold,true,Typeface.SERIF).apply {
@@ -838,6 +837,7 @@ class QuranActivity : AppCompatActivity() {
         }
         panel.addView(audioControl)
         panel.addView(label("♬",18f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(8),dp(4),dp(8)); contentDescription="Change reciter"; setOnClickListener { showReciterPicker() } })
+        audioPanel=panel
         root.addView(panel,LinearLayout.LayoutParams(-1,-2).apply { setMargins(dp(12),dp(6),dp(12),dp(8)) })
     }
     private var currentAudioAyah:Int? = null
