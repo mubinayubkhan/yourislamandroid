@@ -859,7 +859,8 @@ class QuranActivity : AppCompatActivity() {
         audioSeekBar=SeekBar(this).apply {
             max=109
             progress=0
-            setPadding(0,0,0,0)
+            // Keep the thumb and track comfortably inset from the mini-player edges.
+            setPadding(dp(12),0,dp(12),0)
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar:SeekBar?,progress:Int,fromUser:Boolean) {
                     if(fromUser) audioSeekLabel?.text="Ayah ${progress+1} / ${currentArabicAyahs.length()}"
