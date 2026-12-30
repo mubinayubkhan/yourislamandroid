@@ -169,6 +169,34 @@ def build_sequence(flat: list[dict[str, Any]], kufan_ends: list[int], remove_aya
     return sequence
 
 
+def build_crosswalk(sequences: dict[str, list[dict[str, Any]]], flat: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Create atomic word-range rows where all three numbering schemes overlap."""
+    schemes = ("kufan", "firstMedinan", "laterMedinan")
+    ends = {name: [row["wordIndex"] for row in sequences[name]] for name in schemes}
+    all_ends = sorted(set().union(*(set(values) for values in ends.values())))
+    result = []
+    previous_end = 0
+    cursors = {name: 0 for name in schemes}
+    for end in all_ends:
+        row = {
+            "startWordIndex": previous_end + 1,
+            "endWordIndex": end,
+            "sourceGlobalAyahStart": flat[previous_end]["sourceGlobalAyah"],
+            "sourceGlobalAyahEnd": flat[end - 1]["sourceGlobalAyah"],
+        }
+        for name in schemes:
+            while cursors[name] < len(ends[name]) and ends[name][cursors[name]] < end:
+                cursors[name] += 1
+            if cursors[name] >= len(ends[name]):
+                raise ValueError(f"{name} sequence does not cover crosswalk word {end}")
+            row[name + "Ayah"] = cursors[name] + 1
+        result.append(row)
+        previous_end = end
+    if previous_end != len(flat):
+        raise ValueError("Crosswalk does not cover the complete Surah text")
+    return result
+
+
 def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_url: str) -> dict[str, Any]:
     if surah.get("number") != 18 or len(surah.get("ayahs", [])) != EXPECTED["kufan"]:
         raise ValueError("Canonical API source is not Surah 18 with exactly 110 Kufan Ayahs")
@@ -221,10 +249,17 @@ def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_ur
     later_insert = phrase_positions[later_delta["insertAfterPhraseAtReferenceAyah"]]
     first = build_sequence(flat, kufan_ends, first_delta["removeKufanEndAfterAyah"], first_insert)
     later = build_sequence(flat, kufan_ends, later_delta["removeKufanEndAfterAyah"], later_insert)
+    kufan = [boundary_record(flat, offset, "kufan_terminal") for offset in kufan_ends]
+    for display_number, record in enumerate(kufan, start=1):
+        record["displayAyah"] = display_number
     if len(first) != EXPECTED["firstMedinan"] or len(later) != EXPECTED["laterMedinan"]:
         raise ValueError(f"Count mismatch: First={len(first)}, Later={len(later)}")
-    if first[-1]["wordIndex"] != len(flat) or later[-1]["wordIndex"] != len(flat):
+    if any(sequence[-1]["wordIndex"] != len(flat) for sequence in (first, later, kufan)):
         raise ValueError("Final boundary must terminate the complete Surah text")
+    sequences = {"kufan": kufan, "firstMedinan": first, "laterMedinan": later}
+    crosswalk = build_crosswalk(sequences, flat)
+    if sum(row["endWordIndex"] - row["startWordIndex"] + 1 for row in crosswalk) != len(flat):
+        raise ValueError("Crosswalk word coverage is incomplete")
 
     text_digest = hashlib.sha256(" ".join(item["word"] for item in flat).encode("utf-8")).hexdigest()
     return {
@@ -236,8 +271,13 @@ def validate_and_generate(data: dict[str, Any], surah: dict[str, Any], source_ur
         "sourceCounts": {"kufan": len(kufan_ends), "totalWords": len(flat)},
         "disputedEndpoints": resolved,
         "negativeControlsValidated": len(data["negativeControls"]),
-        "sequences": {"firstMedinan": first, "laterMedinan": later},
-        "counts": {"firstMedinan": len(first), "laterMedinan": len(later)},
+        "sequences": sequences,
+        "crosswalk": {
+            "description": "Each row is a contiguous word range within which the displayed Ayah number is stable in all three counting traditions.",
+            "rowCount": len(crosswalk),
+            "rows": crosswalk,
+        },
+        "counts": {"kufan": len(kufan), "firstMedinan": len(first), "laterMedinan": len(later)},
         "runtimeReady": False,
     }
 
