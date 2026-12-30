@@ -21,6 +21,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.media.MediaPlayer
 import android.widget.TextView
 import android.widget.Toast
@@ -69,6 +70,8 @@ class QuranActivity : AppCompatActivity() {
     private var audioStatus: TextView? = null
     private var audioControl: TextView? = null
     private var audioPanel: LinearLayout? = null
+    private var audioSeekBar: SeekBar? = null
+    private var audioSeekLabel: TextView? = null
     private var currentAudioTitle: String? = null
 
     private data class Palette(val bg:Int,val deep:Int,val gold:Int,val ink:Int,val muted:Int,val surface:Int,val line:Int,val soft:Int)
@@ -300,6 +303,7 @@ class QuranActivity : AppCompatActivity() {
                     runOnUiThread {
                         if(continuousSurahPlayback && selectedSurah==18 && currentAudioSurah==18) {
                             currentArabicAyahs=ayahs
+                            syncAudioSeekBar()
                             playSurahAyahAtIndex(0)
                         }
                     }
@@ -798,9 +802,12 @@ class QuranActivity : AppCompatActivity() {
     private fun addAudioMiniPlayer() {
         val p=palette()
         val panel=LinearLayout(this).apply {
-            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
+            orientation=LinearLayout.VERTICAL
             setPadding(dp(14),dp(8),dp(14),dp(8))
             background=GradientDrawable().apply { setColor(p.deep); cornerRadius=dp(18).toFloat(); setStroke(dp(1),p.gold) }
+        }
+        val controls=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
         }
         val words=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
         words.addView(label("QURAN AUDIO",9f,p.gold,true))
@@ -814,7 +821,7 @@ class QuranActivity : AppCompatActivity() {
         }
         audioStatus=label(initialStatus,11f,Color.WHITE)
         words.addView(audioStatus)
-        panel.addView(words)
+        controls.addView(words)
         audioControl=label("▶",22f,p.gold,true).apply {
             gravity=Gravity.CENTER; setPadding(dp(14),dp(8),dp(8),dp(8))
             text=if(activePlayer!=null && runCatching { activePlayer.isPlaying }.getOrDefault(false)) "Ⅱ" else "▶"
@@ -836,10 +843,55 @@ class QuranActivity : AppCompatActivity() {
                 }
             }
         }
-        panel.addView(audioControl)
-        panel.addView(label("♬",18f,p.gold,true).apply { gravity=Gravity.CENTER; setPadding(dp(12),dp(8),dp(4),dp(8)); contentDescription="Change reciter"; setOnClickListener { showReciterPicker() } })
+        controls.addView(audioControl)
+        controls.addView(label("♬",18f,p.gold,true).apply {
+            gravity=Gravity.CENTER; setPadding(dp(12),dp(8),dp(4),dp(8))
+            contentDescription="Change reciter"; setOnClickListener { showReciterPicker() }
+        })
+        panel.addView(controls)
+        val seekRow=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            visibility=View.GONE
+            setPadding(0,dp(3),0,0)
+        }
+        audioSeekLabel=label("Ayah 1 / 110",10f,p.gold,true)
+        seekRow.addView(audioSeekLabel)
+        audioSeekBar=SeekBar(this).apply {
+            max=109
+            progress=0
+            setPadding(0,0,0,0)
+            setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar:SeekBar?,progress:Int,fromUser:Boolean) {
+                    if(fromUser) audioSeekLabel?.text="Ayah ${progress+1} / ${currentArabicAyahs.length()}"
+                }
+                override fun onStartTrackingTouch(seekBar:SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar:SeekBar?) {
+                    val target=seekBar?.progress ?: return
+                    if(continuousSurahPlayback && currentArabicAyahs.length()>0) {
+                        playSurahAyahAtIndex(target)
+                    }
+                }
+            })
+        }
+        seekRow.addView(audioSeekBar,LinearLayout.LayoutParams(-1,dp(34)))
+        panel.addView(seekRow)
         audioPanel=panel
+        panel.tag="quran_audio_panel"
+        seekRow.tag="quran_audio_seek_row"
         root.addView(panel,LinearLayout.LayoutParams(-1,-2).apply { setMargins(dp(12),dp(6),dp(12),dp(8)) })
+        syncAudioSeekBar()
+    }
+
+    private fun syncAudioSeekBar() {
+        val bar=audioSeekBar ?: return
+        val available=continuousSurahPlayback && currentArabicAyahs.length()>0
+        val row=findTagged(audioPanel ?: return,"quran_audio_seek_row") ?: return
+        row.visibility=if(available) View.VISIBLE else View.GONE
+        if(!available) return
+        val last=(currentArabicAyahs.length()-1).coerceAtLeast(0)
+        bar.max=last
+        bar.progress=currentSurahAyahIndex.coerceIn(0,last)
+        audioSeekLabel?.text="Ayah ${currentSurahAyahIndex+1} / ${currentArabicAyahs.length()}"
     }
     private var currentAudioAyah:Int? = null
     private var currentAudioSurah:Int? = null
@@ -940,6 +992,7 @@ class QuranActivity : AppCompatActivity() {
         }
         loadReciterAudio(surah) { ready ->
             if(ready && continuousSurahPlayback && currentAudioSurah==surah && currentArabicAyahs.length()>0) {
+                syncAudioSeekBar()
                 playSurahAyahAtIndex(0)
             }
         }
@@ -954,6 +1007,7 @@ class QuranActivity : AppCompatActivity() {
             return
         }
         currentSurahAyahIndex=index
+        syncAudioSeekBar()
         val ayah=currentArabicAyahs.optJSONObject(index) ?: return
         val ayahNumber=ayah.optInt("numberInSurah",index+1)
         val globalNumber=ayah.optInt("number")
