@@ -869,6 +869,7 @@ class QuranActivity : AppCompatActivity() {
                     val target=seekBar?.progress ?: return
                     if(continuousSurahPlayback && currentArabicAyahs.length()>0) {
                         playSurahAyahAtIndex(target)
+                        scrollToPlayingAyah()
                     }
                 }
             })
@@ -880,6 +881,26 @@ class QuranActivity : AppCompatActivity() {
         seekRow.tag="quran_audio_seek_row"
         root.addView(panel,LinearLayout.LayoutParams(-1,-2).apply { setMargins(dp(12),dp(6),dp(12),dp(8)) })
         syncAudioSeekBar()
+    }
+
+    private fun scrollToPlayingAyah() {
+        val sourceAyah=currentAudioAyah ?: return
+        val displayNumbers=if(readerMode=="medinan-experimental") {
+            medinanDisplayAyahBySourceAyah[sourceAyah] ?: emptyList()
+        } else {
+            val ayahNumber=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }
+                .firstOrNull { it.optInt("number")==sourceAyah }?.optInt("numberInSurah")
+            if(ayahNumber!=null) listOf(ayahNumber) else emptyList()
+        }
+        val target=displayNumbers.firstNotNullOfOrNull { number -> findTagged(body,"ayah_card_$number") } ?: return
+        readerScroll.post {
+            val location=IntArray(2)
+            target.getLocationOnScreen(location)
+            val scrollLocation=IntArray(2)
+            readerScroll.getLocationOnScreen(scrollLocation)
+            val targetY=readerScroll.scrollY+(location[1]-scrollLocation[1])-dp(18)
+            readerScroll.smoothScrollTo(0,targetY.coerceAtLeast(0))
+        }
     }
 
     private fun syncAudioSeekBar() {
