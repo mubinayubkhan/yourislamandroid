@@ -987,19 +987,15 @@ class QuranActivity : AppCompatActivity() {
     private var surahAudioRequestToken=0
     private var continuousSurahPlayback=false
     private var currentSurahAyahIndex=0
+    // Keep the Medinan source position separately from the shared seek-bar/player
+    // state. Reciter changes rebuild that state, so this is the stable resume point.
+    private var lastMedinanPlaybackIndex=0
     private var highlightedPlayingAyah=0
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
         if(currentAudioIsSurah) {
-            // The global Ayah ID is the authoritative identity of the currently
-            // playing clip. Resolve it back to the source-Surah index before
-            // rebuilding the player for a different reciter; the seek-bar index
-            // can be stale while the next clip is being prepared.
-            val resumeIndex=if(readerMode=="medinan-experimental" && currentAudioAyah!=null && currentArabicAyahs.length()>0) {
-                val globalAyah=currentAudioAyah!!
-                (0 until currentArabicAyahs.length()).firstOrNull { index ->
-                    currentArabicAyahs.optJSONObject(index)?.optInt("number")==globalAyah
-                } ?: currentSurahAyahIndex
+            val resumeIndex=if(readerMode=="medinan-experimental") {
+                lastMedinanPlaybackIndex.coerceIn(0,109)
             } else currentSurahAyahIndex
             if(readerMode=="medinan-experimental") playMedinanSurah(resumeIndex) else playSurah(surah,resumeIndex)
         } else {
@@ -1107,6 +1103,7 @@ class QuranActivity : AppCompatActivity() {
             return
         }
         currentSurahAyahIndex=index
+        if(readerMode=="medinan-experimental") lastMedinanPlaybackIndex=index.coerceIn(0,109)
         syncAudioSeekBar()
         val ayah=currentArabicAyahs.optJSONObject(index) ?: return
         val ayahNumber=ayah.optInt("numberInSurah",index+1)
