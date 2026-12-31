@@ -929,12 +929,14 @@ class QuranActivity : AppCompatActivity() {
         }
         val target=displayNumbers.firstNotNullOfOrNull { number -> findTagged(body,"ayah_card_$number") } ?: return
         readerScroll.post {
-            // Ask the ScrollView to reveal the selected card itself. This lets
-            // Android resolve the descendant's position through nested layouts.
+            // Convert the card's bounds into ScrollView coordinates before
+            // scrolling. View.top is relative to its immediate parent and can
+            // be misleading when the reader body is taller than the viewport.
             val bounds=android.graphics.Rect()
             target.getDrawingRect(bounds)
-            bounds.inset(0,-dp(18))
-            target.requestRectangleOnScreen(bounds,true)
+            readerScroll.offsetDescendantRectToMyCoords(target,bounds)
+            val desiredY=(bounds.top-dp(18)).coerceAtLeast(0)
+            readerScroll.smoothScrollTo(0,desiredY)
         }
     }
 
@@ -1329,14 +1331,11 @@ class QuranActivity : AppCompatActivity() {
             currentCards.forEachIndexed { index, card ->
                 card.background=ayahCardBackground(displayNumbers[index],palette())
             }
-            val current=currentCards.firstOrNull()
-            if(current!=null) readerScroll.post {
-                val top=current.top
-                val bottom=current.bottom
-                val visibleTop=readerScroll.scrollY
-                val visibleBottom=visibleTop+readerScroll.height
-                if(top<visibleTop || bottom>visibleBottom) readerScroll.smoothScrollTo(0,(top-dp(18)).coerceAtLeast(0))
-            }
+            // Use the same descendant-coordinate scroll path as the seek bar.
+            // The previous top/bottom comparison mixed body-relative card
+            // coordinates with ScrollView-relative scrollY, causing the
+            // Medinan reader to jump to the wrong position after reciter changes.
+            if(currentCards.isNotEmpty()) scrollToPlayingAyah()
             return
         }
         val previous=highlightedPlayingAyah
