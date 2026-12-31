@@ -447,7 +447,9 @@ class QuranActivity : AppCompatActivity() {
                 if(words.size+4!=sourceWordCount) throw IllegalStateException("Canonical word count does not match validated data after separating the opening Bismillah")
                 val adjustedEnds=(0 until ends.length()).map { ends.optInt(it)-4 }
                 if(adjustedEnds.last()!=words.size) throw IllegalStateException("Final boundary does not cover the Surah after separating the opening Bismillah")
+                if(sourceRanges.keys!=translationByGlobal.keys) throw IllegalStateException("Arabic and translation source Ayah IDs do not match")
                 val segments=mutableListOf<MedinanSegment>()
+                var translatedSourceCount=0
                 var previous=0
                 for(i in 0 until ends.length()) {
                     val end=adjustedEnds[i]
@@ -471,16 +473,14 @@ class QuranActivity : AppCompatActivity() {
                     val translationParts=completedSourceGlobals.map { global ->
                         translationByGlobal[global] ?: throw IllegalStateException("Missing translation for source Ayah ID " + global)
                     }
+                    translatedSourceCount+=completedSourceGlobals.size
                     segments.add(MedinanSegment(i+1,slice.joinToString(" ") { it.text },
                         if(completeSourceAyah) onlyGlobal!! else declaredGlobal,
                         if(completeSourceAyah) slice.first().ayahInSurah else 0,
                         completeSourceAyah,translationParts.joinToString("\\n\\n")))
                     previous=end
                 }
-                val translatedGlobals=segments.flatMap { segment ->
-                    segment.translation.takeIf { it.isNotBlank() }?.let { it.split("\\n\\n") } ?: emptyList()
-                }
-                if(previous!=words.size || segments.size!=105 || translatedGlobals.size!=110 || translationByGlobal.size!=110)
+                if(previous!=words.size || segments.size!=105 || translatedSourceCount!=110 || translationByGlobal.size!=110)
                     throw IllegalStateException("Arabic boundary or translation coverage check failed")
                 runOnUiThread {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
