@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "surahNumber": 11,
+  "surahName": "Hud",
+  "referenceNumbering": "Kufan",
+  "description": "Source-backed classifications for the seven disputed Hud verse endings. The Arabic text and translation are never edited; this fixture changes only the locations of displayed verse boundaries. Word offsets are generated and API-validated by scripts/validate_hud_verse_count_fixture.py.",
+  "source": {
+    "author": "Abu Amr al-Dani",
+    "title": "Al-Bayan fi add ay al-Quran",
+    "publication": "Edited by Ghanim Qadduri al-Hamad, Kuwait, 1994, vol. 1, p. 165 (Surah Hud)",
+    "url": "https://khzanah.com/books/5542/text/ar/11",
+    "basis": "Classical primary source. The chapter entry explicitly reports 123 Kufan, 122 First Medinan and 121 Later Medinan ayahs and identifies the seven disputed endings."
+  },
+  "endpoints": [
+    {
+      "referenceAyah": 54,
+      "matchPhraseArabic": "إِنِّي بَرِيءٌ مِمَّا تُشْرِكُونَ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourceNote": "Counted by Kufan only; al-Dani says the remaining counts do not count it."
+    },
+    {
+      "referenceAyah": 74,
+      "matchPhraseArabic": "يُجَادِلُنَا فِي قَوْمِ لُوطٍ",
+      "firstMedinan": true,
+      "laterMedinan": true,
+      "kufan": true,
+      "sourceNote": "Counted by all except Basran. This is the second 'people of Lot' ending; the earlier 'إِلَىٰ قَوْمِ لُوطٍ' is counted by all and is not a disputed position."
+    },
+    {
+      "referenceAyah": 82,
+      "matchPhraseArabic": "مِنْ سِجِّيلٍ",
+      "firstMedinan": false,
+      "laterMedinan": true,
+      "kufan": false,
+      "sourceNote": "Counted by Later Medinan and Meccan only."
+    },
+    {
+      "referenceAyah": 82,
+      "matchPhraseArabic": "مَنْضُودٍ",
+      "firstMedinan": true,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourceNote": "Counted by all except Later Medinan and Meccan; the Later Medinan count uses the preceding 'مِنْ سِجِّيلٍ' boundary instead."
+    },
+    {
+      "referenceAyah": 86,
+      "matchPhraseArabic": "إِنْ كُنْتُمْ مُؤْمِنِينَ",
+      "firstMedinan": true,
+      "laterMedinan": true,
+      "kufan": false,
+      "sourceNote": "Counted by both Medinan counts and Meccan; not counted by the other counts."
+    },
+    {
+      "referenceAyah": 118,
+      "matchPhraseArabic": "وَلَا يَزَالُونَ مُخْتَلِفِينَ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourceNote": "Not counted by either Medinan count or Meccan; counted by the other counts."
+    },
+    {
+      "referenceAyah": 121,
+      "matchPhraseArabic": "إِنَّا عَامِلُونَ",
+      "firstMedinan": true,
+      "laterMedinan": false,
+      "kufan": true,
+      "sourceNote": "Not counted by Later Medinan or Meccan; counted by the remaining counts."
+    }
+  ],
+  "counts": {
+    "kufan": 123,
+    "firstMedinan": 122,
+    "laterMedinan": 121,
+    "status": "source_reported_totals"
+  },
+  "countReconciliation": {
+    "firstMedinan": {
+      "referenceCount": 123,
+      "removeKufanEndAfterAyah": [
+        54,
+        118
+      ],
+      "insertAfterPhraseAtReferenceAyah": 86,
+      "result": 122
+    },
+    "laterMedinan": {
+      "referenceCount": 123,
+      "removeKufanEndAfterAyah": [
+        54,
+        118,
+        121
+      ],
+      "insertAfterPhraseAtReferenceAyah": 86,
+      "replaceKufanEndAfterAyah": 82,
+      "replaceWithPhrase": "مِنْ سِجِّيلٍ",
+      "result": 121
+    },
+    "explanation": "The Later Medinan count replaces the Kufan terminal after مَنْضُودٍ with a terminal after مِنْ سِجِّيلٍ. This is a boundary relocation within the same source Ayah, not an extra verse."
+  },
+  "negativeControls": [],
+  "safeguards": {
+    "sourceTextMustRemainByteForByteUnchanged": true,
+    "translationTextMustRemainByteForByteUnchanged": true,
+    "boundaryOnlyExperiment": true,
+    "runtimeReady": false,
+    "note": "No Arabic text, translation wording, source Ayah, or audio is modified. Only display-boundary coordinates and labels are derived."
+  }
+}
