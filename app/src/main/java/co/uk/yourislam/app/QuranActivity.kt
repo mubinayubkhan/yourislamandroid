@@ -362,6 +362,8 @@ class QuranActivity : AppCompatActivity() {
         currentArabicAyahs=JSONArray()
         currentTranslations=emptyMap()
         readerMode="medinan-experimental"
+        pendingMedinanSourceAyahNumber=null
+        highlightedMedinanPlayingAyahs=emptySet()
         activeScreen="medinan"
         requestToken++
         val token=requestToken
@@ -486,12 +488,11 @@ class QuranActivity : AppCompatActivity() {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
                     body.removeView(loading)
                     medinanDisplayAyahBySourceAyah=displayAyahBySourceAyah.mapValues { it.value.toList() }
-                    highlightedMedinanPlayingAyahs=emptySet()
-                    // Audio can begin while the Medinan boundary data is still loading.
-                    // Reconcile the active source Ayah now that the display crosswalk exists.
+                    // Playback may have started before this crosswalk was available. Keep the
+                    // source Ayah request and apply it after the display cards are mounted.
                     if(continuousSurahPlayback && currentAudioSurah==18) {
                         currentArabicAyahs.optJSONObject(currentSurahAyahIndex)?.let { activeAyah ->
-                            highlightPlayingAyah(activeAyah.optInt("numberInSurah",currentSurahAyahIndex+1))
+                            pendingMedinanSourceAyahNumber=activeAyah.optInt("numberInSurah",currentSurahAyahIndex+1)
                         }
                     }
                     body.addView(label(openingBasmala,27f,p.gold,false,Typeface.SERIF).apply {
@@ -543,6 +544,9 @@ class QuranActivity : AppCompatActivity() {
                     body.addView(label("Verified: 105 displayed Ayahs · " + words.size + " Arabic word tokens · complete Surah coverage.",10f,p.muted).apply {
                         gravity=Gravity.CENTER; setPadding(0,dp(12),0,dp(8))
                     })
+                    // Re-apply only after all tagged cards exist. This covers both continuous
+                    // playback and a single-Ayah tap that raced the boundary-data request.
+                    pendingMedinanSourceAyahNumber?.let { highlightPlayingAyah(it) }
                 }
             } catch(e:Exception) {
                 runOnUiThread {
@@ -1345,9 +1349,12 @@ class QuranActivity : AppCompatActivity() {
 
     private var medinanDisplayAyahBySourceAyah:Map<Int,List<Int>> = emptyMap()
     private var highlightedMedinanPlayingAyahs:Set<Int> = emptySet()
+    // Retain the source numbering request even when audio starts before the crosswalk loads.
+    private var pendingMedinanSourceAyahNumber:Int? = null
 
     private fun highlightPlayingAyah(ayahNumber:Int) {
         if(readerMode=="medinan-experimental") {
+            pendingMedinanSourceAyahNumber=ayahNumber
             // Wait for the validated source-to-display crosswalk; falling back to
             // source numbering can highlight an unrelated Medinan card.
             val displayNumbers=medinanDisplayAyahBySourceAyah[ayahNumber] ?: return
