@@ -1094,6 +1094,19 @@ class QuranActivity : AppCompatActivity() {
         playQuranAudioCandidate(urls,title,0,token)
     }
 
+    private fun restoreActivePlaybackHighlight() {
+        if(currentAudioIsSurah && continuousSurahPlayback) {
+            val ayah=currentArabicAyahs.optJSONObject(currentSurahAyahIndex) ?: return
+            highlightPlayingAyah(ayah.optInt("numberInSurah",currentSurahAyahIndex+1))
+            return
+        }
+        val global=currentAudioAyah ?: return
+        val ayah=(0 until currentArabicAyahs.length())
+            .mapNotNull { currentArabicAyahs.optJSONObject(it) }
+            .firstOrNull { it.optInt("number")==global } ?: return
+        highlightPlayingAyah(ayah.optInt("numberInSurah"))
+    }
+
     private fun playQuranAudioCandidate(urls:List<String>,title:String,index:Int,token:Int) {
         if(token!=audioPlaybackToken) return
         if(index>=urls.size) {
@@ -1110,6 +1123,9 @@ class QuranActivity : AppCompatActivity() {
             audioPlayer=MediaPlayer().apply {
                 setOnPreparedListener { player ->
                     if(token==audioPlaybackToken) {
+                        // Reapply after the replacement stream is prepared: reciter changes
+                        // can rebuild playback state while the reader cards remain mounted.
+                        restoreActivePlaybackHighlight()
                         audioStatus?.text="Playing · $title"; audioControl?.text="Ⅱ"; player.start()
                     }
                 }
