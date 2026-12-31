@@ -487,6 +487,13 @@ class QuranActivity : AppCompatActivity() {
                     body.removeView(loading)
                     medinanDisplayAyahBySourceAyah=displayAyahBySourceAyah.mapValues { it.value.toList() }
                     highlightedMedinanPlayingAyahs=emptySet()
+                    // Audio can begin while the Medinan boundary data is still loading.
+                    // Reconcile the active source Ayah now that the display crosswalk exists.
+                    if(continuousSurahPlayback && currentAudioSurah==18) {
+                        currentArabicAyahs.optJSONObject(currentSurahAyahIndex)?.let { activeAyah ->
+                            highlightPlayingAyah(activeAyah.optInt("numberInSurah",currentSurahAyahIndex+1))
+                        }
+                    }
                     body.addView(label(openingBasmala,27f,p.gold,false,Typeface.SERIF).apply {
                         gravity=Gravity.CENTER
                         textDirection=View.TEXT_DIRECTION_RTL
@@ -923,7 +930,9 @@ class QuranActivity : AppCompatActivity() {
         val sourceAyahNumber=currentArabicAyahs.optJSONObject(currentSurahAyahIndex)
             ?.optInt("numberInSurah") ?: return
         val displayNumbers=if(readerMode=="medinan-experimental") {
-            medinanDisplayAyahBySourceAyah[sourceAyahNumber] ?: listOf(sourceAyahNumber)
+            // Do not guess a displayed verse number before the Medinan crosswalk
+            // has loaded: source Kufan numbering is not the same as display numbering.
+            medinanDisplayAyahBySourceAyah[sourceAyahNumber] ?: return
         } else {
             listOf(sourceAyahNumber)
         }
@@ -1339,7 +1348,9 @@ class QuranActivity : AppCompatActivity() {
 
     private fun highlightPlayingAyah(ayahNumber:Int) {
         if(readerMode=="medinan-experimental") {
-            val displayNumbers=medinanDisplayAyahBySourceAyah[ayahNumber] ?: listOf(ayahNumber)
+            // Wait for the validated source-to-display crosswalk; falling back to
+            // source numbering can highlight an unrelated Medinan card.
+            val displayNumbers=medinanDisplayAyahBySourceAyah[ayahNumber] ?: return
             val previous=highlightedMedinanPlayingAyahs
             highlightedMedinanPlayingAyahs=displayNumbers.toSet()
             previous.forEach { number -> findTagged(body,"ayah_card_$number")?.background=ayahCardBackground(number,palette()) }
