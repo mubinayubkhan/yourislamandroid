@@ -280,15 +280,31 @@ class QuranActivity : AppCompatActivity() {
 
 
     private fun playMedinanSurah(startIndex:Int=currentSurahAyahIndex) {
+        // Freeze the exact source Ayah before requesting another reciter. Otherwise the
+        // outgoing MediaPlayer can complete during the network request and advance the
+        // shared index while the replacement stream is being prepared.
+        val resumeIndex=startIndex.coerceIn(0,109)
+        audioPlaybackToken++
+        try { audioPlayer?.release() } catch (_:Exception) {}
+        audioPlayer=null
         selectedSurah=18
         currentAudioSurah=18
         currentAudioAyah=null
         currentAudioIsSurah=true
         continuousSurahPlayback=true
-        currentSurahAyahIndex=startIndex.coerceIn(0,109)
+        currentSurahAyahIndex=resumeIndex
         audioStatus?.text="Preparing the original Surah audio sequence…"
+        audioControl?.text="▶"
         loadReciterAudio(18) { audioReady ->
-            if(!audioReady || !continuousSurahPlayback || selectedSurah!=18) return@loadReciterAudio
+            if(!audioReady || !continuousSurahPlayback || selectedSurah!=18 || currentAudioSurah!=18) return@loadReciterAudio
+            // The source Ayah list is already present during reciter changes. Reuse it
+            // rather than refetching and briefly replacing the seek-bar's 110-Ayah model.
+            if(currentArabicAyahs.length()==110) {
+                currentSurahAyahIndex=resumeIndex
+                syncAudioSeekBar()
+                playSurahAyahAtIndex(resumeIndex)
+                return@loadReciterAudio
+            }
             worker.execute {
                 var connection:HttpURLConnection?=null
                 try {
@@ -303,8 +319,9 @@ class QuranActivity : AppCompatActivity() {
                     runOnUiThread {
                         if(continuousSurahPlayback && selectedSurah==18 && currentAudioSurah==18) {
                             currentArabicAyahs=ayahs
+                            currentSurahAyahIndex=resumeIndex
                             syncAudioSeekBar()
-                            playSurahAyahAtIndex(currentSurahAyahIndex)
+                            playSurahAyahAtIndex(resumeIndex)
                         }
                     }
                 } catch(e:Exception) {
@@ -973,7 +990,10 @@ class QuranActivity : AppCompatActivity() {
     private var highlightedPlayingAyah=0
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
-        if(currentAudioIsSurah) { if(readerMode=="medinan-experimental") playMedinanSurah(currentSurahAyahIndex) else playSurah(surah,currentSurahAyahIndex) } else {
+        if(currentAudioIsSurah) {
+            val resumeIndex=currentSurahAyahIndex
+            if(readerMode=="medinan-experimental") playMedinanSurah(resumeIndex) else playSurah(surah,resumeIndex)
+        } else {
             val global=currentAudioAyah ?: return
             val ayahNo=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==global }?.optInt("numberInSurah") ?: 1
             playAyah(global,surah,ayahNo)
