@@ -1365,7 +1365,12 @@ class QuranActivity : AppCompatActivity() {
             val card=LinearLayout(this).apply { tag="ayah_card_$ayahNumber"; orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13)); background=ayahCardBackground(ayahNumber,p) }
             card.addView(label("AYAH  " + ayah.optInt("numberInSurah"),10f,p.gold,true))
             card.addView(label(ayah.optString("text"),25f,p.ink,false,Typeface.SERIF).apply {
-                gravity=Gravity.END; textDirection=android.view.View.TEXT_DIRECTION_RTL; textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+                // Resolve both paragraph direction and gravity as RTL; textDirection alone
+                // does not change END gravity when the view layout direction remains LTR.
+                layoutDirection=View.LAYOUT_DIRECTION_RTL
+                gravity=Gravity.RIGHT
+                textDirection=View.TEXT_DIRECTION_RTL
+                textAlignment=View.TEXT_ALIGNMENT_GRAVITY
                 setLineSpacing(dp(8).toFloat(),1f); setPadding(0,dp(10),0,dp(8))
             })
             if(translationVisible) card.addView(label(translations[ayah.optInt("number")].orEmpty(),15f,p.muted).apply {
