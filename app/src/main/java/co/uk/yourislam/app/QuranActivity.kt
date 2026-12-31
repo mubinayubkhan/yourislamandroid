@@ -958,7 +958,7 @@ class QuranActivity : AppCompatActivity() {
     private var highlightedPlayingAyah=0
     private fun replayCurrentAudioWithSelectedReciter() {
         val surah=currentAudioSurah ?: return
-        if(currentAudioIsSurah) { if(readerMode=="medinan-experimental") playMedinanSurah(currentSurahAyahIndex) else playSurah(surah) } else {
+        if(currentAudioIsSurah) { if(readerMode=="medinan-experimental") playMedinanSurah(currentSurahAyahIndex) else playSurah(surah,currentSurahAyahIndex) } else {
             val global=currentAudioAyah ?: return
             val ayahNo=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==global }?.optInt("numberInSurah") ?: 1
             playAyah(global,surah,ayahNo)
@@ -1036,12 +1036,12 @@ class QuranActivity : AppCompatActivity() {
         }
     }
 
-    private fun playSurah(surah:Int) {
+    private fun playSurah(surah:Int,startIndex:Int=0) {
         if(surah !in 1..114) return
         selectedSurah=surah
         currentAudioSurah=surah; currentAudioAyah=null; currentAudioIsSurah=true
         continuousSurahPlayback=true
-        currentSurahAyahIndex=0
+        currentSurahAyahIndex=startIndex.coerceAtLeast(0)
         if(currentArabicAyahs.length()==0) {
             audioStatus?.text="Loading Surah text and reciter audio…"
             loadSurahText(surah)
@@ -1049,7 +1049,7 @@ class QuranActivity : AppCompatActivity() {
         loadReciterAudio(surah) { ready ->
             if(ready && continuousSurahPlayback && currentAudioSurah==surah && currentArabicAyahs.length()>0) {
                 syncAudioSeekBar()
-                playSurahAyahAtIndex(0)
+                playSurahAyahAtIndex(currentSurahAyahIndex)
             }
         }
     }
