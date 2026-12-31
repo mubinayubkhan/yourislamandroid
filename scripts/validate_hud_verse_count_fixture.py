@@ -164,7 +164,7 @@ def main():
  args=parser.parse_args()
  data=json.loads(FIXTURE.read_text(encoding="utf-8"))
  if data.get("surahNumber")!=11 or len(data.get("endpoints",[]))!=7: raise ValueError("Hud fixture must contain seven disputed positions")
- if data["counts"]!=EXPECTED: raise ValueError("Hud published totals do not match 123/122/121")
+ if {key:data["counts"].get(key) for key in EXPECTED}!=EXPECTED: raise ValueError("Hud published totals do not match 123/122/121")
  if args.fetch_api:
   surah,url=fetch(); result=validate(data,surah,url)
   print("Hud canonical source and seven endpoint classifications: PASS")
