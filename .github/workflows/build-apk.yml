@@ -31,6 +31,9 @@ jobs:
       - name: Validate experimental Quran verse-count fixture
         run: python3 scripts/validate_verse_count_fixture.py --fetch-api --output build/verse-counts/medinan_al_kahf_boundaries.generated.json
 
+      - name: Validate experimental Surah Hud boundary fixture
+        run: python3 scripts/validate_hud_verse_count_fixture.py --fetch-api --output build/verse-counts/medinan_hud_boundaries.generated.json
+
       - name: Build debug APK
         run: gradle assembleDebug
 
@@ -47,6 +50,14 @@ jobs:
         with:
           name: ${{ env.APK_NAME }}
           path: ${{ env.APK_FILE }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload generated Hud boundary validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Surah-Hud-Medinan-Boundary-Validation
+          path: build/verse-counts/medinan_hud_boundaries.generated.json
           if-no-files-found: error
           retention-days: 30
 
