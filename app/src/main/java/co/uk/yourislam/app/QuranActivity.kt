@@ -386,7 +386,7 @@ class QuranActivity : AppCompatActivity() {
             background=panel(p.deep,p.gold,13)
             setOnClickListener { playMedinanSurah() }
         },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
-        body.addView(label("Individual audio is available only when a displayed segment exactly matches one complete source Ayah. Split or multi-Ayah segments are deliberately disabled to prevent incorrect recitation. English translation and bookmarking are omitted in this experimental view.",11f,p.muted).apply {
+        body.addView(label("Individual audio is available only when a displayed segment exactly matches one complete source Ayah. Split or multi-Ayah segments are deliberately disabled to prevent incorrect recitation. Complete English source translations are shown beneath the Medinan segments; bookmarking remains disabled in this experimental view.",11f,p.muted).apply {
             setPadding(dp(10),dp(10),dp(10),dp(12)); background=panel(p.surface,p.line,12)
         })
         val loading=label("Loading and verifying the Al-Kahf text…",12f,p.muted).apply {
@@ -477,7 +477,7 @@ class QuranActivity : AppCompatActivity() {
                     segments.add(MedinanSegment(i+1,slice.joinToString(" ") { it.text },
                         if(completeSourceAyah) onlyGlobal!! else declaredGlobal,
                         if(completeSourceAyah) slice.first().ayahInSurah else 0,
-                        completeSourceAyah,translationParts.joinToString("\\n\\n")))
+                        completeSourceAyah,translationParts.joinToString("\n\n")))
                     previous=end
                 }
                 if(previous!=words.size || segments.size!=105 || translatedSourceCount!=110 || translationByGlobal.size!=110)
