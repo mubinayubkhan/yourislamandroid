@@ -353,7 +353,7 @@ class QuranActivity : AppCompatActivity() {
     private data class MedinanWord(val text:String,val globalAyah:Int,val ayahInSurah:Int)
     private data class MedinanSegment(
         val number:Int,val text:String,val globalAyah:Int,val ayahInSurah:Int,
-        val canPlay:Boolean
+        val canPlay:Boolean,val translation:String
     )
 
     private fun showMedinanReader(sequenceName:String) {
@@ -411,7 +411,16 @@ class QuranActivity : AppCompatActivity() {
                 if(response.optInt("code")!=200) throw IllegalStateException("Quran text API response unsuccessful")
                 val editions=response.getJSONArray("data")
                 val arabic=editions.getJSONObject(0).getJSONArray("ayahs")
-                if(arabic.length()!=110) throw IllegalStateException("Unexpected source Ayah count")
+                val english=editions.getJSONObject(1).getJSONArray("ayahs")
+                if(arabic.length()!=110 || english.length()!=110) throw IllegalStateException("Unexpected Arabic or translation source Ayah count")
+                val translationByGlobal=mutableMapOf<Int,String>()
+                for(i in 0 until english.length()) {
+                    val ayah=english.getJSONObject(i)
+                    val global=ayah.optInt("number")
+                    val text=cleanTranslation(ayah.optString("text"))
+                    if(global<=0 || text.isBlank() || translationByGlobal.put(global,text)!=null)
+                        throw IllegalStateException("Invalid or duplicate translation source Ayah")
+                }
                 val words=mutableListOf<MedinanWord>()
                 val sourceRanges=mutableMapOf<Int,IntRange>()
                 val openingBasmala="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
@@ -452,13 +461,27 @@ class QuranActivity : AppCompatActivity() {
                     val range=onlyGlobal?.let { sourceRanges[it] }
                     val completeSourceAyah=onlyGlobal!=null && range!=null &&
                         previous==range.first && end==range.last+1
+                    // Keep each complete source translation intact. If a source Ayah is
+                    // split by a Medinan boundary, attach its translation only to the
+                    // displayed segment containing that source Ayah's final word.
+                    val completedSourceGlobals=sourceRanges.entries
+                        .filter { it.value.last < end && it.value.last >= previous }
+                        .sortedBy { it.value.first }
+                        .map { it.key }
+                    val translationParts=completedSourceGlobals.map { global ->
+                        translationByGlobal[global] ?: throw IllegalStateException("Missing translation for source Ayah ID " + global)
+                    }
                     segments.add(MedinanSegment(i+1,slice.joinToString(" ") { it.text },
                         if(completeSourceAyah) onlyGlobal!! else declaredGlobal,
                         if(completeSourceAyah) slice.first().ayahInSurah else 0,
-                        completeSourceAyah))
+                        completeSourceAyah,translationParts.joinToString("\\n\\n")))
                     previous=end
                 }
-                if(previous!=words.size || segments.size!=105) throw IllegalStateException("Boundary coverage check failed")
+                val translatedGlobals=segments.flatMap { segment ->
+                    segment.translation.takeIf { it.isNotBlank() }?.let { it.split("\\n\\n") } ?: emptyList()
+                }
+                if(previous!=words.size || segments.size!=105 || translatedGlobals.size!=110 || translationByGlobal.size!=110)
+                    throw IllegalStateException("Arabic boundary or translation coverage check failed")
                 runOnUiThread {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
                     body.removeView(loading)
@@ -488,6 +511,16 @@ class QuranActivity : AppCompatActivity() {
                             setLineSpacing(dp(8).toFloat(),1f)
                             setPadding(0,dp(10),0,dp(8))
                         })
+                        if(segment.translation.isNotBlank()) {
+                            card.addView(label(segment.translation,15f,p.ink).apply {
+                                gravity=Gravity.START
+                                textDirection=View.TEXT_DIRECTION_LTR
+                                textAlignment=View.TEXT_ALIGNMENT_TEXT_START
+                                layoutDirection=View.LAYOUT_DIRECTION_LTR
+                                setLineSpacing(dp(4).toFloat(),1f)
+                                setPadding(0,dp(8),0,dp(4))
+                            })
+                        }
                         if(segment.canPlay) {
                             card.addView(label("▶  Play Ayah",12f,p.gold,true).apply {
                                 setPadding(0,dp(8),0,dp(2))
