@@ -116,6 +116,15 @@ def validate(data,surah,source_url):
  kufan=[record(flat,o,"kufan_terminal",i) for i,o in enumerate(ends,1)]
  counts={"kufan":len(kufan),"firstMedinan":len(first),"laterMedinan":len(later)}
  if counts!=EXPECTED: raise ValueError(f"Count mismatch: {counts}")
+ # Confirm each disputed endpoint's membership in both Medinan sequences.
+ first_offsets={x["wordIndex"] for x in first}
+ later_offsets={x["wordIndex"] for x in later}
+ for endpoint in data["endpoints"]:
+  pos=resolved[(endpoint["referenceAyah"],endpoint["matchPhraseArabic"])]["wordIndex"]
+  if (pos in first_offsets)!=endpoint["firstMedinan"]:
+   raise ValueError(f"First Medinan endpoint classification mismatch: {endpoint['matchPhraseArabic']}")
+  if (pos in later_offsets)!=endpoint["laterMedinan"]:
+   raise ValueError(f"Later Medinan endpoint classification mismatch: {endpoint['matchPhraseArabic']}")
  if any(s[-1]["wordIndex"]!=len(flat) for s in (kufan,first,later)): raise ValueError("A sequence does not terminate at the end of the Surah")
  # Check every documented delta is represented by the generated sequences.
  for scheme,seq in (("firstMedinan",first),("laterMedinan",later)):
