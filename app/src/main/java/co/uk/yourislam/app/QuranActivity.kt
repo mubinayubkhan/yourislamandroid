@@ -1392,18 +1392,26 @@ class QuranActivity : AppCompatActivity() {
             // Wait for the validated source-to-display crosswalk; falling back to
             // source numbering can highlight an unrelated Medinan card.
             val displayNumbers=medinanDisplayAyahBySourceAyah[ayahNumber] ?: return
-            val previous=highlightedMedinanPlayingAyahs
-            highlightedMedinanPlayingAyahs=displayNumbers.toSet()
-            previous.forEach { number -> findTagged(body,"ayah_card_$number")?.background=ayahCardBackground(number,palette()) }
-            val currentCards=displayNumbers.mapNotNull { number -> findTagged(body,"ayah_card_$number") }
-            currentCards.forEachIndexed { index, card ->
-                card.background=ayahCardBackground(displayNumbers[index],palette())
+            val targetNumbers=displayNumbers.toSet()
+            highlightedMedinanPlayingAyahs=targetNumbers
+            // Refresh the complete card set after the UI has processed the current
+            // playback event. This avoids stale card backgrounds when audio advances
+            // while the crosswalk or the reader layout is still settling.
+            body.post {
+                if(activeScreen!="medinan" || readerMode!="medinan-experimental" ||
+                    pendingMedinanSourceAyahNumber!=ayahNumber ||
+                    highlightedMedinanPlayingAyahs!=targetNumbers) return@post
+                for(number in 1..105) {
+                    findTagged(body,"ayah_card_$number")?.background=ayahCardBackground(number,palette())
+                }
+                val target=targetNumbers.sorted().firstNotNullOfOrNull { number ->
+                    findTagged(body,"ayah_card_$number")
+                } ?: return@post
+                val bounds=android.graphics.Rect()
+                target.getDrawingRect(bounds)
+                readerScroll.offsetDescendantRectToMyCoords(target,bounds)
+                readerScroll.smoothScrollTo(0,(bounds.top-dp(18)).coerceAtLeast(0))
             }
-            // Use the same descendant-coordinate scroll path as the seek bar.
-            // The previous top/bottom comparison mixed body-relative card
-            // coordinates with ScrollView-relative scrollY, causing the
-            // Medinan reader to jump to the wrong position after reciter changes.
-            if(currentCards.isNotEmpty()) scrollToPlayingAyah()
             return
         }
         val previous=highlightedPlayingAyah
