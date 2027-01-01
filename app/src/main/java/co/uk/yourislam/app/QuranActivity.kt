@@ -923,29 +923,38 @@ class QuranActivity : AppCompatActivity() {
         audioSeekBar=SeekBar(this).apply {
             max=109
             progress=0
-            // Match the Midnight Emerald palette: gold active track/thumb, muted green remainder.
+            // Keep the full seek track in the app's gold palette, not the default green.
             progressTintList=android.content.res.ColorStateList.valueOf(p.gold)
             thumbTintList=android.content.res.ColorStateList.valueOf(p.gold)
-            progressBackgroundTintList=android.content.res.ColorStateList.valueOf(p.line)
+            progressBackgroundTintList=android.content.res.ColorStateList.valueOf(p.gold)
             // Keep the thumb and track comfortably inset from the mini-player edges.
             setPadding(dp(12),0,dp(12),0)
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar:SeekBar?,progress:Int,fromUser:Boolean) {
                     if(fromUser) {
-                        val count=if(readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()) 105 else currentArabicAyahs.length()
-                        audioSeekLabel?.text="Ayah ${progress+1} / ${count}"
+                        val medinan=readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()
+                        val count=if(medinan) 105 else currentArabicAyahs.length()
+                        audioSeekLabel?.text=if(medinan) "Medinan Ayah ${progress+1} / 105" else "Ayah ${progress+1} / ${count}"
                     }
                 }
                 override fun onStartTrackingTouch(seekBar:SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar:SeekBar?) {
                     val target=seekBar?.progress ?: return
-                    if(continuousSurahPlayback && currentArabicAyahs.length()>0) {
-                        val sourceIndex=if(readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()) {
-                            val displayNumber=target+1
-                            val sourceNumber=(1..currentArabicAyahs.length()).firstOrNull { displayNumber in (medinanDisplayAyahBySourceAyah[it] ?: emptyList()) }
-                            (sourceNumber ?: return)-1
-                        } else target
-                        playSurahAyahAtIndex(sourceIndex)
+                    if(currentArabicAyahs.length()==0) return
+                    val medinan=readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()
+                    if(medinan) {
+                        val displayNumber=target+1
+                        val sourceNumber=(1..currentArabicAyahs.length()).firstOrNull { displayNumber in (medinanDisplayAyahBySourceAyah[it] ?: emptyList()) } ?: return
+                        val sourceIndex=sourceNumber-1
+                        if(continuousSurahPlayback) {
+                            playSurahAyahAtIndex(sourceIndex)
+                        } else {
+                            val sourceAyah=currentArabicAyahs.optJSONObject(sourceIndex) ?: return
+                            playAyah(sourceAyah.optInt("number"),18,sourceAyah.optInt("numberInSurah",sourceNumber))
+                        }
+                        scrollToPlayingAyah()
+                    } else if(continuousSurahPlayback) {
+                        playSurahAyahAtIndex(target)
                         scrollToPlayingAyah()
                     }
                 }
@@ -1012,7 +1021,9 @@ class QuranActivity : AppCompatActivity() {
             bar.progress=currentSurahAyahIndex.coerceIn(0,last)
             audioSeekLabel?.text="Ayah ${currentSurahAyahIndex+1} / ${currentArabicAyahs.length()}"
         }
-        bar.isEnabled=continuousSurahPlayback
+        // In Medinan mode the slider also selects individual Ayahs; in other
+        // reader modes retain the existing continuous-playback-only behaviour.
+        bar.isEnabled=continuousSurahPlayback || medinanMapReady
     }
     private var currentAudioAyah:Int? = null
     private var currentAudioSurah:Int? = null
