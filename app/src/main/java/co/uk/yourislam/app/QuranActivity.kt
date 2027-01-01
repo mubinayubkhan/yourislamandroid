@@ -983,6 +983,10 @@ class QuranActivity : AppCompatActivity() {
     }
     private var currentAudioAyah:Int? = null
     private var currentAudioSurah:Int? = null
+    // Preserve the Surah-local number as well as the global API Ayah ID.
+    // The experimental Medinan reader intentionally has no currentArabicAyahs
+    // array, so deriving this number from that array incorrectly falls back to 1.
+    private var currentAudioAyahInSurah:Int? = null
     private var currentAudioIsSurah:Boolean = false
     private var surahAudioRequestToken=0
     private var continuousSurahPlayback=false
@@ -1000,7 +1004,10 @@ class QuranActivity : AppCompatActivity() {
             if(readerMode=="medinan-experimental") playMedinanSurah(resumeIndex) else playSurah(surah,resumeIndex)
         } else {
             val global=currentAudioAyah ?: return
-            val ayahNo=(0 until currentArabicAyahs.length()).mapNotNull { currentArabicAyahs.optJSONObject(it) }.firstOrNull { it.optInt("number")==global }?.optInt("numberInSurah") ?: 1
+            val ayahNo=currentAudioAyahInSurah ?: (0 until currentArabicAyahs.length())
+                .mapNotNull { currentArabicAyahs.optJSONObject(it) }
+                .firstOrNull { it.optInt("number")==global }
+                ?.optInt("numberInSurah") ?: 1
             playAyah(global,surah,ayahNo)
         }
     }
@@ -1064,7 +1071,7 @@ class QuranActivity : AppCompatActivity() {
     private fun playAyah(globalAyah:Int,surah:Int,ayahInSurah:Int) {
         if(globalAyah !in 1..6236) return
         continuousSurahPlayback=false
-        currentAudioAyah=globalAyah; currentAudioSurah=surah; currentAudioIsSurah=false
+        currentAudioAyah=globalAyah; currentAudioSurah=surah; currentAudioAyahInSurah=ayahInSurah; currentAudioIsSurah=false
         highlightPlayingAyah(ayahInSurah)
         loadReciterAudio(surah) { ready ->
             if(!ready || currentAudioAyah!=globalAyah || currentAudioSurah!=surah || currentAudioIsSurah) return@loadReciterAudio
@@ -1111,6 +1118,7 @@ class QuranActivity : AppCompatActivity() {
         highlightPlayingAyah(ayahNumber)
         currentAudioSurah=selectedSurah
         currentAudioAyah=globalNumber
+        currentAudioAyahInSurah=ayahNumber
         currentAudioIsSurah=true
         val urls=reciterAudioUrls[globalNumber]
         if(urls.isNullOrEmpty()) {
