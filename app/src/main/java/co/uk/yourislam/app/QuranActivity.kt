@@ -397,7 +397,8 @@ class QuranActivity : AppCompatActivity() {
         val p=palette()
         body.addView(label("Experimental Arabic reader",19f,p.ink,true,Typeface.SERIF))
         body.addView(label("The Arabic text is reconstructed from the canonical Uthmani source using the validated word-end offsets. This view does not change your normal reader, bookmarks or reading progress.",12f,p.muted).apply {
-            setPadding(0,dp(6),0,dp(12)); setLineSpacing(dp(3).toFloat(),1f)        })
+            setPadding(0,dp(6),0,dp(12)); setLineSpacing(dp(3).toFloat(),1f)
+        })
         body.addView(label("▶  Play entire Surah",13f,p.gold,true).apply {
             gravity=Gravity.CENTER
             setPadding(dp(12),dp(11),dp(12),dp(11))
@@ -796,7 +797,8 @@ class QuranActivity : AppCompatActivity() {
         }
         body.addView(label("Bookmarked Ayahs",21f,p.ink,true,Typeface.SERIF).apply { setPadding(0,dp(20),0,dp(10)) })
         val saved=getBookmarks()
-        if(saved.length()==0) body.addView(label("No bookmarks yet. Open a Surah and tap ☆ Bookmark on an Ayah.",13f,p.muted))        for(i in saved.length()-1 downTo 0) {
+        if(saved.length()==0) body.addView(label("No bookmarks yet. Open a Surah and tap ☆ Bookmark on an Ayah.",13f,p.muted))
+        for(i in saved.length()-1 downTo 0) {
             val item=saved.optJSONObject(i) ?: continue
             val surahNo=item.optInt("surah")
             val ayahNo=item.optInt("ayah")
@@ -1202,7 +1204,8 @@ class QuranActivity : AppCompatActivity() {
                         if(activeScreen=="index") audioPanel?.let { root.removeView(it); audioPanel=null }
                         audioStatus?.text="Could not play this recording (audio error $what/$extra)."
                         audioControl?.text="▶"
-                        if(continuousSurahPlayback) continuousSurahPlayback=false                    }
+                        if(continuousSurahPlayback) continuousSurahPlayback=false
+                    }
                     true
                 }
                 audioStatus?.text=if(index==0) "Loading · $title" else "Trying alternative · $title"
@@ -1602,3 +1605,190 @@ class QuranActivity : AppCompatActivity() {
                 currentPage=page
                 showMushafReader()
                 loadMushafPage(page)
+            }
+        }
+    }
+
+    private fun showJuzJumpDialog() {
+        val field=EditText(this).apply {
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            hint="Juz 1–30"
+            textSize=18f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.rgb(174,195,184))
+            setPadding(dp(8),dp(10),dp(8),dp(10))
+            background=null
+        }
+        themedDialog(
+            "Go to Juz",
+            "Enter a Juz number between 1 and 30.",
+            "Go",
+            "Cancel",
+            field
+        ) {
+            val juz=field.text.toString().toIntOrNull()
+            if(juz==null || juz !in 1..30) {
+                Toast.makeText(this,"Please enter a Juz from 1 to 30.",Toast.LENGTH_SHORT).show()
+            } else jumpToJuz(juz)
+        }
+    }
+
+    private fun jumpToJuz(juz:Int) {
+        Toast.makeText(this,"Finding the start of Juz $juz…",Toast.LENGTH_SHORT).show()
+        worker.execute {
+            try {
+                val url="https://api.alquran.cloud/v1/juz/$juz/quran-uthmani"
+                val connection=(URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout=20000; readTimeout=25000
+                }
+                val response=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                connection.disconnect()
+                if(response.optInt("code")!=200) throw IllegalStateException("Juz lookup failed")
+                val ayahs=response.getJSONObject("data").getJSONArray("ayahs")
+                val first=ayahs.optJSONObject(0) ?: throw IllegalStateException("Juz is empty")
+                val page=first.optInt("page",0)
+                if(page !in 1..604) throw IllegalStateException("Page information unavailable")
+                runOnUiThread {
+                    currentPage=page
+                    showMushafReader()
+                    loadMushafPage(page)
+                    Toast.makeText(this,"Juz $juz · Page $page",Toast.LENGTH_SHORT).show()
+                }
+            } catch (_:Exception) {
+                runOnUiThread { Toast.makeText(this,"Couldn't find that Juz. Please check your connection.",Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun loadMushafPage(pageNumber:Int) {
+        val token=++requestToken
+        worker.execute {
+            try {
+                fun fetch(edition:String):JSONObject {
+                    val c=URL("https://api.alquran.cloud/v1/page/$pageNumber/$edition").openConnection() as HttpURLConnection
+                    c.connectTimeout=20000; c.readTimeout=25000
+                    val response=c.inputStream.bufferedReader().use { it.readText() }; c.disconnect()
+                    val json=JSONObject(response)
+                    if(json.optInt("code")!=200) throw IllegalStateException("API error")
+                    return json.getJSONObject("data")
+                }
+                val arabic=fetch("quran-uthmani")
+                val english=if(translationVisible) fetch("en.sahih") else null
+                val firstAyah=arabic.optJSONArray("ayahs")?.optJSONObject(0)
+                val firstSurah=firstAyah?.optJSONObject("surah")?.optInt("number") ?: 1
+                val firstVerse=firstAyah?.optInt("numberInSurah") ?: 1
+                getSharedPreferences("yourislam_quran",MODE_PRIVATE).edit()
+                    .putString("mushaf_page_$pageNumber",arabic.toString())
+                    .putInt("last_page",pageNumber).putInt("last_surah",firstSurah)
+                    .putInt("last_ayah",firstVerse).putString("last_mode","mushaf").apply()
+                runOnUiThread { if(token==requestToken && activeScreen=="mushaf") renderMushafPage(arabic,english,pageNumber) }
+            } catch (_:Exception) {
+                runOnUiThread { if(token==requestToken && activeScreen=="mushaf") {
+                    val view=findTagged(root,"mushaf_arabic") as? TextView
+                    view?.text="Couldn't load this page. Please check your connection and retry."
+                } }
+            }
+        }
+    }
+
+    private inner class AyahMarkerDrawable(private val bitmap:Bitmap, private val number:Int):Drawable() {
+        private val imagePaint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val numberPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color=Color.rgb(25,59,50)
+            textAlign=Paint.Align.CENTER
+            typeface=Typeface.create("serif",Typeface.BOLD)
+            textSize=dp(when(number.toString().length) {
+                1 -> 14
+                2 -> 12
+                else -> 10
+            }).toFloat()
+        }
+
+        override fun draw(canvas:Canvas) {
+            val area=bounds
+            canvas.drawBitmap(bitmap,null,RectF(area),imagePaint)
+            val metrics=numberPaint.fontMetrics
+            val baseline=area.exactCenterY()-(metrics.ascent+metrics.descent)/2f
+            canvas.drawText(number.toString(),area.exactCenterX(),baseline,numberPaint)
+        }
+        override fun setAlpha(alpha:Int) { imagePaint.alpha=alpha; numberPaint.alpha=alpha }
+        override fun setColorFilter(colorFilter:android.graphics.ColorFilter?) { imagePaint.colorFilter=colorFilter }
+        override fun getOpacity():Int = PixelFormat.TRANSLUCENT
+    }
+
+    private fun renderMushafPage(arabicData:JSONObject,englishData:JSONObject?,pageNumber:Int) {
+        val p=palette()
+        val ayahs=arabicData.optJSONArray("ayahs") ?: JSONArray()
+        val translated=mutableMapOf<Int,String>()
+        val english=englishData?.optJSONArray("ayahs")
+        if(english!=null) for(i in 0 until english.length()) {
+            val a=english.optJSONObject(i) ?: continue
+            translated[a.optInt("number")]=cleanTranslation(a.optString("text"))
+        }
+        val arabicText=SpannableStringBuilder()
+        val markerBitmap=android.graphics.BitmapFactory.decodeResource(resources,R.drawable.ayah_pointer)
+        val translations=mutableListOf<Pair<String,String>>()
+        var firstSurahName:String?=null
+        var lastSurahName:String?=null
+        for(i in 0 until ayahs.length()) {
+            val a=ayahs.optJSONObject(i) ?: continue
+            val currentSurahName=a.optJSONObject("surah")?.optString("englishName")?.takeIf { it.isNotBlank() }
+            if(firstSurahName==null && currentSurahName!=null) firstSurahName=currentSurahName
+            if(currentSurahName!=null) lastSurahName=currentSurahName
+            val verseNumber=a.optInt("numberInSurah")
+            if(arabicText.isNotEmpty()) arabicText.append("   ")
+            arabicText.append(a.optString("text"))
+            arabicText.append(" ")
+            if(markerBitmap!=null) {
+                val marker=AyahMarkerDrawable(markerBitmap,verseNumber)
+                val markerSize=dp(36)
+                marker.setBounds(0,0,markerSize,markerSize)
+                val start=arabicText.length
+                arabicText.append("\uFFFC")
+                arabicText.setSpan(ImageSpan(marker,ImageSpan.ALIGN_BASELINE),start,arabicText.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            } else {
+                arabicText.append("۞$verseNumber۞")
+            }
+            if(translationVisible) translated[a.optInt("number")]?.let {
+                translations.add(Pair("${a.optJSONObject("surah")?.optInt("number") ?: 0}:$verseNumber",it))
+            }
+        }
+        (findTagged(root,"mushaf_arabic") as? TextView)?.text=arabicText
+        val heading=when {
+            firstSurahName==null -> "The Holy Quran"
+            lastSurahName!=null && lastSurahName!=firstSurahName -> "$firstSurahName → $lastSurahName"
+            else -> firstSurahName
+        }
+        (findTagged(root,"mushaf_surah_heading") as? TextView)?.text=heading
+        (findTagged(root,"mushaf_page_label") as? TextView)?.text="$heading · Page $pageNumber of 604"
+        (findTagged(root,"mushaf_nav_page") as? TextView)?.text="Page $pageNumber / 604"
+        val translationContent=findTagged(root,"mushaf_translation") as? LinearLayout
+        if(translationContent!=null) {
+            translationContent.removeViews(1,(translationContent.childCount-1).coerceAtLeast(0))
+            for((reference,translation) in translations) {
+                val row=LinearLayout(this).apply {
+                    orientation=LinearLayout.VERTICAL
+                    setPadding(dp(9),dp(8),dp(9),dp(8))
+                    background=panel(p.surface,p.line,10)
+                }
+                row.addView(label(reference,10f,p.gold,true))
+                row.addView(label(translation,13f,p.muted).apply {
+                    setLineSpacing(dp(3).toFloat(),1f); setPadding(0,dp(4),0,0)
+                })
+                translationContent.addView(row,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(7) })
+            }
+        }
+    }
+
+    private fun findTagged(view:View,tagValue:String):View? {
+        if(view.tag==tagValue) return view
+        if(view is android.view.ViewGroup) for(i in 0 until view.childCount) findTagged(view.getChildAt(i),tagValue)?.let { return it }
+        return null
+    }
+
+    override fun onDestroy() {
+        releaseAudio()
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+}
