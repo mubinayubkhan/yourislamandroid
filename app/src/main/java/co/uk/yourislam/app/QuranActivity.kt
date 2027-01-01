@@ -920,17 +920,29 @@ class QuranActivity : AppCompatActivity() {
         audioSeekBar=SeekBar(this).apply {
             max=109
             progress=0
+            // Match the Midnight Emerald palette: gold active track/thumb, muted green remainder.
+            progressTintList=android.content.res.ColorStateList.valueOf(p.gold)
+            thumbTintList=android.content.res.ColorStateList.valueOf(p.gold)
+            progressBackgroundTintList=android.content.res.ColorStateList.valueOf(p.line)
             // Keep the thumb and track comfortably inset from the mini-player edges.
             setPadding(dp(12),0,dp(12),0)
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar:SeekBar?,progress:Int,fromUser:Boolean) {
-                    if(fromUser) audioSeekLabel?.text="Ayah ${progress+1} / ${currentArabicAyahs.length()}"
+                    if(fromUser) {
+                        val count=if(readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()) 105 else currentArabicAyahs.length()
+                        audioSeekLabel?.text="Ayah ${progress+1} / ${count}"
+                    }
                 }
                 override fun onStartTrackingTouch(seekBar:SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar:SeekBar?) {
                     val target=seekBar?.progress ?: return
                     if(continuousSurahPlayback && currentArabicAyahs.length()>0) {
-                        playSurahAyahAtIndex(target)
+                        val sourceIndex=if(readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()) {
+                            val displayNumber=target+1
+                            val sourceNumber=(1..currentArabicAyahs.length()).firstOrNull { displayNumber in (medinanDisplayAyahBySourceAyah[it] ?: emptyList()) }
+                            (sourceNumber ?: return)-1
+                        } else target
+                        playSurahAyahAtIndex(sourceIndex)
                         scrollToPlayingAyah()
                     }
                 }
@@ -978,11 +990,26 @@ class QuranActivity : AppCompatActivity() {
         val row=findTagged(audioPanel ?: return,"quran_audio_seek_row") ?: return
         row.visibility=if(available) View.VISIBLE else View.GONE
         if(!available) return
-        val last=(currentArabicAyahs.length()-1).coerceAtLeast(0)
-        bar.max=last
-        bar.progress=currentSurahAyahIndex.coerceIn(0,last)
+        val medinanMapReady=readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()
+        if(medinanMapReady) {
+            val sourceAyahNumber=currentSurahAyahIndex+1
+            val displayAyahNumber=medinanDisplayAyahBySourceAyah[sourceAyahNumber]?.firstOrNull()
+            if(displayAyahNumber!=null) {
+                bar.max=104
+                bar.progress=(displayAyahNumber-1).coerceIn(0,104)
+                audioSeekLabel?.text="Medinan Ayah ${displayAyahNumber} / 105"
+            } else {
+                bar.max=(currentArabicAyahs.length()-1).coerceAtLeast(0)
+                bar.progress=currentSurahAyahIndex.coerceIn(0,bar.max)
+                audioSeekLabel?.text="Source Ayah ${currentSurahAyahIndex+1} / ${currentArabicAyahs.length()}"
+            }
+        } else {
+            val last=(currentArabicAyahs.length()-1).coerceAtLeast(0)
+            bar.max=last
+            bar.progress=currentSurahAyahIndex.coerceIn(0,last)
+            audioSeekLabel?.text="Ayah ${currentSurahAyahIndex+1} / ${currentArabicAyahs.length()}"
+        }
         bar.isEnabled=continuousSurahPlayback
-        audioSeekLabel?.text="Ayah ${currentSurahAyahIndex+1} / ${currentArabicAyahs.length()}"
     }
     private var currentAudioAyah:Int? = null
     private var currentAudioSurah:Int? = null
