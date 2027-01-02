@@ -8,7 +8,7 @@
     "author": "Abu Amr al-Dani",
     "title": "Al-Bayan fi add ay al-Quran",
     "publication": "Edited by Ghanim Qadduri al-Hamad, Kuwait, 1994, vol. 1, p. 165 (Surah Hud)",
-    "url": "https://khzanah.com/books/5542/text/ar/11",
+    "url": "https://qurangallery.com/maktabah/book/5542/p/145",
     "basis": "Classical primary source. The chapter entry explicitly reports 123 Kufan, 122 First Medinan and 121 Later Medinan ayahs and identifies the seven disputed endings."
   },
   "endpoints": [
@@ -99,7 +99,56 @@
     },
     "explanation": "The Later Medinan count replaces the Kufan terminal after مَنْضُودٍ with a terminal after مِنْ سِجِّيلٍ. This is a boundary relocation within the same source Ayah, not an extra verse."
   },
-  "negativeControls": [],
+  "negativeControls": [
+    {
+      "referenceAyah": 5,
+      "matchPhraseArabic": "يَعْلَمُ مَا يُسِرُّونَ وَمَا يُعْلِنُونَ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourceNote": "Al-Dani, Al-Bayan, vol. 1, p.165: one of six phrase-like endings not counted by agreement."
+    },
+    {
+      "referenceAyah": 39,
+      "matchPhraseArabic": "فَسَوْفَ تَعْلَمُونَ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourceNote": "Al-Dani, Al-Bayan, vol. 1, p.165: one of six phrase-like endings not counted by agreement."
+    },
+    {
+      "referenceAyah": 40,
+      "matchPhraseArabic": "وَفَارَ التَّنُّورُ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourceNote": "Al-Dani, Al-Bayan, vol. 1, p.165: one of six phrase-like endings not counted by agreement."
+    },
+    {
+      "referenceAyah": 91,
+      "matchPhraseArabic": "فِينَا ضَعِيفًا",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourceNote": "Al-Dani, Al-Bayan, vol. 1, p.165: one of six phrase-like endings not counted by agreement."
+    },
+    {
+      "referenceAyah": 93,
+      "matchPhraseArabic": "سَوْفَ تَعْلَمُونَ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourceNote": "Al-Dani, Al-Bayan, vol. 1, p.165: one of six phrase-like endings not counted by agreement."
+    },
+    {
+      "referenceAyah": 103,
+      "matchPhraseArabic": "ذَلِكَ يَوْمٌ مَجْمُوعٌ لَهُ النَّاسُ",
+      "firstMedinan": false,
+      "laterMedinan": false,
+      "kufan": false,
+      "sourceNote": "Al-Dani, Al-Bayan, vol. 1, p.165: one of six phrase-like endings not counted by agreement."
+    }
+  ],
   "safeguards": {
     "sourceTextMustRemainByteForByteUnchanged": true,
     "translationTextMustRemainByteForByteUnchanged": true,
