@@ -396,6 +396,8 @@ class QuranActivity : AppCompatActivity() {
         root.removeAllViews()
         val displayCount=if(hud) if(sequenceKey=="firstMedinan") 122 else 121 else 105
         val surahTitle=if(hud) "Hud" else "Al-Kahf"
+        medinanDisplayCount=displayCount
+        medinanDisplayAyahBySourceAyah=emptyMap()
         readerHeader("$surahTitle · " + if(sequenceKey=="firstMedinan") "First Medinan" else "Later Medinan","Experimental numbering · $displayCount Ayahs")
         readerScroll=ScrollView(this).apply { clipToPadding=false; isFillViewport=true }
         body=LinearLayout(this).apply {
