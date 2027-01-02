@@ -34,6 +34,9 @@ jobs:
       - name: Validate experimental Surah Hud boundary fixture
         run: python3 scripts/validate_hud_verse_count_fixture.py --fetch-api --output build/verse-counts/medinan_hud_boundaries.generated.json
 
+      - name: Test all six Hud negative controls and deliberate classification failures
+        run: python3 scripts/test_hud_negative_controls.py
+
       - name: Package validated Hud boundaries as experimental runtime data
         run: |
           mkdir -p app/src/main/assets/quran/verse-counts
