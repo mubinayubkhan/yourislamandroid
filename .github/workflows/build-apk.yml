@@ -34,6 +34,11 @@ jobs:
       - name: Validate experimental Surah Hud boundary fixture
         run: python3 scripts/validate_hud_verse_count_fixture.py --fetch-api --output build/verse-counts/medinan_hud_boundaries.generated.json
 
+      - name: Package validated Hud boundaries as experimental runtime data
+        run: |
+          mkdir -p app/src/main/assets/quran/verse-counts
+          cp build/verse-counts/medinan_hud_boundaries.generated.json app/src/main/assets/quran/verse-counts/medinan_hud_boundaries.generated.json
+
       - name: Build debug APK
         run: gradle assembleDebug
 
