@@ -430,12 +430,12 @@ class QuranActivity : AppCompatActivity() {
             try {
                 val boundaryPath=if(hud) "quran/verse-counts/medinan_hud_boundaries.generated.json" else "quran/verse-counts/medinan_al_kahf_boundaries.json"
                 val boundary=JSONObject(assets.open(boundaryPath).bufferedReader().use { it.readText() })
-                val sequence=if(hud) boundary.getJSONObject("sequences").getJSONArray(sequenceKey) else boundary.getJSONObject("sequences").getJSONObject(sequenceKey)
                 val ends=JSONArray()
                 val endingGlobals=JSONArray()
                 if(hud) {
                     if(boundary.optString("status")!="generated_validation_artifact_not_runtime_data" || !boundary.getJSONObject("contentIntegrity").optBoolean("boundaryOnly"))
                         throw IllegalStateException("Hud boundary data has not passed its validation safeguards")
+                    val sequence=boundary.getJSONObject("sequences").getJSONArray(sequenceKey)
                     for(i in 0 until sequence.length()) {
                         val row=sequence.getJSONObject(i)
                         ends.put(row.optInt("wordIndex"))
@@ -443,6 +443,7 @@ class QuranActivity : AppCompatActivity() {
                     }
                 } else {
                     if(boundary.optString("status")!="validated_research_data_not_yet_consumed_by_app") throw IllegalStateException("Unexpected boundary dataset status")
+                    val sequence=boundary.getJSONObject("sequences").getJSONObject(sequenceKey)
                     val sourceEnds=sequence.getJSONArray("wordEndOffsets")
                     val sourceGlobals=sequence.getJSONArray("sourceGlobalAyahAtEnd")
                     for(i in 0 until sourceEnds.length()) { ends.put(sourceEnds.optInt(i)); endingGlobals.put(sourceGlobals.optInt(i)) }
