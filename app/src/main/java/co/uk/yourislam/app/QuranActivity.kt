@@ -262,6 +262,8 @@ class QuranActivity : AppCompatActivity() {
         }
         readerButton("Read Al-Kahf · First Medinan (105)","firstMedinan")
         readerButton("Read Al-Kahf · Later Medinan (105)","laterMedinan")
+        readerButton("Read Hud · First Medinan (122)","hudFirstMedinan")
+        readerButton("Read Hud · Later Medinan (121)","hudLaterMedinan")
         body.addView(label("What this tells us",17f,p.ink,true,Typeface.SERIF).apply {
             setPadding(0,dp(10),0,dp(6))
         })
@@ -279,27 +281,27 @@ class QuranActivity : AppCompatActivity() {
 
 
 
-    private fun playMedinanSurah(startIndex:Int=currentSurahAyahIndex) {
+    private fun playMedinanSurah(surah:Int=selectedSurah,startIndex:Int=currentSurahAyahIndex) {
         // Freeze the exact source Ayah before requesting another reciter. Otherwise the
         // outgoing MediaPlayer can complete during the network request and advance the
         // shared index while the replacement stream is being prepared.
-        val resumeIndex=startIndex.coerceIn(0,109)
+        val sourceCount=if(surah==11) 123 else 110
+        val resumeIndex=startIndex.coerceIn(0,sourceCount-1)
         audioPlaybackToken++
         try { audioPlayer?.release() } catch (_:Exception) {}
         audioPlayer=null
-        selectedSurah=18
-        currentAudioSurah=18
+        selectedSurah=surah
+        currentAudioSurah=surah
         currentAudioAyah=null
         currentAudioIsSurah=true
         continuousSurahPlayback=true
         currentSurahAyahIndex=resumeIndex
         audioStatus?.text="Preparing the original Surah audio sequence…"
         audioControl?.text="▶"
-        loadReciterAudio(18) { audioReady ->
-            if(!audioReady || !continuousSurahPlayback || selectedSurah!=18 || currentAudioSurah!=18) return@loadReciterAudio
-            // The source Ayah list is already present during reciter changes. Reuse it
-            // rather than refetching and briefly replacing the seek-bar's 110-Ayah model.
-            if(currentArabicAyahs.length()==110) {
+        loadReciterAudio(surah) { audioReady ->
+            if(!audioReady || !continuousSurahPlayback || selectedSurah!=surah || currentAudioSurah!=surah) return@loadReciterAudio
+            // Reuse the loaded canonical source list when changing reciters.
+            if(currentArabicAyahs.length()==sourceCount) {
                 currentSurahAyahIndex=resumeIndex
                 syncAudioSeekBar()
                 playSurahAyahAtIndex(resumeIndex)
@@ -308,16 +310,16 @@ class QuranActivity : AppCompatActivity() {
             worker.execute {
                 var connection:HttpURLConnection?=null
                 try {
-                    connection=(URL("https://api.alquran.cloud/v1/surah/18/quran-uthmani").openConnection() as HttpURLConnection).apply {
+                    connection=(URL("https://api.alquran.cloud/v1/surah/$surah/quran-uthmani").openConnection() as HttpURLConnection).apply {
                         connectTimeout=20000; readTimeout=25000; setRequestProperty("Accept","application/json")
                     }
                     if(connection.responseCode !in 200..299) throw IllegalStateException("HTTP " + connection.responseCode)
                     val response=JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     if(response.optInt("code")!=200) throw IllegalStateException("Quran text API response unsuccessful")
                     val ayahs=response.getJSONObject("data").getJSONArray("ayahs")
-                    if(ayahs.length()!=110) throw IllegalStateException("Unexpected source Ayah count")
+                    if(ayahs.length()!=sourceCount) throw IllegalStateException("Unexpected source Ayah count")
                     runOnUiThread {
-                        if(continuousSurahPlayback && selectedSurah==18 && currentAudioSurah==18) {
+                        if(continuousSurahPlayback && selectedSurah==surah && currentAudioSurah==surah) {
                             currentArabicAyahs=ayahs
                             currentSurahAyahIndex=resumeIndex
                             syncAudioSeekBar()
@@ -374,8 +376,15 @@ class QuranActivity : AppCompatActivity() {
     )
 
     private fun showMedinanReader(sequenceName:String) {
-        if(sequenceName !in listOf("firstMedinan","laterMedinan")) return
-        selectedSurah=18
+        val surahNumber=when(sequenceName) {
+            "firstMedinan","laterMedinan" -> 18
+            "hudFirstMedinan","hudLaterMedinan" -> 11
+            else -> return
+        }
+        val hud=surahNumber==11
+        val sequenceKey=if(sequenceName=="hudFirstMedinan") "firstMedinan"
+            else if(sequenceName=="hudLaterMedinan") "laterMedinan" else sequenceName
+        selectedSurah=surahNumber
         currentArabicAyahs=JSONArray()
         currentTranslations=emptyMap()
         readerMode="medinan-experimental"
@@ -385,7 +394,9 @@ class QuranActivity : AppCompatActivity() {
         requestToken++
         val token=requestToken
         root.removeAllViews()
-        readerHeader("Al-Kahf · " + if(sequenceName=="firstMedinan") "First Medinan" else "Later Medinan","Experimental numbering · 105 Ayahs")
+        val displayCount=if(hud) if(sequenceKey=="firstMedinan") 122 else 121 else 105
+        val surahTitle=if(hud) "Hud" else "Al-Kahf"
+        readerHeader("$surahTitle · " + if(sequenceKey=="firstMedinan") "First Medinan" else "Later Medinan","Experimental numbering · $displayCount Ayahs")
         readerScroll=ScrollView(this).apply { clipToPadding=false; isFillViewport=true }
         body=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
@@ -403,25 +414,39 @@ class QuranActivity : AppCompatActivity() {
             gravity=Gravity.CENTER
             setPadding(dp(12),dp(11),dp(12),dp(11))
             background=panel(p.deep,p.gold,13)
-            setOnClickListener { playMedinanSurah() }
+            setOnClickListener { playMedinanSurah(surahNumber) }
         },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
         body.addView(label("Individual audio is available only when a displayed segment exactly matches one complete source Ayah. Split or multi-Ayah segments are deliberately disabled to prevent incorrect recitation. Complete English source translations are shown beneath the Medinan segments; bookmarking remains disabled in this experimental view.",11f,p.muted).apply {
             setPadding(dp(10),dp(10),dp(10),dp(12)); background=panel(p.surface,p.line,12)
         })
-        val loading=label("Loading and verifying the Al-Kahf text…",12f,p.muted).apply {
+        val loading=label("Loading and verifying the $surahTitle text…",12f,p.muted).apply {
             gravity=Gravity.CENTER; setPadding(0,dp(20),0,dp(20))
         }
         body.addView(loading)
         worker.execute {
             var connection:HttpURLConnection?=null
             try {
-                val boundary=JSONObject(assets.open("quran/verse-counts/medinan_al_kahf_boundaries.json").bufferedReader().use { it.readText() })
-                if(boundary.optString("status")!="validated_research_data_not_yet_consumed_by_app") throw IllegalStateException("Unexpected boundary dataset status")
-                val sequence=boundary.getJSONObject("sequences").getJSONObject(sequenceName)
-                val ends=sequence.getJSONArray("wordEndOffsets")
-                val endingGlobals=sequence.getJSONArray("sourceGlobalAyahAtEnd")
-                if(ends.length()!=105 || endingGlobals.length()!=105) throw IllegalStateException("Expected 105 verse boundaries")
-                val endpoint="https://api.alquran.cloud/v1/surah/18/editions/quran-uthmani,en.sahih"
+                val boundaryPath=if(hud) "quran/verse-counts/medinan_hud_boundaries.generated.json" else "quran/verse-counts/medinan_al_kahf_boundaries.json"
+                val boundary=JSONObject(assets.open(boundaryPath).bufferedReader().use { it.readText() })
+                val sequence=if(hud) boundary.getJSONObject("sequences").getJSONArray(sequenceKey) else boundary.getJSONObject("sequences").getJSONObject(sequenceKey)
+                val ends=JSONArray()
+                val endingGlobals=JSONArray()
+                if(hud) {
+                    if(boundary.optString("status")!="generated_validation_artifact_not_runtime_data" || !boundary.getJSONObject("contentIntegrity").optBoolean("boundaryOnly"))
+                        throw IllegalStateException("Hud boundary data has not passed its validation safeguards")
+                    for(i in 0 until sequence.length()) {
+                        val row=sequence.getJSONObject(i)
+                        ends.put(row.optInt("wordIndex"))
+                        endingGlobals.put(row.optInt("sourceGlobalAyah"))
+                    }
+                } else {
+                    if(boundary.optString("status")!="validated_research_data_not_yet_consumed_by_app") throw IllegalStateException("Unexpected boundary dataset status")
+                    val sourceEnds=sequence.getJSONArray("wordEndOffsets")
+                    val sourceGlobals=sequence.getJSONArray("sourceGlobalAyahAtEnd")
+                    for(i in 0 until sourceEnds.length()) { ends.put(sourceEnds.optInt(i)); endingGlobals.put(sourceGlobals.optInt(i)) }
+                }
+                if(ends.length()!=displayCount || endingGlobals.length()!=displayCount) throw IllegalStateException("Expected $displayCount verse boundaries")
+                val endpoint="https://api.alquran.cloud/v1/surah/$surahNumber/editions/quran-uthmani,en.sahih"
                 connection=(URL(endpoint).openConnection() as HttpURLConnection).apply {
                     connectTimeout=20000; readTimeout=25000; setRequestProperty("Accept","application/json")
                 }
@@ -431,7 +456,8 @@ class QuranActivity : AppCompatActivity() {
                 val editions=response.getJSONArray("data")
                 val arabic=editions.getJSONObject(0).getJSONArray("ayahs")
                 val english=editions.getJSONObject(1).getJSONArray("ayahs")
-                if(arabic.length()!=110 || english.length()!=110) throw IllegalStateException("Unexpected Arabic or translation source Ayah count")
+                val sourceCount=if(hud) 123 else 110
+                if(arabic.length()!=sourceCount || english.length()!=sourceCount) throw IllegalStateException("Unexpected Arabic or translation source Ayah count")
                 val translationByGlobal=mutableMapOf<Int,String>()
                 for(i in 0 until english.length()) {
                     val ayah=english.getJSONObject(i)
@@ -462,7 +488,7 @@ class QuranActivity : AppCompatActivity() {
                     if(words.size==start) throw IllegalStateException("Empty source Ayah " + ayahNo)
                     sourceRanges[global]=start until words.size
                 }
-                val sourceWordCount=boundary.getJSONObject("source").optInt("wordCount")
+                val sourceWordCount=if(hud) boundary.getJSONObject("sourceCounts").optInt("totalWords") else boundary.getJSONObject("source").optInt("wordCount")
                 if(words.size+4!=sourceWordCount) throw IllegalStateException("Canonical word count does not match validated data after separating the opening Bismillah")
                 val adjustedEnds=(0 until ends.length()).map { ends.optInt(it)-4 }
                 if(adjustedEnds.last()!=words.size) throw IllegalStateException("Final boundary does not cover the Surah after separating the opening Bismillah")
@@ -499,7 +525,7 @@ class QuranActivity : AppCompatActivity() {
                         completeSourceAyah,translationParts.joinToString("\n\n")))
                     previous=end
                 }
-                if(previous!=words.size || segments.size!=105 || translatedSourceCount!=110 || translationByGlobal.size!=110)
+                if(previous!=words.size || segments.size!=displayCount || translatedSourceCount!=sourceCount || translationByGlobal.size!=sourceCount)
                     throw IllegalStateException("Arabic boundary or translation coverage check failed")
                 runOnUiThread {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
@@ -510,7 +536,7 @@ class QuranActivity : AppCompatActivity() {
                     syncAudioSeekBar()
                     // Playback may have started before this crosswalk was available. Keep the
                     // source Ayah request and apply it after the display cards are mounted.
-                    if(continuousSurahPlayback && currentAudioSurah==18) {
+                    if(continuousSurahPlayback && currentAudioSurah==surahNumber) {
                         currentArabicAyahs.optJSONObject(currentSurahAyahIndex)?.let { activeAyah ->
                             pendingMedinanSourceAyahNumber=activeAyah.optInt("numberInSurah",currentSurahAyahIndex+1)
                         }
@@ -552,7 +578,7 @@ class QuranActivity : AppCompatActivity() {
                         if(segment.canPlay) {
                             card.addView(label("▶  Play Ayah",12f,p.gold,true).apply {
                                 setPadding(0,dp(8),0,dp(2))
-                                setOnClickListener { playAyah(segment.globalAyah,18,segment.ayahInSurah) }
+                                setOnClickListener { playAyah(segment.globalAyah,surahNumber,segment.ayahInSurah) }
                             })
                         } else {
                             card.addView(label("Individual playback unavailable · this displayed boundary does not match one complete source recording.",11f,p.muted).apply {
@@ -561,7 +587,7 @@ class QuranActivity : AppCompatActivity() {
                         }
                         body.addView(card,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
                     }
-                    body.addView(label("Verified: 105 displayed Ayahs · " + words.size + " Arabic word tokens · complete Surah coverage.",10f,p.muted).apply {
+                    body.addView(label("Verified: $displayCount displayed Ayahs · " + words.size + " Arabic word tokens · complete Surah coverage.",10f,p.muted).apply {
                         gravity=Gravity.CENTER; setPadding(0,dp(12),0,dp(8))
                     })
                     // Re-apply only after all tagged cards exist. This covers both continuous
@@ -933,8 +959,8 @@ class QuranActivity : AppCompatActivity() {
                 override fun onProgressChanged(seekBar:SeekBar?,progress:Int,fromUser:Boolean) {
                     if(fromUser) {
                         val medinan=readerMode=="medinan-experimental" && medinanDisplayAyahBySourceAyah.isNotEmpty()
-                        val count=if(medinan) 105 else currentArabicAyahs.length()
-                        audioSeekLabel?.text=if(medinan) "Medinan Ayah ${progress+1} / 105" else "Ayah ${progress+1} / ${count}"
+                        val count=if(medinan) medinanDisplayCount else currentArabicAyahs.length()
+                        audioSeekLabel?.text=if(medinan) "Medinan Ayah ${progress+1} / ${count}" else "Ayah ${progress+1} / ${count}"
                     }
                 }
                 override fun onStartTrackingTouch(seekBar:SeekBar?) {}
@@ -950,7 +976,7 @@ class QuranActivity : AppCompatActivity() {
                             playSurahAyahAtIndex(sourceIndex)
                         } else {
                             val sourceAyah=currentArabicAyahs.optJSONObject(sourceIndex) ?: return
-                            playAyah(sourceAyah.optInt("number"),18,sourceAyah.optInt("numberInSurah",sourceNumber))
+                            playAyah(sourceAyah.optInt("number"),selectedSurah,sourceAyah.optInt("numberInSurah",sourceNumber))
                         }
                         scrollToPlayingAyah()
                     } else if(continuousSurahPlayback) {
@@ -1007,9 +1033,9 @@ class QuranActivity : AppCompatActivity() {
             val sourceAyahNumber=currentSurahAyahIndex+1
             val displayAyahNumber=medinanDisplayAyahBySourceAyah[sourceAyahNumber]?.firstOrNull()
             if(displayAyahNumber!=null) {
-                bar.max=104
-                bar.progress=(displayAyahNumber-1).coerceIn(0,104)
-                audioSeekLabel?.text="Medinan Ayah ${displayAyahNumber} / 105"
+                bar.max=(medinanDisplayCount-1).coerceAtLeast(0)
+                bar.progress=(displayAyahNumber-1).coerceIn(0,bar.max)
+                audioSeekLabel?.text="Medinan Ayah ${displayAyahNumber} / ${medinanDisplayCount}"
             } else {
                 bar.max=(currentArabicAyahs.length()-1).coerceAtLeast(0)
                 bar.progress=currentSurahAyahIndex.coerceIn(0,bar.max)
@@ -1043,9 +1069,9 @@ class QuranActivity : AppCompatActivity() {
         val surah=currentAudioSurah ?: return
         if(currentAudioIsSurah) {
             val resumeIndex=if(readerMode=="medinan-experimental") {
-                lastMedinanPlaybackIndex.coerceIn(0,109)
+                lastMedinanPlaybackIndex.coerceIn(0,(if(surah==11) 122 else 109))
             } else currentSurahAyahIndex
-            if(readerMode=="medinan-experimental") playMedinanSurah(resumeIndex) else playSurah(surah,resumeIndex)
+            if(readerMode=="medinan-experimental") playMedinanSurah(surah,resumeIndex) else playSurah(surah,resumeIndex)
         } else {
             val global=currentAudioAyah ?: return
             val ayahNo=currentAudioAyahInSurah ?: (0 until currentArabicAyahs.length())
@@ -1158,7 +1184,7 @@ class QuranActivity : AppCompatActivity() {
             return
         }
         currentSurahAyahIndex=index
-        if(readerMode=="medinan-experimental") lastMedinanPlaybackIndex=index.coerceIn(0,109)
+        if(readerMode=="medinan-experimental") lastMedinanPlaybackIndex=index.coerceIn(0,(currentArabicAyahs.length()-1).coerceAtLeast(0))
         syncAudioSeekBar()
         val ayah=currentArabicAyahs.optJSONObject(index) ?: return
         val ayahNumber=ayah.optInt("numberInSurah",index+1)
@@ -1430,6 +1456,7 @@ class QuranActivity : AppCompatActivity() {
     }
 
     private var medinanDisplayAyahBySourceAyah:Map<Int,List<Int>> = emptyMap()
+    private var medinanDisplayCount=105
     private var highlightedMedinanPlayingAyahs:Set<Int> = emptySet()
     // Retain the source numbering request even when audio starts before the crosswalk loads.
     private var pendingMedinanSourceAyahNumber:Int? = null
