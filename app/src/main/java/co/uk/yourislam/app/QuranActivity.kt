@@ -535,9 +535,12 @@ class QuranActivity : AppCompatActivity() {
                 runOnUiThread {
                     if(token!=requestToken || activeScreen!="medinan") return@runOnUiThread
                     body.removeView(loading)
+                    // Retain the canonical source Ayah array for individual playback,
+                    // reciter changes and seek navigation in both experimental Surahs.
+                    currentArabicAyahs=arabic
                     medinanDisplayAyahBySourceAyah=displayAyahBySourceAyah.mapValues { it.value.toList() }
-                    // Re-render the seek position using the 105-Ayah display numbering as
-                    // soon as the source-to-display crosswalk becomes available.
+                    // Re-render the seek position using the selected Medinan display count
+                    // as soon as the source-to-display crosswalk becomes available.
                     syncAudioSeekBar()
                     // Playback may have started before this crosswalk was available. Keep the
                     // source Ayah request and apply it after the display cards are mounted.
