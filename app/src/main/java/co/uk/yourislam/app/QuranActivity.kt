@@ -398,6 +398,8 @@ class QuranActivity : AppCompatActivity() {
         val surahTitle=if(hud) "Hud" else "Al-Kahf"
         medinanDisplayCount=displayCount
         medinanDisplayAyahBySourceAyah=emptyMap()
+        currentSurahAyahIndex=0
+        lastMedinanPlaybackIndex=0
         readerHeader("$surahTitle · " + if(sequenceKey=="firstMedinan") "First Medinan" else "Later Medinan","Experimental numbering · $displayCount Ayahs")
         readerScroll=ScrollView(this).apply { clipToPadding=false; isFillViewport=true }
         body=LinearLayout(this).apply {
@@ -1479,7 +1481,7 @@ class QuranActivity : AppCompatActivity() {
                 if(activeScreen!="medinan" || readerMode!="medinan-experimental" ||
                     pendingMedinanSourceAyahNumber!=ayahNumber ||
                     highlightedMedinanPlayingAyahs!=targetNumbers) return@post
-                for(number in 1..105) {
+                for(number in 1..medinanDisplayCount) {
                     findTagged(body,"ayah_card_$number")?.background=ayahCardBackground(number,palette())
                 }
                 val target=targetNumbers.sorted().firstNotNullOfOrNull { number ->
